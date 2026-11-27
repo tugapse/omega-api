@@ -1,0 +1,80 @@
+
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: omega_php_app
+    volumes:
+      - ./:/var/www/html
+    env_file: .env
+    networks:
+      - omega_network
+
+  web:
+    image: nginx:alpine
+    container_name: omega_nginx_web
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    networks:
+      - omega_network
+
+  db:
+    image: mariadb:10.6
+    container_name: omega_mariadb_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-omega}
+      MYSQL_USER: ${DB_USERNAME:-omega}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-secret}
+    ports:
+      - "3306:3306"
+    volumes:
+      - omega_db_data:/var/lib/mysql
+    networks:
+      - omega_network
+
+  frontend-build:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: omega_frontend_build
+    volumes:
+      - ./:/var/www/html
+    working_dir: /var/www/html
+    command: >
+      sh -c "
+        if [ ! -d 'temp/omega-editor' ]; then
+          echo 'Cloning omega-editor repository...' &&
+          git clone https://github.com/tugapse/omega-editor temp/omega-editor;
+        else
+          echo 'omega-editor repository already exists.';
+        fi &&
+        cd temp/omega-editor &&
+        echo 'Installing dependencies...' &&
+        npm install &&
+        echo 'Building Angular application...' &&
+        npm run build &&
+        echo 'Copying build files...' &&
+        mkdir -p /var/www/html/public/editor &&
+        cp -R dist/omega-editor/browser/* /var/www/html/public/editor/ &&
+        echo 'Build complete. Files are in /public/editor'
+      "
+
+
+
+networks:
+  omega_network:
+    driver: bridge
+
+volumes:
+  omega_db_data:
+    driver: local
+
