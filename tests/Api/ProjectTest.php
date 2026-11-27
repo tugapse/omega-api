@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Tests\Api;
+
+use App\Tests\Support\ApiTestCase;
+
+class ProjectTest extends ApiTestCase
+{
+    public function testTemplatesAreListedInOrder(): void
+    {
+        [$token] = $this->signUp();
+        $templates = $this->json('GET', '/api/project-templates', null, $token);
+        self::assertSame(200, $this->httpStatus());
+        self::assertSame(['empty', 'sample', 'showcase'], array_column($templates, 'id'));
+        self::assertSame(['id', 'name', 'description', 'order'], array_keys($templates[0]));
+    }
+
+    public function testCreateEmptyProject(): void
+    {
+        [$token, $user] = $this->signUp();
+        $project = $this->createProject($token, ['name' => 'My  Cool Game!', 'description' => 'd']);
+
+        self::assertSame('my-cool-game', $project['slug']);
+        self::assertSame($user['id'], $project['ownerId']);
+        self::assertSame('active', $project['status']);
+        self::assertSame(['environment' => 'development', 'version' => '1.0.0'], $project['settings']);
+        foreach (['Scenes', 'Textures', 'Scripts', 'Custom'] as $folder) {
+            self::assertDirectoryExists($this->projectDir($user, $project).'/'.$folder);
+        }
+        self::assertSame(0, $this->json('GET', "/api/projects/{$project['id']}/assets", null, $token)['totalAssets']);
+    }
+
+    public function testCreateFromSampleTemplateRewritesReferences(): void
+    {
+        [$token, $user] = $this->signUp();
+        $project = $this->createProject($token, ['name' => 'Sample', 'template' => 'sample']);
+
+        $index = $this->json('GET', "/api/projects/{$project['id']}/assets", null, $token);
+        self::assertSame(5, $index['totalAssets']);
+        $byPath = array_column($index['assets'], null, 'virtualPath');
+        $scene = $byPath['Scenes/Sample Scene.scene'];
+        self::assertSame('scene', $scene['assetType']);
+        self::assertSame('application/json', $scene['mimeType']);
+        self::assertSame('image', $byPath['Textures/wood-albedo.jpg']['assetType']);
+        self::assertSame('image/jpeg', $byPath['Textures/wood-albedo.jpg']['mimeType']);
+
+        $text = file_get_contents($this->projectDir($user, $project).'/Scenes/Sample Scene.scene');
+        self::assertStringNotContainsString('project://', $text);
+        self::assertStringContainsString('asset://'.$byPath['Textures/wood-albedo.jpg']['id'], $text);
+        self::assertSame(hash('sha256', $text), $scene['sha256']);
+        self::assertSame(strlen($text), $scene['sizeBytes']);
+    }
+
+    public function testUnknownTemplateAndValidation(): void
+    {
+        [$token] = $this->signUp();
+        $body = $this->json('POST', '/api/projects', ['name' => 'x', 'template' => 'nope'], $token);
+        self::assertSame(400, $this->httpStatus());
+        self::assertSame("Unknown project template 'nope'.", $body['detail']);
+
+        $body = $this->json('POST', '/api/projects', ['name' => '', 'settings' => ['version' => '1.0']], $token);
+        self::assertSame(400, $this->httpStatus());
+        self::assertArrayHasKey('Name', $body['errors']);
+        self::assertArrayHasKey('Settings.Version', $body['errors']);
+    }
+
+    public function testListGetUpdateDelete(): void
+    {
+        [$token, $user] = $this->signUp();
+        $project = $this->createProject($token);
+        $id = $project['id'];
+
+        self::assertSame([$id], array_column($this->json('GET', '/api/projects', null, $token), 'id'));
+
+        $updated = $this->json('PATCH', "/api/projects/$id", ['name' => 'Renamed Game', 'settings' => ['version' => '2.1.0']], $token);
+        self::assertSame(200, $this->httpStatus());
+        self::assertSame('renamed-game', $updated['slug']);
+        self::assertSame(['environment' => 'development', 'version' => '2.1.0'], $updated['settings']);
+        self::assertSame('Renamed Game', $this->json('GET', "/api/projects/$id", null, $token)['name']);
+
+        $this->upload($token, $id, 'a.png', 'png-bytes', 'Textures');
+        $dir = $this->projectDir($user, $project);
+        $this->json('DELETE', "/api/projects/$id", null, $token);
+        self::assertSame(200, $this->httpStatus());
+        self::assertDirectoryDoesNotExist($dir);
+        $this->json('GET', "/api/projects/$id", null, $token);
+        self::assertSame(404, $this->httpStatus());
+    }
+
+    public function testOtherUsersProjectsAreNotFound(): void
+    {
+        [$alice] = $this->signUp('alice');
+        $project = $this->createProject($alice);
+        [$bob] = $this->signUp('bob');
+
+        $body = $this->json('GET', "/api/projects/{$project['id']}", null, $bob);
+        self::assertSame(404, $this->httpStatus());
+        self::assertSame('Project not found', $body['detail']);
+        $this->json('DELETE', "/api/projects/{$project['id']}", null, $bob);
+        self::assertSame(404, $this->httpStatus());
+        $this->json('GET', "/api/projects/{$project['id']}/assets", null, $bob);
+        self::assertSame(404, $this->httpStatus());
+        self::assertSame([], $this->json('GET', '/api/projects', null, $bob));
+    }
+}

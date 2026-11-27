@@ -1,4 +1,16 @@
+# HS256 with a shared secret: no key files to manage on deploy, and the same
+# secret as omega-api-cs keeps its tokens valid (same iss/aud/sub claims).
 lexik_jwt_authentication:
-    secret_key: '%env(resolve:JWT_SECRET_KEY)%'
-    public_key: '%env(resolve:JWT_PUBLIC_KEY)%'
-    pass_phrase: '%env(JWT_PASSPHRASE)%'
+    secret_key: '%env(JWT_SECRET)%'
+    encoder:
+        signature_algorithm: HS256
+    token_ttl: '%env(int:JWT_TTL)%'
+    clock_skew: 0
+    # The token's subject is the user id (omega-api-cs puts it in "sub" too).
+    user_id_claim: sub
+    # Only the Authorization: Bearer header, as the editor sends it.
+    token_extractors:
+        authorization_header:
+            enabled: true
+            prefix: Bearer
+            name: Authorization

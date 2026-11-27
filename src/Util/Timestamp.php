@@ -1,0 +1,18 @@
+<?php
+
+namespace App\Util;
+
+/**
+ * Timestamps are stored as strings in .NET's round-trip ("o") format, UTC,
+ * e.g. 2026-11-20T19:59:07.5655870Z, the same as omega-api-cs writes them.
+ */
+final class Timestamp
+{
+    public static function now(): string
+    {
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+
+        // PHP has microseconds (6 digits); .NET writes ticks (7 digits).
+        return $now->format('Y-m-d\TH:i:s.u').'0Z';
+    }
+}

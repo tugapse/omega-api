@@ -2,122 +2,83 @@
 
 namespace App\Controller;
 
-use App\Dto\User\UserUpdateDto;
-use App\Dto\User\UserPreferencesDto;
 use App\Entity\User;
-use App\Entity\UserPreferences;
+use App\Http\Input;
+use App\Http\Json;
+use App\Http\View;
+use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
-use Sensio\Bundle\FrameworkExtraBundle\Configuration\IsGranted;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Serializer\SerializerInterface;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
+use Symfony\Component\HttpKernel\Attribute\AsController;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
+#[AsController]
 #[Route('/api/users/me')]
-#[IsGranted('IS_AUTHENTICATED_FULLY')]
-class UserController extends AbstractController
+class UserController
 {
-    private EntityManagerInterface $entityManager;
-    private SerializerInterface $serializer;
-    private ValidatorInterface $validator;
-
     public function __construct(
-        EntityManagerInterface $entityManager,
-        SerializerInterface $serializer,
-        ValidatorInterface $validator
+        private readonly EntityManagerInterface $em,
+        private readonly UserRepository $users,
     ) {
-        $this->entityManager = $entityManager;
-        $this->serializer = $serializer;
-        $this->validator = $validator;
     }
 
-    #[Route('', name: 'user_get_profile', methods: ['GET'])]
-    public function getProfile(): JsonResponse
+    #[Route('', methods: ['GET'])]
+    public function me(#[CurrentUser] User $user): JsonResponse
     {
-        /** @var User $user */
-        $user = $this->getUser();
-
-        return $this->json([
-            'id' => $user->getId(),
-            'username' => $user->getUsername(),
-            'email' => $user->getEmail(),
-        ]);
+        return Json::response(View::user($user));
     }
 
-    #[Route('', name: 'user_update_profile', methods: ['PATCH'])]
-    public function updateProfile(Request $request): JsonResponse
+    #[Route('', methods: ['PATCH'])]
+    public function update(#[CurrentUser] User $user, Request $request): JsonResponse
     {
-        /** @var User $user */
-        $user = $this->getUser();
+        $in = Input::json($request);
+        $username = $in->string('username');
+        $email = $in->string('email');
+        if ($username !== null && $username !== '') {
+            $in->length('username', $username, 3, 30);
+            $in->pattern('username', $username, '/^[a-zA-Z0-9_]+$/', 'Username may only contain letters, numbers and underscores.');
+        }
+        if ($email !== null && $email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $in->error('email', 'The Email field is not a valid e-mail address.');
+        }
+        $in->validate();
 
-        /** @var UserUpdateDto $dto */
-        $dto = $this->serializer->deserialize($request->getContent(), UserUpdateDto::class, 'json');
-
-        $errors = $this->validator->validate($dto);
-        if (count($errors) > 0) {
-            return $this->json(['errors' => (string) $errors], Response::HTTP_BAD_REQUEST);
+        $newUsername = $username !== null && $username !== '' ? $username : $user->getUsername();
+        $newEmail = $email !== null && $email !== '' ? $email : $user->getEmail();
+        if ($this->users->existsWithUsernameOrEmail($newUsername, $newEmail, $user->getId())) {
+            throw new BadRequestHttpException('User with this email or username already exists');
         }
 
-        if ($dto->username !== null) {
-            $user->setUsername($dto->username);
-        }
-        if ($dto->email !== null) {
-            $user->setEmail($dto->email);
-        }
+        $user->setUsername($newUsername);
+        $user->setEmail($newEmail);
+        $user->touch();
+        $this->em->flush();
 
-        $this->entityManager->flush();
-
-        return $this->json([
-            'id' => $user->getId(),
-            'username' => $user->getUsername(),
-            'email' => $user->getEmail(),
-        ]);
+        return Json::response(View::user($user));
     }
 
-    #[Route('/preferences', name: 'user_get_preferences', methods: ['GET'])]
-    public function getPreferences(): JsonResponse
+    #[Route('/preferences', methods: ['GET'])]
+    public function preferences(#[CurrentUser] User $user): JsonResponse
     {
-        /** @var User $user */
-        $user = $this->getUser();
-        $preferences = $user->getPreferences();
-
-        if (!$preferences) {
-            // Return default preferences if none are set
-            return $this->json(new UserPreferences());
-        }
-
-        return $this->json($preferences);
+        return Json::response(View::preferences($user->getPreferences()));
     }
 
-    #[Route('/preferences', name: 'user_update_preferences', methods: ['PUT'])]
-    public function updatePreferences(Request $request): JsonResponse
+    #[Route('/preferences', methods: ['PUT'])]
+    public function updatePreferences(#[CurrentUser] User $user, Request $request): JsonResponse
     {
-        /** @var User $user */
-        $user = $this->getUser();
+        $in = Input::json($request);
+        $theme = $in->string('theme') ?? 'dark';
+        $notifications = $in->bool('notificationsEnabled', true);
+        $editor = $in->stringMap('editorSettings');
+        $in->validate();
 
-        /** @var UserPreferencesDto $dto */
-        $dto = $this->serializer->deserialize($request->getContent(), UserPreferencesDto::class, 'json');
+        $user->setPreferences($theme, $notifications, $editor);
+        $user->touch();
+        $this->em->flush();
 
-        $errors = $this->validator->validate($dto);
-        if (count($errors) > 0) {
-            return $this->json(['errors' => (string) $errors], Response::HTTP_BAD_REQUEST);
-        }
-
-        $preferences = $user->getPreferences();
-        if (!$preferences) {
-            $preferences = new UserPreferences();
-            $user->setPreferences($preferences);
-        }
-
-        $preferences->setTheme($dto->theme);
-        $preferences->setNotificationsEnabled($dto->notificationsEnabled);
-        $preferences->setEditorSettings($dto->editorSettings);
-
-        $this->entityManager->flush();
-
-        return $this->json($preferences);
+        return Json::response(View::preferences($user->getPreferences()));
     }
 }

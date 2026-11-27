@@ -1,37 +1,20 @@
-# Use the official PHP 8.2 FPM image as a base
+# PHP-FPM for local development (production runs the host's php-fpm).
 FROM php:8.2-fpm
 
-# Set working directory
 WORKDIR /var/www/html
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
-    git \
-    curl \
-    libpng-dev \
-    libonig-dev \
-    libxml2-dev \
-    zip \
-    unzip \
-    nodejs \
-    npm
+RUN apt-get update && apt-get install -y --no-install-recommends git unzip libzip-dev \
+    && docker-php-ext-install pdo_mysql zip opcache \
+    && rm -rf /var/lib/apt/lists/*
 
-# Install PHP extensions
-RUN docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd
+# Same upload limits as the nginx vhost (client_max_body_size 100m).
+RUN { echo 'upload_max_filesize=100M'; echo 'post_max_size=110M'; echo 'memory_limit=256M'; } > /usr/local/etc/php/conf.d/omega.ini
 
-# Get latest Composer
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-# Set user for application
-RUN groupadd -g 1000 www
-RUN useradd -u 1000 -ms /bin/bash -g www www
-
-# Copy existing application directory contents
-# COPY . /var/www/html (This will be handled by volumes in dev)
-
-# Change current user to www
+# Runs as uid 1000 so files written into the mounted storage stay yours.
+RUN groupadd -g 1000 www && useradd -u 1000 -ms /bin/bash -g www www
 USER www
 
-# Expose port 9000 and start php-fpm server
 EXPOSE 9000
 CMD ["php-fpm"]

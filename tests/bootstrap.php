@@ -4,11 +4,14 @@ use Symfony\Component\Dotenv\Dotenv;
 
 require dirname(__DIR__).'/vendor/autoload.php';
 
-if (file_exists(dirname(__DIR__).'/config/bootstrap.php')) {
-    require dirname(__DIR__).'/config/bootstrap.php';
-} elseif (method_exists(Dotenv::class, 'bootEnv')) {
-    (new Dotenv())->bootEnv(dirname(__DIR__).'/.env');
-}
+// A fresh storage root per run, so tests never touch ~/omega-storage.
+$storage = sys_get_temp_dir().'/omega-api-test-'.getmypid();
+$_SERVER['OMEGA_PROJECTS_STORAGE_ROOT'] = $_ENV['OMEGA_PROJECTS_STORAGE_ROOT'] = $storage;
+putenv('OMEGA_PROJECTS_STORAGE_ROOT='.$storage);
+register_shutdown_function(static function () use ($storage) {
+    if (is_dir($storage)) {
+        exec('rm -rf '.escapeshellarg($storage));
+    }
+});
 
-// AFTER loading all other env vars, forcefully set the environment to 'test' for the test suite.
-$_SERVER['APP_ENV'] = $_ENV['APP_ENV'] = 'test';
+(new Dotenv())->bootEnv(dirname(__DIR__).'/.env');

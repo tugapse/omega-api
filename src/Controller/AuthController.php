@@ -2,79 +2,68 @@
 
 namespace App\Controller;
 
-use App\Exception\AuthenticationException;
-use App\Exception\UserExistsException;
-use App\Interfaces\IAuthService;
+use App\Http\Input;
+use App\Http\Json;
+use App\Http\View;
+use App\Service\AuthService;
 use Psr\Log\LoggerInterface;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\Routing\Annotation\Route;
-use Throwable;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Attribute\AsController;
+use Symfony\Component\Routing\Attribute\Route;
 
-class AuthController extends AbstractController
+#[AsController]
+#[Route('/api/auth')]
+class AuthController
 {
     public function __construct(
-        private readonly IAuthService $authService,
-        private readonly LoggerInterface $logger
+        private readonly AuthService $auth,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
-    #[Route('/api/auth/register', name: 'auth_register', methods: ['POST'])]
+    #[Route('/register', methods: ['POST'])]
     public function register(Request $request): JsonResponse
     {
-        try {
-            $data = json_decode($request->getContent(), true);
-
-            if (empty($data['username']) || empty($data['email']) || empty($data['password'])) {
-                return $this->json(['error' => 'Missing required fields: username, email, password.'], JsonResponse::HTTP_BAD_REQUEST);
-            }
-
-            $user = $this->authService->register($data);
-
-            return $this->json([
-                'id' => $user->getId(),
-                'username' => $user->getUsername(),
-                'email' => $user->getEmail(),
-            ], JsonResponse::HTTP_CREATED);
-
-        } catch (UserExistsException $e) {
-            return $this->json(['error' => $e->getMessage()], JsonResponse::HTTP_BAD_REQUEST);
-        } catch (Throwable $e) {
-            $this->logger->error('Registration failed: ' . $e->getMessage());
-            return $this->json(['error' => 'An unexpected error occurred during registration.'], JsonResponse::HTTP_INTERNAL_SERVER_ERROR);
+        $in = Input::json($request);
+        $username = $in->string('username', true);
+        $email = $in->string('email', true);
+        $password = $in->string('password', true);
+        $in->length('username', $username, 3, 30);
+        $in->pattern('username', $username, '/^[a-zA-Z0-9_]+$/', 'Username may only contain letters, numbers and underscores.');
+        if ($email !== null && $email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $in->error('email', 'The Email field is not a valid e-mail address.');
         }
+        $in->length('password', $password, 6, 72);
+        $in->validate();
+
+        $user = $this->auth->register($username, $email, $password);
+
+        return Json::response(View::user($user), 201);
     }
 
-    #[Route('/api/auth/login', name: 'auth_login', methods: ['POST'])]
+    #[Route('/login', methods: ['POST'])]
     public function login(Request $request): JsonResponse
     {
-        try {
-            $credentials = json_decode($request->getContent(), true);
+        $in = Input::json($request);
+        $username = $in->string('username', true);
+        $password = $in->string('password', true);
+        $in->validate();
 
-            if (empty($credentials['username']) || empty($credentials['password'])) {
-                return $this->json(['error' => 'Missing credentials: username, password.'], JsonResponse::HTTP_BAD_REQUEST);
-            }
+        $token = $this->auth->login($username, $password);
+        if ($token === null) {
+            $this->logger->warning('[AUTH ERROR] Login failed for user "{username}".', ['username' => $username]);
 
-            $token = $this->authService->login($credentials);
-
-            $this->logger->info('User logged in successfully: ' . $credentials['username']);
-            return $this->json(['token' => $token]);
-
-        } catch (AuthenticationException $e) {
-            $this->logger->warning('Login attempt failed for user: ' . ($credentials['username'] ?? 'unknown') . '. Reason: ' . $e->getMessage());
-            return $this->json(['error' => $e->getMessage()], JsonResponse::HTTP_UNAUTHORIZED);
-        } catch (Throwable $e) {
-            $this->logger->error('Login failed: ' . $e->getMessage());
-            return $this->json(['error' => 'An unexpected error occurred during login.'], JsonResponse::HTTP_INTERNAL_SERVER_ERROR);
+            return Json::response(['detail' => 'Invalid credentials'], 401);
         }
+
+        return Json::response(['token' => $token, 'accessToken' => $token, 'tokenType' => 'bearer']);
     }
 
-    #[Route('/api/auth/logout', name: 'auth_logout', methods: ['POST'])]
+    /** Tokens are stateless; the client just forgets its token. */
+    #[Route('/logout', methods: ['POST'])]
     public function logout(): JsonResponse
     {
-        // As per the analysis, logout is stateless on the server side.
-        // The client is responsible for discarding the token.
-        return $this->json(['message' => 'Logout successful.']);
+        return Json::response(['message' => 'Successfully logged out']);
     }
 }

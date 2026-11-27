@@ -2,24 +2,20 @@
 
 namespace App\Controller;
 
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use App\Http\Json;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpKernel\Attribute\AsController;
+use Symfony\Component\Routing\Attribute\Route;
 
-#[Route('/api/health')]
-class HealthController extends AbstractController
+#[AsController]
+class HealthController
 {
-    /**
-     * @return JsonResponse
-     */
-    #[Route('', name: 'health_check', methods: ['GET'])]
-    public function checkHealth(): JsonResponse
+    #[Route('/api/health', methods: ['GET'])]
+    public function __invoke(): JsonResponse
     {
-        $timestamp = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
-
-        return $this->json([
+        return Json::response([
             'status' => 'Healthy',
-            'timestamp' => $timestamp->format('Y-m-d\TH:i:s.v\Z'),
+            'timestamp' => \App\Util\Timestamp::now(),
             'service' => 'Omega API',
         ]);
     }
