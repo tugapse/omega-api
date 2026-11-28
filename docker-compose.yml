@@ -2,9 +2,8 @@
 # proxies /api/ to php-fpm. SQLite (var/data.db) as the database.
 #
 #   EDITOR_DIST   editor build folder (default: ../omega-editor/dist/omega-editor/browser)
-#   OMEGA_STORAGE project files, shared with omega-code-service (default: ~/omega-storage)
+#   OMEGA_STORAGE project files (default: ~/omega-storage)
 #
-# omega-code-service runs on the host (npm start, port 3000).
 # Open http://localhost:8080
 services:
   app:
@@ -16,9 +15,6 @@ services:
       - ${OMEGA_STORAGE:-~/omega-storage}:/storage
     environment:
       OMEGA_PROJECTS_STORAGE_ROOT: /storage
-      CODE_SERVICE_URL: http://host.docker.internal:3000/api
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
 
   web:
     image: nginx:1.27-alpine
