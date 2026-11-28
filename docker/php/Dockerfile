@@ -1,10 +1,10 @@
-# PHP-FPM for local development (production runs the host's php-fpm).
-FROM php:8.2-fpm
+# PHP-FPM for local development. Same PHP version as production (Hostinger: 8.5).
+FROM php:8.5-fpm
 
 WORKDIR /var/www/html
 
 RUN apt-get update && apt-get install -y --no-install-recommends git unzip libzip-dev \
-    && docker-php-ext-install pdo_mysql zip opcache \
+    && docker-php-ext-install pdo_mysql zip \
     && rm -rf /var/lib/apt/lists/*
 
 # Same upload limits as the nginx vhost (client_max_body_size 100m).
