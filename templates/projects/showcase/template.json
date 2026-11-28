@@ -1,0 +1,5 @@
+{
+  "name": "Showcase",
+  "description": "A dusk scene that shows what the engine can do: point, spot and sun shadows, coloured lights, materials, the sky, and a camera rendering to a monitor.",
+  "order": 2
+}

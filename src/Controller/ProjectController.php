@@ -2,138 +2,108 @@
 
 namespace App\Controller;
 
-use App\Dto\Project\ProjectCreateDto;
-use App\Dto\Project\ProjectUpdateDto;
+use App\Entity\Project;
 use App\Entity\User;
-use App\Interfaces\IProjectService;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
+use App\Http\Input;
+use App\Http\Json;
+use App\Http\View;
+use App\Service\ProjectService;
+use App\Service\ProjectTemplateService;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Serializer\SerializerInterface;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
-use Sensio\Bundle\FrameworkExtraBundle\Configuration\IsGranted;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Attribute\AsController;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
-#[Route('/api/projects')]
-class ProjectController extends AbstractController
+#[AsController]
+class ProjectController
 {
-    private IProjectService $projectService;
-    private SerializerInterface $serializer;
-    private ValidatorInterface $validator;
+    private const VERSION = '/^\d+\.\d+\.\d+$/';
+    private const VERSION_MESSAGE = 'Version must match semantic versioning format (x.y.z).';
 
     public function __construct(
-        IProjectService $projectService,
-        SerializerInterface $serializer,
-        ValidatorInterface $validator
+        private readonly ProjectService $projects,
+        private readonly ProjectTemplateService $templates,
     ) {
-        $this->projectService = $projectService;
-        $this->serializer = $serializer;
-        $this->validator = $validator;
     }
 
-    /**
-     * @param Request $request
-     * @return JsonResponse
-     */
-    #[Route('', name: 'project_create', methods: ['POST'])]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
-    public function createProject(Request $request): JsonResponse
+    #[Route('/api/project-templates', methods: ['GET'])]
+    public function templates(): JsonResponse
     {
-        /** @var User $user */
-        $user = $this->getUser();
-
-        /** @var ProjectCreateDto $dto */
-        $dto = $this->serializer->deserialize($request->getContent(), ProjectCreateDto::class, 'json');
-
-        $errors = $this->validator->validate($dto);
-        if (count($errors) > 0) {
-            return $this->json(['errors' => (string) $errors], Response::HTTP_BAD_REQUEST);
-        }
-
-        $project = $this->projectService->createProject($dto, $user);
-
-        return $this->json($project, Response::HTTP_CREATED);
+        return Json::response($this->templates->list());
     }
 
-    /**
-     * @return JsonResponse
-     */
-    #[Route('', name: 'project_list', methods: ['GET'])]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
-    public function listProjects(): JsonResponse
+    #[Route('/api/projects', methods: ['GET'])]
+    public function list(#[CurrentUser] User $user): JsonResponse
     {
-        /** @var User $user */
-        $user = $this->getUser();
-        $projects = $this->projectService->listProjectsByOwner($user->getId());
-
-        return $this->json($projects);
+        return Json::response(array_map(View::project(...), $this->projects->listFor($user)));
     }
 
-    /**
-     * @param string $id
-     * @return JsonResponse
-     */
-    #[Route('/{id}', name: 'project_get', methods: ['GET'])]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
-    public function getProject(string $id): JsonResponse
+    #[Route('/api/projects', methods: ['POST'])]
+    public function create(#[CurrentUser] User $user, Request $request): JsonResponse
     {
-        /** @var User $user */
-        $user = $this->getUser();
-        $project = $this->projectService->getProject($id, $user->getId());
+        $in = Input::json($request);
+        $name = $in->string('name', true);
+        $description = $in->string('description');
+        $template = $in->string('template');
+        $in->length('name', $name, 1, 100);
+        $in->length('description', $description, 0, 500);
+        $in->pattern('template', $template, '/^[a-z0-9-]+$/', 'Template must be a template id.');
 
-        if (!$project) {
-            return $this->json(['message' => 'Project not found or you do not have permission.'], Response::HTTP_NOT_FOUND);
+        $environment = 'development';
+        $version = '1.0.0';
+        if ($settings = $in->object('settings')) {
+            $environment = $settings->string('environment') ?? $environment;
+            $version = $settings->string('version') ?? $version;
+            $settings->pattern('version', $version, self::VERSION, self::VERSION_MESSAGE);
+            $in->absorb('settings', $settings);
         }
+        $in->validate();
 
-        return $this->json($project);
+        $project = $this->projects->create($user, $name, $description, $environment, $version, $template);
+
+        return Json::response(View::project($project), 201);
     }
 
-    /**
-     * @param string $id
-     * @param Request $request
-     * @return JsonResponse
-     */
-    #[Route('/{id}', name: 'project_update', methods: ['PATCH'])]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
-    public function updateProject(string $id, Request $request): JsonResponse
+    #[Route('/api/projects/{projectId}', methods: ['GET'])]
+    public function get(#[CurrentUser] User $user, string $projectId): JsonResponse
     {
-        /** @var User $user */
-        $user = $this->getUser();
-
-        /** @var ProjectUpdateDto $dto */
-        $dto = $this->serializer->deserialize($request->getContent(), ProjectUpdateDto::class, 'json');
-        
-        $errors = $this->validator->validate($dto);
-        if (count($errors) > 0) {
-            return $this->json(['errors' => (string) $errors], Response::HTTP_BAD_REQUEST);
-        }
-
-        $updatedProject = $this->projectService->updateProject($id, $dto, $user->getId());
-
-        if (!$updatedProject) {
-            return $this->json(['message' => 'Project not found or you do not have permission.'], Response::HTTP_NOT_FOUND);
-        }
-
-        return $this->json($updatedProject);
+        return Json::response(View::project($this->owned($user, $projectId)));
     }
 
-    /**
-     * @param string $id
-     * @return JsonResponse
-     */
-    #[Route('/{id}', name: 'project_delete', methods: ['DELETE'])]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
-    public function deleteProject(string $id): JsonResponse
+    #[Route('/api/projects/{projectId}', methods: ['PATCH'])]
+    public function update(#[CurrentUser] User $user, string $projectId, Request $request): JsonResponse
     {
-        /** @var User $user */
-        $user = $this->getUser();
-        $success = $this->projectService->deleteProject($id, $user->getId());
-
-        if (!$success) {
-            return $this->json(['message' => 'Project not found or you do not have permission.'], Response::HTTP_NOT_FOUND);
+        $in = Input::json($request);
+        $name = $in->string('name');
+        $description = $in->string('description');
+        $in->length('name', $name, 1, 100);
+        $in->length('description', $description, 0, 500);
+        $environment = $version = null;
+        if ($settings = $in->object('settings')) {
+            $environment = $settings->string('environment');
+            $version = $settings->string('version');
+            $settings->pattern('version', $version, self::VERSION, self::VERSION_MESSAGE);
+            $in->absorb('settings', $settings);
         }
+        $in->validate();
 
-        return $this->json(['message' => 'Project deleted successfully.'], Response::HTTP_OK);
+        $project = $this->projects->update($this->owned($user, $projectId), $name, $description, $environment, $version);
+
+        return Json::response(View::project($project));
+    }
+
+    #[Route('/api/projects/{projectId}', methods: ['DELETE'])]
+    public function delete(#[CurrentUser] User $user, string $projectId): JsonResponse
+    {
+        $this->projects->delete($this->owned($user, $projectId));
+
+        return Json::response(['status' => 'success', 'message' => 'Project workspace and all associated physical assets purged from disk.']);
+    }
+
+    private function owned(User $user, string $projectId): Project
+    {
+        return $this->projects->find($user, $projectId) ?? throw new NotFoundHttpException('Project not found');
     }
 }

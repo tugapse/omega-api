@@ -2,41 +2,54 @@
 
 namespace App\Controller;
 
-use App\Services\AuthService;
-use App\Service\CompilerService;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use App\Entity\User;
+use App\Http\Json;
+use App\Service\CodeServiceClient;
+use App\Service\ProjectService;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpKernel\Attribute\AsController;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
-#[Route('/api/projects/{projectId}/scripts')]
-class ScriptsController extends AbstractController
+/**
+ * Legacy compile endpoint (the editor uses .../code/compile). Kept for parity
+ * with omega-api-cs, but here it checks that the caller owns the project.
+ */
+#[AsController]
+class ScriptsController
 {
     public function __construct(
-        private readonly CompilerService $scriptService,
-        private readonly AuthService $authService
+        private readonly CodeServiceClient $code,
+        private readonly ProjectService $projects,
     ) {
     }
 
-    #[Route('/compile', name: 'scripts_compile', methods: ['POST'])]
-    public function compile(string $projectId): JsonResponse
+    #[Route('/api/projects/{projectId}/scripts/compile', methods: ['POST'])]
+    public function compile(#[CurrentUser] User $user, string $projectId): JsonResponse
     {
-        // The auth service should handle throwing an exception if the user is not authenticated.
-        $this->authService->getAuthenticatedUser();
-
-        $result = $this->scriptService->compileProject($projectId);
-
-        if (!$result->success) {
-            return $this->json([
-                'detail' => 'Compilation runner failed.',
-                'errors' => $result->errors,
-                'systemError' => $result->systemErrorMessage
-            ], Response::HTTP_BAD_REQUEST);
+        if ($this->projects->find($user, $projectId) === null) {
+            throw new NotFoundHttpException('Project not found');
         }
 
-        return $this->json([
-            'status' => 'success',
-            'code' => $result->code
+        $response = $this->code->request('POST', '/compile', [
+            'json' => ['projectUuid' => $projectId, 'userUuid' => $user->getId()],
+            'timeout' => 120,
         ]);
+        if ($response === null) {
+            return Json::response(['detail' => 'Compilation runner failed.', 'errors' => null, 'systemError' => 'Compiler microservice unreachable.'], 400);
+        }
+
+        $data = json_decode($response->getContent(false), true);
+        $data = is_array($data) ? array_change_key_case($data, CASE_LOWER) : [];
+        if ($response->getStatusCode() >= 300) {
+            return Json::response([
+                'detail' => 'Compilation runner failed.',
+                'errors' => $data['errors'] ?? null,
+                'systemError' => $data['systemerrormessage'] ?? null,
+            ], 400);
+        }
+
+        return Json::response(['status' => 'success', 'code' => $data['code'] ?? null]);
     }
 }

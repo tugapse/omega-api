@@ -17,3 +17,9 @@
 ###> lexik/jwt-authentication-bundle ###
 /config/jwt/*.pem
 ###< lexik/jwt-authentication-bundle ###
+
+###> omega ###
+# Old scaffold leftovers (editor clone and build); the editor is served by nginx from its own repo.
+/temp/
+/public/editor/
+###< omega ###

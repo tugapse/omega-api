@@ -2,211 +2,196 @@
 
 namespace App\Service;
 
-use App\Dto\Asset\AssetUpdateRequestDto;
-use App\Dto\Asset\AssetTextUpdateDto;
 use App\Entity\Asset;
 use App\Entity\Project;
-use App\Interfaces\IAssetService;
-use App\Interfaces\IPathResolverService;
 use App\Repository\AssetRepository;
-use App\Repository\ProjectRepository;
-use Psr\Log\LoggerInterface;
-use Symfony\Component\Filesystem\Exception\IOExceptionInterface;
-use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
-use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
-class AssetService implements IAssetService
+/**
+ * Asset files under the project folder, one Asset row per file.
+ * Port of omega-api-cs AssetService, plus raw content replacement.
+ */
+class AssetService
 {
-    private AssetRepository $assetRepository;
-    private ProjectRepository $projectRepository;
-    private IPathResolverService $pathResolver;
-    private Filesystem $filesystem;
-    private LoggerInterface $logger;
-
     public function __construct(
-        AssetRepository $assetRepository,
-        ProjectRepository $projectRepository,
-        IPathResolverService $pathResolver,
-        Filesystem $filesystem,
-        LoggerInterface $logger
+        private readonly EntityManagerInterface $em,
+        private readonly AssetRepository $assets,
+        private readonly StoragePaths $paths,
     ) {
-        $this->assetRepository = $assetRepository;
-        $this->projectRepository = $projectRepository;
-        $this->pathResolver = $pathResolver;
-        $this->filesystem = $filesystem;
-        $this->logger = $logger;
     }
 
-    private function getProjectForUser(string $projectId, string $userUuid): Project
+    /** @return Asset[] */
+    public function listFor(Project $project): array
     {
-        $project = $this->projectRepository->find($projectId);
-
-        if (!$project) {
-            throw new NotFoundHttpException('Project not found.');
-        }
-
-        if ($project->getOwner()->getId() !== $userUuid) {
-            throw new AccessDeniedException('User does not have access to this project.');
-        }
-
-        return $project;
+        return $this->assets->findByProject($project->getId());
     }
 
-    private function getAssetForUser(string $assetId, string $userUuid): Asset
+    public function find(Project $project, string $assetId): ?Asset
     {
-        $asset = $this->assetRepository->find($assetId);
+        return $this->assets->findOwned($project->getId(), $assetId, $project->getOwnerId());
+    }
 
-        if (!$asset) {
-            throw new NotFoundHttpException('Asset not found.');
+    public function findOwned(string $projectId, string $assetId, string $ownerId): ?Asset
+    {
+        return $this->assets->findOwned($projectId, $assetId, $ownerId);
+    }
+
+    /**
+     * Stores an uploaded file at $virtualPath. A folder path ("Textures",
+     * "Textures/", "" or anything without an extension) means "put the file in
+     * it". An asset already at that path is replaced, keeping its id.
+     */
+    public function upload(Project $project, string $virtualPath, string $assetType, string $sourceFile, string $filename, string $mimeType): Asset
+    {
+        $path = self::clean($virtualPath);
+        if ($path === '' || str_ends_with($path, '/') || pathinfo($path, PATHINFO_EXTENSION) === '') {
+            $folder = rtrim($path, '/');
+            $path = $folder === '' ? $filename : $folder.'/'.$filename;
+        }
+        if (self::hasTraversal($path) || self::hasTraversal($filename)) {
+            throw new BadRequestHttpException('Path traversal detected.');
         }
 
-        if ($asset->getProject()->getOwner()->getId() !== $userUuid) {
-            throw new AccessDeniedException('User does not have access to this asset.');
+        $projectDir = $this->projectDir($project);
+        $target = $this->resolveInside($projectDir, $path, 'Attempted unauthorized directory access.');
+
+        $size = filesize($sourceFile);
+        $sha = hash_file('sha256', $sourceFile);
+
+        $asset = $this->assets->findByPath($project->getId(), $path);
+        if ($asset === null) {
+            $asset = new Asset($project, $path, $assetType, $mimeType);
+            $asset->setFilename($filename);
+            $this->em->persist($asset);
+        } else {
+            $asset->setFilename($filename);
+            $asset->setMimeType($mimeType);
+            $asset->touch();
         }
+        $asset->setContentInfo($size, $sha);
+
+        Files::moveInto($sourceFile, $target);
+        $this->em->flush();
 
         return $asset;
     }
 
-    private function getProjectAssetsStoragePath(Project $project): string
+    public function filePath(Asset $asset): string
     {
-        $storageRoot = $this->pathResolver->resolveStorageRoot();
-        return sprintf(
-            '%s%s%s%s%s%s%s%s%s',
-            $storageRoot,
-            DIRECTORY_SEPARATOR,
-            $project->getOwner()->getId(),
-            DIRECTORY_SEPARATOR,
-            'projects',
-            DIRECTORY_SEPARATOR,
-            $project->getId(),
-            DIRECTORY_SEPARATOR,
-            'assets'
-        );
+        return $this->projectDir($asset->getProject()).'/'.$asset->getVirtualPath();
     }
 
-    public function getProjectAssets(string $projectId, string $userUuid): array
+    /** Moves (virtualPath) and/or retypes (assetType) an asset. */
+    public function update(Asset $asset, ?string $virtualPath, ?string $assetType): Asset
     {
-        $this->getProjectForUser($projectId, $userUuid); // Authorize
-        return $this->assetRepository->findBy(['project' => $projectId]);
-    }
+        $projectDir = $this->projectDir($asset->getProject());
 
-    public function uploadAsset(string $projectId, string $userUuid, UploadedFile $file, string $virtualPath, string $assetType): Asset
-    {
-        $project = $this->getProjectForUser($projectId, $userUuid);
+        if ($virtualPath !== null) {
+            $newPath = self::clean($virtualPath);
+            if ($newPath !== $asset->getVirtualPath()) {
+                if (self::hasTraversal($newPath) || $newPath === '') {
+                    throw new BadRequestHttpException('Path traversal detected.');
+                }
+                $newFile = $this->resolveInside($projectDir, $newPath, 'Unauthorized directory destination.');
+                $oldFile = $projectDir.'/'.$asset->getVirtualPath();
 
-        $asset = new Asset();
-        $asset->setProject($project);
-        $asset->setType($assetType);
-        $asset->setVirtualPath($virtualPath);
-        $asset->setDiskPath(''); // Will be set after move
-        $asset->setFileName($file->getClientOriginalName());
-        $asset->setMimeType($file->getMimeType() ?? 'application/octet-stream');
-        $asset->setFileSize($file->getSize());
-
-        $this->assetRepository->save($asset, true); // Save to get ID
-
-        $storagePath = $this->getProjectAssetsStoragePath($project);
-        $newFilename = $asset->getId() . '.' . $file->guessExtension();
-
-        try {
-            $file->move($storagePath, $newFilename);
-            $asset->setDiskPath($newFilename);
-            $this->assetRepository->save($asset, true);
-            $this->logger->info(sprintf('Asset file uploaded for project %s: %s', $projectId, $newFilename));
-        } catch (\Exception $e) {
-            $this->logger->error(sprintf('Failed to move uploaded asset file: %s', $e->getMessage()));
-            $this->assetRepository->remove($asset, true);
-            throw $e;
-        }
-
-        return $asset;
-    }
-
-    public function getAssetForDownload(string $assetId, string $userUuid): Asset
-    {
-        return $this->getAssetForUser($assetId, $userUuid);
-    }
-
-    public function getAssetText(string $assetId, string $userUuid): string
-    {
-        $asset = $this->getAssetForUser($assetId, $userUuid);
-
-        if (!in_array($asset->getType(), ['script', 'scene', 'settings'])) {
-             throw new \InvalidArgumentException('This asset type is not text-editable.');
-        }
-
-        $filePath = $this->getProjectAssetsStoragePath($asset->getProject()) . DIRECTORY_SEPARATOR . $asset->getDiskPath();
-
-        if (!$this->filesystem->exists($filePath)) {
-            $this->logger->error(sprintf('Asset file not found on disk for asset ID %s at path %s', $assetId, $filePath));
-            throw new NotFoundHttpException('Asset file not found on disk.');
-        }
-
-        return file_get_contents($filePath);
-    }
-
-    public function updateAssetMetadata(string $assetId, string $userUuid, AssetUpdateRequestDto $dto): Asset
-    {
-        $asset = $this->getAssetForUser($assetId, $userUuid);
-
-        if ($dto->virtualPath !== null) {
-            $asset->setVirtualPath($dto->virtualPath);
-        }
-
-        $asset->setUpdatedAt(new \DateTimeImmutable());
-        $this->assetRepository->save($asset, true);
-
-        return $asset;
-    }
-
-    public function updateAssetTextContent(string $assetId, string $userUuid, AssetTextUpdateDto $dto): Asset
-    {
-        $asset = $this->getAssetForUser($assetId, $userUuid);
-
-        if (!in_array($asset->getType(), ['script', 'scene', 'settings'])) {
-             throw new \InvalidArgumentException('This asset type is not text-editable.');
-        }
-
-        $filePath = $this->getProjectAssetsStoragePath($asset->getProject()) . DIRECTORY_SEPARATOR . $asset->getDiskPath();
-
-        try {
-            $this->filesystem->dumpFile($filePath, $dto->content);
-            $asset->setFileSize(strlen($dto->content));
-            $asset->setUpdatedAt(new \DateTimeImmutable());
-            $this->assetRepository->save($asset, true);
-            $this->logger->info(sprintf('Updated text content for asset %s', $assetId));
-        } catch (IOExceptionInterface $e) {
-            $this->logger->error(sprintf('Failed to write text content for asset %s: %s', $assetId, $e->getMessage()));
-            throw $e;
-        }
-
-        return $asset;
-    }
-
-    public function deleteAsset(string $assetId, string $userUuid): void
-    {
-        $asset = $this->getAssetForUser($assetId, $userUuid);
-        $project = $asset->getProject();
-        $diskPath = $asset->getDiskPath();
-
-        // 1. Delete file from filesystem
-        $filePath = $this->getProjectAssetsStoragePath($project) . DIRECTORY_SEPARATOR . $diskPath;
-        try {
-            if ($this->filesystem->exists($filePath)) {
-                $this->filesystem->remove($filePath);
-                $this->logger->info(sprintf('Successfully deleted asset file: %s', $filePath));
-            } else {
-                $this->logger->warning(sprintf('Asset file not found for deletion, but proceeding with DB removal. Path: %s', $filePath));
+                if (is_file($oldFile)) {
+                    Files::ensureDir(dirname($newFile));
+                    rename($oldFile, $newFile);
+                    Files::removeEmptyParents(dirname($oldFile), $projectDir);
+                }
+                $asset->moveTo($newPath);
             }
-        } catch (IOExceptionInterface $e) {
-            $this->logger->error(sprintf('Failed to delete asset file %s: %s', $filePath, $e->getMessage()));
-            throw $e;
         }
 
-        // 2. Delete database record
-        $this->assetRepository->remove($asset, true);
-        $this->logger->info(sprintf('Successfully deleted asset entity with ID: %s', $assetId));
+        if ($assetType !== null && $assetType !== '') {
+            $asset->setAssetType($assetType);
+        }
+
+        $asset->touch();
+        $this->em->flush();
+
+        return $asset;
+    }
+
+    public function writeText(Asset $asset, string $text): Asset
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'omega-text-');
+        file_put_contents($tmp, $text);
+
+        return $this->replaceContent($asset, $tmp);
+    }
+
+    /** Replaces the file's bytes, keeping its path, name and type. */
+    public function replaceContent(Asset $asset, string $sourceFile, ?string $mimeType = null): Asset
+    {
+        $asset->setContentInfo(filesize($sourceFile), hash_file('sha256', $sourceFile));
+        if ($mimeType !== null && $mimeType !== '' && $mimeType !== 'application/octet-stream') {
+            $asset->setMimeType($mimeType);
+        }
+        Files::moveInto($sourceFile, $this->filePath($asset));
+        $asset->touch();
+        $this->em->flush();
+
+        return $asset;
+    }
+
+    public function delete(Asset $asset): void
+    {
+        $projectDir = $this->projectDir($asset->getProject());
+        $file = $projectDir.'/'.$asset->getVirtualPath();
+        if (is_file($file)) {
+            unlink($file);
+            Files::removeEmptyParents(dirname($file), $projectDir);
+        }
+
+        $this->em->remove($asset);
+        $this->em->flush();
+    }
+
+    private function projectDir(Project $project): string
+    {
+        return $this->paths->projectDir($project->getOwnerId(), $project->getId());
+    }
+
+    private static function clean(string $path): string
+    {
+        return str_replace('\\', '/', ltrim($path, '/\\'));
+    }
+
+    private static function hasTraversal(string $path): bool
+    {
+        return str_contains($path, '..') || str_contains($path, "\0");
+    }
+
+    /** Joins and normalises the path, refusing anything that ends up outside $root. */
+    private function resolveInside(string $root, string $relative, string $message): string
+    {
+        $parts = [];
+        foreach (explode('/', $relative) as $segment) {
+            if ($segment === '' || $segment === '.') {
+                continue;
+            }
+            if ($segment === '..') {
+                throw new AccessDeniedHttpException($message);
+            }
+            $parts[] = $segment;
+        }
+        if ($parts === []) {
+            throw new AccessDeniedHttpException($message);
+        }
+        $target = $root.'/'.implode('/', $parts);
+
+        // A symlink inside the project must not lead out of it either.
+        $realRoot = realpath($root);
+        $realParent = realpath(dirname($target));
+        if ($realRoot !== false && $realParent !== false
+            && $realParent !== $realRoot && !str_starts_with($realParent.'/', $realRoot.'/')) {
+            throw new AccessDeniedHttpException($message);
+        }
+
+        return $target;
     }
 }

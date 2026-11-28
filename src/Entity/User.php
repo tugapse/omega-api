@@ -3,198 +3,140 @@
 namespace App\Entity;
 
 use App\Repository\UserRepository;
-use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\Common\Collections\Collection;
+use App\Util\Timestamp;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Uid\Uuid;
 
+/**
+ * Same table as omega-api-cs (EF Core): "Users", PascalCase columns, GUID string
+ * ids, and Preferences as a JSON text column in which EditorSettings is itself a
+ * JSON-encoded string.
+ */
 #[ORM\Entity(repositoryClass: UserRepository::class)]
-#[ORM\Table(name: '`users`')]
+#[ORM\Table(name: 'Users')]
+#[ORM\UniqueConstraint(name: 'IX_Users_Username', columns: ['Username'])]
+#[ORM\UniqueConstraint(name: 'IX_Users_Email', columns: ['Email'])]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
     #[ORM\Id]
-    #[ORM\GeneratedValue]
-    #[ORM\Column]
-    private ?int $id = null;
+    #[ORM\Column(name: 'Id', length: 36)]
+    private string $id;
 
-    #[ORM\Column(length: 180, unique: true)]
-    private ?string $username = null;
-    
-    #[ORM\Column(length: 180, unique: true)]
-    private ?string $email = null;
+    #[ORM\Column(name: 'Username', length: 255)]
+    private string $username;
 
-    #[ORM\Column]
-    private array $roles = [];
+    #[ORM\Column(name: 'Email', length: 255)]
+    private string $email;
 
-    /**
-     * @var string The hashed password
-     */
-    #[ORM\Column]
-    private ?string $password = null;
+    #[ORM\Column(name: 'PasswordHash', length: 255)]
+    private string $passwordHash = '';
 
-    #[ORM\Embedded(class: UserPreferences::class, columnPrefix: 'preferences_')]
-    private UserPreferences $preferences;
+    #[ORM\Column(name: 'CreatedAt', length: 40)]
+    private string $createdAt;
 
-    #[ORM\Column(type: 'datetime_immutable')]
-    private \DateTimeImmutable $createdAt;
+    #[ORM\Column(name: 'UpdatedAt', length: 40)]
+    private string $updatedAt;
 
-    #[ORM\Column(type: 'datetime_immutable')]
-    private \DateTimeImmutable $updatedAt;
+    #[ORM\Column(name: 'Preferences', type: 'text')]
+    private string $preferences;
 
-    #[ORM\OneToMany(mappedBy: 'owner', targetEntity: Project::class)]
-    private Collection $projects;
-
-    public function __construct()
+    public function __construct(string $username, string $email)
     {
-        $this->projects = new ArrayCollection();
-        $this->preferences = new UserPreferences();
-        $this->createdAt = new \DateTimeImmutable();
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->id = Uuid::v4()->toRfc4122();
+        $this->username = $username;
+        $this->email = $email;
+        $this->createdAt = $this->updatedAt = Timestamp::now();
+        $this->setPreferences('dark', true, []);
     }
 
-    public function getId(): ?int
+    public function getId(): string
     {
         return $this->id;
     }
 
-    public function getUsername(): ?string
+    public function getUsername(): string
     {
         return $this->username;
     }
 
-    public function setUsername(string $username): static
+    public function setUsername(string $username): void
     {
         $this->username = $username;
-
-        return $this;
     }
 
-    public function getEmail(): ?string
+    public function getEmail(): string
     {
         return $this->email;
     }
 
-    public function setEmail(string $email): static
+    public function setEmail(string $email): void
     {
         $this->email = $email;
-
-        return $this;
     }
 
-    /**
-     * A visual identifier that represents this user.
-     *
-     * @see UserInterface
-     */
-    public function getUserIdentifier(): string
-    {
-        return (string) $this->email;
-    }
-
-    /**
-     * @see UserInterface
-     */
-    public function getRoles(): array
-    {
-        $roles = $this->roles;
-        // guarantee every user at least has ROLE_USER
-        $roles[] = 'ROLE_USER';
-
-        return array_unique($roles);
-    }
-
-    public function setRoles(array $roles): static
-    {
-        $this->roles = $roles;
-
-        return $this;
-    }
-
-    /**
-     * @see PasswordAuthenticatedUserInterface
-     */
-    public function getPassword(): string
-    {
-        return $this->password;
-    }
-
-    public function setPassword(string $password): static
-    {
-        $this->password = $password;
-
-        return $this;
-    }
-
-    /**
-     * @see UserInterface
-     */
-    public function eraseCredentials(): void
-    {
-        // If you store any temporary, sensitive data on the user, clear it here
-        // $this->plainPassword = null;
-    }
-
-    public function getPreferences(): UserPreferences
-    {
-        return $this->preferences;
-    }
-
-    public function setPreferences(UserPreferences $preferences): self
-    {
-        $this->preferences = $preferences;
-        return $this;
-    }
-
-    public function getCreatedAt(): \DateTimeImmutable
+    public function getCreatedAt(): string
     {
         return $this->createdAt;
     }
 
-    public function setCreatedAt(\DateTimeImmutable $createdAt): self
-    {
-        $this->createdAt = $createdAt;
-        return $this;
-    }
-
-    public function getUpdatedAt(): \DateTimeImmutable
+    public function getUpdatedAt(): string
     {
         return $this->updatedAt;
     }
 
-    public function setUpdatedAt(\DateTimeImmutable $updatedAt): self
+    public function touch(): void
     {
-        $this->updatedAt = $updatedAt;
-        return $this;
+        $this->updatedAt = Timestamp::now();
     }
 
-    /**
-     * @return Collection<int, Project>
-     */
-    public function getProjects(): Collection
+    /** @return array{theme: string, notificationsEnabled: bool, editorSettings: array<string, string>} */
+    public function getPreferences(): array
     {
-        return $this->projects;
+        $raw = json_decode($this->preferences, true) ?: [];
+        $editor = $raw['EditorSettings'] ?? '{}';
+        $editor = is_string($editor) ? (json_decode($editor, true) ?: []) : (array) $editor;
+
+        return [
+            'theme' => (string) ($raw['Theme'] ?? 'dark'),
+            'notificationsEnabled' => (bool) ($raw['NotificationsEnabled'] ?? true),
+            'editorSettings' => array_map('strval', $editor),
+        ];
     }
 
-    public function addProject(Project $project): static
+    /** @param array<string, string> $editorSettings */
+    public function setPreferences(string $theme, bool $notificationsEnabled, array $editorSettings): void
     {
-        if (!$this->projects->contains($project)) {
-            $this->projects->add($project);
-            $project->setOwner($this);
-        }
-
-        return $this;
+        $this->preferences = json_encode([
+            'EditorSettings' => json_encode((object) array_map('strval', $editorSettings)),
+            'NotificationsEnabled' => $notificationsEnabled,
+            'Theme' => $theme,
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 
-    public function removeProject(Project $project): static
+    public function getPassword(): string
     {
-        if ($this->projects->removeElement($project)) {
-            // set the owning side to null (unless already changed)
-            if ($project->getOwner() === $this) {
-                $project->setOwner(null);
-            }
-        }
+        return $this->passwordHash;
+    }
 
-        return $this;
+    public function setPasswordHash(string $hash): void
+    {
+        $this->passwordHash = $hash;
+    }
+
+    /** The JWT "sub" claim and the security provider both use the id. */
+    public function getUserIdentifier(): string
+    {
+        return $this->id;
+    }
+
+    public function getRoles(): array
+    {
+        return ['ROLE_USER'];
+    }
+
+    public function eraseCredentials(): void
+    {
     }
 }

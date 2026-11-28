@@ -2,173 +2,188 @@
 
 namespace App\Controller;
 
-use App\Dto\AssetCode\AssetCodeCreateDto;
-use App\Dto\AssetCode\AssetCodeUpdateDto;
 use App\Entity\User;
-use App\Interfaces\IAssetCodeService;
-use Lcobucci\JWT\Encoding\JoseEncoder;
-use Lcobucci\JWT\Token\Parser;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
-use Symfony\Component\HttpFoundation\JsonResponse;
+use App\Http\Input;
+use App\Http\Json;
+use App\Service\CodeServiceClient;
+use App\Service\ProjectService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
-use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
-use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Component\HttpKernel\Attribute\AsController;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
+/**
+ * The project's scripts, proxied to omega-code-service for the caller's own
+ * projects (anything else is a 404). Port of omega-api-cs AssetCodeController.
+ */
+#[AsController]
 #[Route('/api/projects/{projectId}/code')]
-class AssetCodeController extends AbstractController
+class AssetCodeController
 {
-    private IAssetCodeService $assetCodeService;
-    private HttpClientInterface $httpClient;
-    private Security $security;
-    private ParameterBagInterface $params;
-
     public function __construct(
-        IAssetCodeService $assetCodeService,
-        HttpClientInterface $httpClient,
-        Security $security,
-        ParameterBagInterface $params
+        private readonly CodeServiceClient $code,
+        private readonly ProjectService $projects,
     ) {
-        $this->assetCodeService = $assetCodeService;
-        $this->httpClient = $httpClient;
-        $this->security = $security;
-        $this->params = $params;
     }
 
-    private function getAuthenticatedUserUuid(Request $request): string
+    #[Route('/tree', methods: ['GET'])]
+    public function tree(#[CurrentUser] User $user, string $projectId): Response
     {
-        /** @var User|null $user */
-        $user = $this->security->getUser();
-        if ($user) {
-            return $user->getId()->toRfc4122();
+        $response = $this->code->request('GET', $this->path($user, $projectId, 'tree'));
+
+        return $this->passJson($response, null);
+    }
+
+    #[Route('/files', methods: ['GET'])]
+    public function readFile(#[CurrentUser] User $user, string $projectId, Request $request): Response
+    {
+        $response = $this->code->request('GET', $this->path($user, $projectId, 'files'), [
+            'query' => ['path' => (string) $request->query->get('path', '')],
+        ]);
+        if ($response === null || $response->getStatusCode() >= 300) {
+            return new Response('', 404);
         }
 
-        if ($request->query->has('token')) {
-            $token = $request->query->get('token');
-            try {
-                $parser = new Parser(new JoseEncoder());
-                $jwt = $parser->parse($token);
-                $claims = $jwt->claims();
-                // 'sub' is the standard claim for subject (user ID)
-                if ($claims->has('sub')) {
-                    return $claims->get('sub');
-                }
-            } catch (\Exception $e) {
-                // Log the error or handle it as needed, but for security, deny access.
-                throw new AccessDeniedHttpException('Invalid token in query parameter.');
-            }
+        return $this->passJson($response, null);
+    }
+
+    #[Route('/files', methods: ['POST'])]
+    public function createFile(#[CurrentUser] User $user, string $projectId, Request $request): Response
+    {
+        $in = Input::json($request);
+        $path = $in->string('path', true);
+        $template = $in->string('template');
+        $in->validate();
+
+        $response = $this->code->request('POST', $this->path($user, $projectId, 'files'), [
+            'json' => ['path' => $path, 'template' => $template ?? 'behavior'],
+        ]);
+        if (!self::ok($response)) {
+            return new Response('File could not be created (it may already exist or path is invalid).', 400);
         }
 
-        throw new AccessDeniedHttpException('Authentication required.');
+        return new Response('', 201);
     }
 
-    #[Route('/tree', name: 'asset_code_get_tree', methods: ['GET'])]
-    public function getFileTree(string $projectId, Request $request): JsonResponse
+    #[Route('/files', methods: ['PUT'])]
+    public function writeFile(#[CurrentUser] User $user, string $projectId, Request $request): Response
     {
-        $userUuid = $this->getAuthenticatedUserUuid($request);
-        $tree = $this->assetCodeService->getWorkspaceTree($userUuid, $projectId);
-        return $this->json($tree);
-    }
+        $in = Input::json($request);
+        $path = $in->string('path') ?? '';
+        $content = $in->string('content') ?? '';
+        $in->validate();
 
-    #[Route('/files', name: 'asset_code_get_file', methods: ['GET'])]
-    public function getFileContent(string $projectId, Request $request): JsonResponse
-    {
-        $userUuid = $this->getAuthenticatedUserUuid($request);
-        $path = $request->query->get('path');
-        if (!$path) {
-            throw new BadRequestHttpException('Missing required query parameter: path');
+        $response = $this->code->request('PUT', $this->path($user, $projectId, 'files'), [
+            'json' => ['path' => $path, 'content' => $content],
+        ]);
+        if (!self::ok($response)) {
+            return new Response('Failed to write file content securely.', 400);
         }
 
-        $content = $this->assetCodeService->getFileContent($userUuid, $projectId, $path);
-        return $this->json(['content' => $content]);
+        return new Response('', 204);
     }
 
-    #[Route('/files', name: 'asset_code_create_file', methods: ['POST'])]
-    public function createFile(string $projectId, Request $request, #[MapRequestPayload] AssetCodeCreateDto $dto): JsonResponse
+    #[Route('/files', methods: ['DELETE'])]
+    public function deleteFile(#[CurrentUser] User $user, string $projectId, Request $request): Response
     {
-        $userUuid = $this->getAuthenticatedUserUuid($request);
-        $this->assetCodeService->createFile($userUuid, $projectId, $dto->path, $dto->template);
-
-        return new JsonResponse(null, Response::HTTP_CREATED);
-    }
-
-    #[Route('/files', name: 'asset_code_update_file', methods: ['PUT'])]
-    public function updateFile(string $projectId, Request $request, #[MapRequestPayload] AssetCodeUpdateDto $dto): Response
-    {
-        $userUuid = $this->getAuthenticatedUserUuid($request);
-        $this->assetCodeService->updateFileContent($userUuid, $projectId, $dto->path, $dto->content);
-
-        return new Response(null, Response::HTTP_NO_CONTENT);
-    }
-
-    #[Route('/files', name: 'asset_code_delete_file', methods: ['DELETE'])]
-    public function deleteFile(string $projectId, Request $request): Response
-    {
-        $userUuid = $this->getAuthenticatedUserUuid($request);
-        $path = $request->query->get('path');
-        if (!$path) {
-            throw new BadRequestHttpException('Missing required query parameter: path');
+        $response = $this->code->request('DELETE', $this->path($user, $projectId, 'files'), [
+            'query' => ['path' => (string) $request->query->get('path', '')],
+        ]);
+        if (!self::ok($response)) {
+            return new Response('Failed to delete the specified file or path does not exist.', 400);
         }
 
-        $this->assetCodeService->deleteFile($userUuid, $projectId, $path);
-
-        return new Response(null, Response::HTTP_NO_CONTENT);
+        return new Response('', 204);
     }
 
-    #[Route('/engine-typings', name: 'asset_code_get_engine_typings', methods: ['GET'])]
-    public function getEngineTypings(): Response
+    #[Route('/engine-typings', methods: ['GET'])]
+    public function engineTypings(#[CurrentUser] User $user, string $projectId): Response
     {
-        $compilerUrl = $this->params->get('compiler_service_url');
-        $response = $this->httpClient->request('GET', $compilerUrl . '/api/compiler/engine-typings');
+        $this->assertOwned($user, $projectId);
 
-        return new Response($response->getContent(), $response->getStatusCode(), [
-            'Content-Type' => 'text/plain'
-        ]);
+        return $this->passText($this->code->request('GET', '/compiler/engine-typings'), 'Failed to pull typing matrix from compiler layer.');
     }
 
-    #[Route('/workspace-typings', name: 'asset_code_get_workspace_typings', methods: ['GET'])]
-    public function getWorkspaceTypings(string $projectId, Request $request): Response
+    #[Route('/workspace-typings', methods: ['GET'])]
+    public function workspaceTypings(#[CurrentUser] User $user, string $projectId): Response
     {
-        $userUuid = $this->getAuthenticatedUserUuid($request);
-        $compilerUrl = $this->params->get('compiler_service_url');
-        $url = "{$compilerUrl}/api/compiler/{$userUuid}/projects/{$projectId}/typings";
+        $response = $this->code->request('GET', $this->path($user, $projectId, 'typings'));
 
-        $response = $this->httpClient->request('GET', $url);
-
-        return new Response($response->getContent(), $response->getStatusCode(), [
-            'Content-Type' => 'text/plain'
-        ]);
+        return $this->passText($response, 'Failed to resolve workspace definitions profile.');
     }
 
-    #[Route('/compile', name: 'asset_code_compile', methods: ['POST'])]
-    public function compileWorkspace(string $projectId, Request $request): JsonResponse
+    /** A failed build (400 from the service) is still a 200 here: the body carries the errors. */
+    #[Route('/compile', methods: ['POST'])]
+    public function compile(#[CurrentUser] User $user, string $projectId): Response
     {
-        $userUuid = $this->getAuthenticatedUserUuid($request);
-        $compilerUrl = $this->params->get('compiler_service_url');
-
-        $response = $this->httpClient->request('POST', $compilerUrl . '/api/compile', [
-            'json' => [
-                'projectUuid' => $projectId,
-                'userUuid' => $userUuid,
-            ],
+        $this->assertOwned($user, $projectId);
+        $response = $this->code->request('POST', '/compile', [
+            'json' => ['projectUuid' => $projectId, 'userUuid' => $user->getId()],
+            'timeout' => 120,
         ]);
+        if ($response === null) {
+            return Json::response(['success' => false, 'message' => 'Gateway routing connection fault: code service unreachable.'], 500);
+        }
+        $status = $response->getStatusCode();
+        if ($status >= 300 && $status !== 400) {
+            return new Response('Headless compilation service communication exception.', $status);
+        }
 
-        return new JsonResponse($response->getContent(), $response->getStatusCode(), [], true);
+        return $this->passJson($response, 200);
     }
 
-    #[Route('/bundle', name: 'asset_code_get_bundle', methods: ['GET'])]
-    public function getProjectBundle(string $projectId, Request $request): Response
+    #[Route('/bundle', methods: ['GET'])]
+    public function bundle(#[CurrentUser] User $user, string $projectId): Response
     {
-        $userUuid = $this->getAuthenticatedUserUuid($request);
-        $bundleContent = $this->assetCodeService->getCompiledBundle($userUuid, $projectId);
+        $response = $this->code->request('GET', $this->path($user, $projectId, 'bundle'));
+        if (!self::ok($response)) {
+            return new Response('Compiled bundle asset is unavailable or has not been built yet.', 404);
+        }
 
-        return new Response($bundleContent, Response::HTTP_OK, [
-            'Content-Type' => 'application/javascript',
-        ]);
+        return new Response($response->getContent(false), 200, ['Content-Type' => 'application/javascript']);
+    }
+
+    /** The code-service path for one of the caller's projects (404 if it isn't theirs). */
+    private function path(User $user, string $projectId, string $suffix): string
+    {
+        $this->assertOwned($user, $projectId);
+
+        return $this->code->projectPath($user->getId(), $projectId, $suffix);
+    }
+
+    private function assertOwned(User $user, string $projectId): void
+    {
+        if ($this->projects->find($user, $projectId) === null) {
+            throw new NotFoundHttpException('Project not found');
+        }
+    }
+
+    private static function ok(?\Symfony\Contracts\HttpClient\ResponseInterface $response): bool
+    {
+        return $response !== null && $response->getStatusCode() < 300;
+    }
+
+    /** Relays a JSON body; a failed call gives JSON null with 200, as omega-api-cs does for the tree. */
+    private function passJson(?\Symfony\Contracts\HttpClient\ResponseInterface $response, ?int $status): Response
+    {
+        if ($response === null || ($status === null && $response->getStatusCode() >= 300)) {
+            return new Response('null', 200, ['Content-Type' => 'application/json']);
+        }
+
+        return new Response($response->getContent(false), $status ?? 200, ['Content-Type' => 'application/json; charset=utf-8']);
+    }
+
+    private function passText(?\Symfony\Contracts\HttpClient\ResponseInterface $response, string $error): Response
+    {
+        if ($response === null) {
+            return new Response('Internal gateway communication fault: code service unreachable.', 500);
+        }
+        if ($response->getStatusCode() >= 300) {
+            return new Response($error, $response->getStatusCode());
+        }
+
+        return new Response($response->getContent(false), 200, ['Content-Type' => 'text/plain; charset=utf-8']);
     }
 }

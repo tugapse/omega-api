@@ -2,174 +2,93 @@
 
 namespace App\Service;
 
-use App\Dto\Project\ProjectCreateDto;
-use App\Dto\Project\ProjectUpdateDto;
 use App\Entity\Project;
 use App\Entity\User;
-use App\Interfaces\IPathResolverService;
-use App\Interfaces\IProjectService;
 use App\Repository\ProjectRepository;
-use Psr\Log\LoggerInterface;
-use Symfony\Component\Filesystem\Exception\IOExceptionInterface;
-use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\String\Slugger\SluggerInterface;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
-class ProjectService implements IProjectService
+class ProjectService
 {
-    private const PROJECT_SCAFFOLD_DIRECTORIES = [
-        'scenes',
-        'assets',
-        'scripts',
-        'builds',
-        'settings'
-    ];
-
-    private ProjectRepository $projectRepository;
-    private IPathResolverService $pathResolver;
-    private SluggerInterface $slugger;
-    private Filesystem $filesystem;
-    private LoggerInterface $logger;
+    /** Folders every new project starts with. */
+    public const STANDARD_FOLDERS = ['Scenes', 'Materials', 'Textures', 'Geometry', 'Scripts', 'Prefabs', 'Animations', 'Audio', 'Custom'];
 
     public function __construct(
-        ProjectRepository $projectRepository,
-        IPathResolverService $pathResolver,
-        SluggerInterface $slugger,
-        Filesystem $filesystem,
-        LoggerInterface $logger
+        private readonly EntityManagerInterface $em,
+        private readonly ProjectRepository $projects,
+        private readonly ProjectTemplateService $templates,
+        private readonly StoragePaths $paths,
     ) {
-        $this->projectRepository = $projectRepository;
-        $this->pathResolver = $pathResolver;
-        $this->slugger = $slugger;
-        $this->filesystem = $filesystem;
-        $this->logger = $logger;
     }
 
-    public function createProject(ProjectCreateDto $dto, User $owner): Project
+    public function create(User $owner, string $name, ?string $description, string $environment, string $version, ?string $template): Project
     {
-        $project = new Project();
-        $slug = $this->slugger->slug($dto->name)->lower();
-        $project->setName($dto->name);
-        $project->setSlug((string)$slug);
-        $project->setDescription($dto->description);
-        $project->setOwner($owner);
-
-        // Persist to get ID
-        $this->projectRepository->save($project, true);
-        $this->logger->info(sprintf("Project entity created with ID: %s", $project->getId()));
-
-        try {
-            $this->scaffoldProjectDirectory($project);
-        } catch (\Exception $e) {
-            // Rollback DB operation if filesystem fails
-            $this->logger->error(sprintf("Filesystem scaffolding failed for project %s. Rolling back database entry.", $project->getId()));
-            $this->projectRepository->remove($project, true);
-            throw $e; // Re-throw exception after rollback
+        $templateId = $template === null || trim($template) === '' ? ProjectTemplateService::DEFAULT_TEMPLATE : $template;
+        if (!$this->templates->exists($templateId)) {
+            throw new BadRequestHttpException("Unknown project template '$templateId'.");
         }
 
-        return $project;
-    }
+        $project = new Project($owner, $name, $description, $environment, $version);
+        $dir = $this->paths->projectDir($owner->getId(), $project->getId());
 
-    public function getProject(string $projectId, User $owner): ?Project
-    {
-        return $this->projectRepository->findOneBy(['id' => $projectId, 'owner' => $owner]);
-    }
-
-    public function listProjectsByOwner(User $owner): array
-    {
-        return $this->projectRepository->findBy(['owner' => $owner]);
-    }
-
-    public function updateProject(string $projectId, ProjectUpdateDto $dto, User $owner): ?Project
-    {
-        $project = $this->getProject($projectId, $owner);
-        if (!$project) {
-            return null;
-        }
-
-        if ($dto->name !== null) {
-            $project->setName($dto->name);
-            $slug = $this->slugger->slug($dto->name)->lower();
-            $project->setSlug((string)$slug);
-        }
-
-        if ($dto->description !== null) {
-            $project->setDescription($dto->description);
-        }
-
-        if ($dto->settings !== null) {
-            // Assuming settings are fully replaced
-            $project->getSettings()->setEngineVersion($dto->settings->engineVersion);
-            $project->getSettings()->setMetaData($dto->settings->metaData);
-        }
-        
-        $project->setUpdatedAt(new \DateTimeImmutable());
-
-        $this->projectRepository->save($project, true);
-
-        return $project;
-    }
-
-    public function deleteProject(string $projectId, User $owner): bool
-    {
-        $project = $this->getProject($projectId, $owner);
-        if (!$project) {
-            return false;
-        }
-
-        // 1. Delete filesystem directory
-        $projectPath = $this->getProjectStoragePath($project);
-        try {
-            if ($this->filesystem->exists($projectPath)) {
-                $this->filesystem->remove($projectPath);
-                $this->logger->info(sprintf("Successfully deleted project directory: %s", $projectPath));
-            } else {
-                $this->logger->warning(sprintf("Project directory not found for deletion, but proceeding with DB removal. Path: %s", $projectPath));
+        $this->em->wrapInTransaction(function () use ($project, $dir, $templateId) {
+            $this->em->persist($project);
+            $this->em->flush();
+            try {
+                foreach (self::STANDARD_FOLDERS as $folder) {
+                    Files::ensureDir($dir.'/'.$folder);
+                }
+                $this->templates->seed($templateId, $project, $dir);
+                $this->em->flush();
+            } catch (\Throwable $e) {
+                // Don't leave a half-seeded project behind (the transaction drops the rows).
+                Files::removeTree($dir);
+                throw $e;
             }
-        } catch (IOExceptionInterface $e) {
-            $this->logger->error(sprintf("Failed to delete project directory for project %s: %s", $projectId, $e->getMessage()));
-            // We should probably stop here and not delete the DB entry to avoid orphans.
-            // Depending on business logic, you might want to handle this differently.
-            return false;
-        }
+        });
 
-        // 2. Delete database record
-        $this->projectRepository->remove($project, true);
-        $this->logger->info(sprintf("Successfully deleted project entity with ID: %s", $projectId));
-
-        return true;
+        return $project;
     }
 
-    private function getProjectStoragePath(Project $project): string
+    /** @return Project[] */
+    public function listFor(User $owner): array
     {
-        $storageRoot = $this->pathResolver->resolveStorageRoot();
-        // Path: <storage_root>/{ownerId}/projects/{projectId}
-        return sprintf(
-            '%s%s%s%s%s%s%s',
-            $storageRoot,
-            DIRECTORY_SEPARATOR,
-            $project->getOwner()->getId(),
-            DIRECTORY_SEPARATOR,
-            'projects',
-            DIRECTORY_SEPARATOR,
-            $project->getId()
+        return $this->projects->findByOwner($owner->getId());
+    }
+
+    public function find(User $owner, string $projectId): ?Project
+    {
+        return $this->projects->findOwned($projectId, $owner->getId());
+    }
+
+    public function update(Project $project, ?string $name, ?string $description, ?string $environment, ?string $version): Project
+    {
+        if ($name !== null && $name !== '') {
+            $project->rename($name);
+        }
+        if ($description !== null) {
+            $project->setDescription($description);
+        }
+        $settings = $project->getSettings();
+        $project->setSettings(
+            $environment !== null && $environment !== '' ? $environment : $settings['environment'],
+            $version !== null && $version !== '' ? $version : $settings['version'],
         );
-    }
-    
-    private function scaffoldProjectDirectory(Project $project): void
-    {
-        $projectPath = $this->getProjectStoragePath($project);
-        $this->logger->info(sprintf("Scaffolding project at: %s", $projectPath));
+        $project->touch();
+        $this->em->flush();
 
-        try {
-            $this->filesystem->mkdir($projectPath);
-            foreach (self::PROJECT_SCAFFOLD_DIRECTORIES as $dir) {
-                $this->filesystem->mkdir($projectPath . DIRECTORY_SEPARATOR . $dir);
-            }
-            $this->logger->info(sprintf("Successfully scaffolded project structure for project ID: %s", $project->getId()));
-        } catch (IOExceptionInterface $e) {
-            $this->logger->error(sprintf("An error occurred while creating project directory structure for project %s: %s", $project->getId(), $e->getMessage()));
-            // This exception should be caught by the caller (`createProject`) to trigger a rollback.
-            throw $e;
-        }
+        return $project;
+    }
+
+    public function delete(Project $project): void
+    {
+        Files::removeTree($this->paths->projectDir($project->getOwnerId(), $project->getId()));
+
+        // Assets go too (ON DELETE CASCADE; removed explicitly so it works without FK enforcement).
+        $this->em->createQuery('DELETE FROM App\Entity\Asset a WHERE a.project = :p')
+            ->setParameter('p', $project->getId())
+            ->execute();
+        $this->em->remove($project);
+        $this->em->flush();
     }
 }
