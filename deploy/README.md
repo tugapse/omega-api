@@ -8,17 +8,12 @@ relative `/api`.
 /var/www/omega/
   editor/        omega-editor/dist/omega-editor/browser (static files)
   api/           this repo (nginx points at api/public/index.php)
-  code-service/  omega-code-service (Node, only if it runs on this host)
-/var/lib/omega/storage/   project files, shared by the API and the code service
+/var/lib/omega/storage/   project files
 ```
 
 ## Requirements
 - nginx and PHP 8.2+ (php-fpm) with the `pdo_mysql` (or `pdo_sqlite`), `ctype`,
   `iconv` and `mbstring` extensions, plus Composer.
-- omega-code-service reachable from the API (`CODE_SERVICE_URL`). It can run on
-  the same host (`deploy/omega-code-service.service`) or anywhere the API can
-  reach privately. It has no auth of its own, so don't expose it publicly.
-  **It must see the same storage folder as the API.**
 
 ## 1. API
 ```sh
@@ -33,7 +28,6 @@ APP_SECRET=<random 32+ chars>
 JWT_SECRET=<random 32+ chars>   # same as omega-api-cs JwtSettings:SecretKey to keep its tokens valid
 DATABASE_URL="mysql://USER:PASS@HOST:3306/DB?serverVersion=8.0.36&charset=utf8mb4"
 OMEGA_PROJECTS_STORAGE_ROOT=/var/lib/omega/storage
-CODE_SERVICE_URL=http://127.0.0.1:3000/api
 ```
 
 Then:

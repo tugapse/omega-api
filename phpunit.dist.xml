@@ -14,7 +14,6 @@
         <server name="APP_ENV" value="test" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
         <env name="JWT_SECRET" value="test-secret-test-secret-test-secret-0123456789" force="true" />
-        <env name="CODE_SERVICE_URL" value="http://code-service.test/api" force="true" />
         <!-- OMEGA_PROJECTS_STORAGE_ROOT is set per run in tests/bootstrap.php -->
     </php>
 

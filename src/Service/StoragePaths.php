@@ -6,8 +6,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Where project files live: {root}/{userId}/projects/{projectId}/{virtualPath}.
- * The root (OMEGA_PROJECTS_STORAGE_ROOT, default ~/omega-storage) is shared with
- * omega-code-service, which reads and writes the same folders.
+ * The root is OMEGA_PROJECTS_STORAGE_ROOT (default ~/omega-storage).
  */
 class StoragePaths
 {

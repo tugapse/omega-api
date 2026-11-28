@@ -15,7 +15,6 @@ abstract class ApiTestCase extends WebTestCase
     {
         $this->client = static::createClient();
         $this->client->disableReboot();
-        CodeServiceMock::reset();
 
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $tool = new SchemaTool($em);
