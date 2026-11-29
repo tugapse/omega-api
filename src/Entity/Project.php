@@ -2,67 +2,65 @@
 
 namespace App\Entity;
 
-use App\Entity\Embeddable\ProjectSettings;
 use App\Repository\ProjectRepository;
-use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\Common\Collections\Collection;
+use App\Util\Timestamp;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Uid\Uuid;
 
+/** Same table as omega-api-cs: "Projects", Settings as a JSON text column. */
 #[ORM\Entity(repositoryClass: ProjectRepository::class)]
-#[ORM\Table(name: 'projects')]
-#[ORM\HasLifecycleCallbacks]
+#[ORM\Table(name: 'Projects')]
+#[ORM\Index(name: 'IX_Projects_Slug', columns: ['Slug'])]
+#[ORM\Index(name: 'IX_Projects_OwnerId', columns: ['OwnerId'])]
 class Project
 {
     #[ORM\Id]
-    #[ORM\GeneratedValue(strategy: 'UUID')]
-    #[ORM\Column(type: 'guid')]
-    private ?string $id = null;
+    #[ORM\Column(name: 'Id', length: 36)]
+    private string $id;
 
-    #[ORM\Column(type: 'string', length: 255, unique: true)]
+    #[ORM\Column(name: 'Slug', length: 255)]
     private string $slug;
 
-    #[ORM\Column(type: 'string', length: 255)]
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(name: 'OwnerId', referencedColumnName: 'Id', nullable: false, onDelete: 'CASCADE')]
+    private User $owner;
+
+    #[ORM\Column(name: 'Name', length: 255)]
     private string $name;
 
-    #[ORM\Column(type: 'text', nullable: true)]
-    private ?string $description = null;
+    #[ORM\Column(name: 'Description', type: 'text', nullable: true)]
+    private ?string $description;
 
-    #[ORM\Column(type: 'string', length: 50)]
+    #[ORM\Column(name: 'Status', length: 50)]
     private string $status = 'active';
 
-    #[ORM\Embedded(class: ProjectSettings::class, columnPrefix: false)]
-    private ProjectSettings $settings;
+    #[ORM\Column(name: 'CreatedAt', length: 40)]
+    private string $createdAt;
 
-    #[ORM\Column(type: 'datetime_immutable')]
-    private \DateTimeImmutable $createdAt;
+    #[ORM\Column(name: 'UpdatedAt', length: 40)]
+    private string $updatedAt;
 
-    #[ORM\Column(type: 'datetime_immutable')]
-    private \DateTimeImmutable $updatedAt;
+    #[ORM\Column(name: 'Settings', type: 'text')]
+    private string $settings;
 
-    #[ORM\ManyToOne(inversedBy: 'projects')]
-    #[ORM\JoinColumn(nullable: false)]
-    private ?User $owner = null;
-
-    #[ORM\OneToMany(mappedBy: 'project', targetEntity: Asset::class, cascade: ['persist', 'remove'])]
-    private Collection $assets;
-
-    public function __construct()
+    public function __construct(User $owner, string $name, ?string $description, string $environment, string $version)
     {
-        $this->assets = new ArrayCollection();
-        $this->settings = new ProjectSettings();
-        $this->createdAt = new \DateTimeImmutable();
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->id = Uuid::v4()->toRfc4122();
+        $this->owner = $owner;
+        $this->rename($name);
+        $this->description = $description;
+        $this->setSettings($environment, $version);
+        $this->createdAt = $this->updatedAt = Timestamp::now();
     }
 
-    #[ORM\PreUpdate]
-    public function onPreUpdate(): void
-    {
-        $this->updatedAt = new \DateTimeImmutable();
-    }
-
-    public function getId(): ?string
+    public function getId(): string
     {
         return $this->id;
+    }
+
+    public function getOwnerId(): string
+    {
+        return $this->owner->getId();
     }
 
     public function getSlug(): string
@@ -70,21 +68,16 @@ class Project
         return $this->slug;
     }
 
-    public function setSlug(string $slug): self
-    {
-        $this->slug = $slug;
-        return $this;
-    }
-
     public function getName(): string
     {
         return $this->name;
     }
 
-    public function setName(string $name): self
+    /** A new name also gives a new slug, as in omega-api-cs. */
+    public function rename(string $name): void
     {
         $this->name = $name;
-        return $this;
+        $this->slug = \App\Util\Slugger::slug($name);
     }
 
     public function getDescription(): ?string
@@ -92,10 +85,9 @@ class Project
         return $this->description;
     }
 
-    public function setDescription(?string $description): self
+    public function setDescription(?string $description): void
     {
         $this->description = $description;
-        return $this;
     }
 
     public function getStatus(): string
@@ -103,71 +95,34 @@ class Project
         return $this->status;
     }
 
-    public function setStatus(string $status): self
+    /** @return array{environment: string, version: string} */
+    public function getSettings(): array
     {
-        $this->status = $status;
-        return $this;
+        $raw = json_decode($this->settings, true) ?: [];
+
+        return [
+            'environment' => (string) ($raw['Environment'] ?? 'development'),
+            'version' => (string) ($raw['Version'] ?? '1.0.0'),
+        ];
     }
 
-    public function getSettings(): ProjectSettings
+    public function setSettings(string $environment, string $version): void
     {
-        return $this->settings;
+        $this->settings = json_encode(['Environment' => $environment, 'Version' => $version], JSON_UNESCAPED_SLASHES);
     }
 
-    public function setSettings(ProjectSettings $settings): self
-    {
-        $this->settings = $settings;
-        return $this;
-    }
-
-    public function getCreatedAt(): \DateTimeImmutable
+    public function getCreatedAt(): string
     {
         return $this->createdAt;
     }
 
-    public function getUpdatedAt(): \DateTimeImmutable
+    public function getUpdatedAt(): string
     {
         return $this->updatedAt;
     }
 
-    public function getOwner(): ?User
+    public function touch(): void
     {
-        return $this->owner;
-    }
-
-    public function setOwner(?User $owner): self
-    {
-        $this->owner = $owner;
-        return $this;
-    }
-
-    /**
-     * @return Collection<int, Asset>
-     */
-    public function getAssets(): Collection
-    {
-        return $this->assets;
-    }
-
-    public function addAsset(Asset $asset): self
-    {
-        if (!$this->assets->contains($asset)) {
-            $this->assets[] = $asset;
-            $asset->setProject($this);
-        }
-
-        return $this;
-    }
-
-    public function removeAsset(Asset $asset): self
-    {
-        if ($this->assets->removeElement($asset)) {
-            // set the owning side to null (unless already changed)
-            if ($asset->getProject() === $this) {
-                $asset->setProject(null);
-            }
-        }
-
-        return $this;
+        $this->updatedAt = Timestamp::now();
     }
 }

@@ -1,0 +1,5 @@
+{
+  "name": "Sample",
+  "description": "A sample scene with lights, primitives and textures.",
+  "order": 1
+}

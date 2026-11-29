@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
-<!-- https://phpunit.readthedocs.io/en/latest/configuration.html -->
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
          colors="true"
@@ -15,13 +13,12 @@
         <ini name="error_reporting" value="-1" />
         <server name="APP_ENV" value="test" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
-        <env name="JWT_SECRET_KEY" value="your_secret_key_for_testing" force="true" />
-        <env name="JWT_PUBLIC_KEY" value="your_public_key_for_testing" force="true" />
-        <env name="JWT_PASSPHRASE" value="your_passphrase" force="true" />
+        <env name="JWT_SECRET" value="test-secret-test-secret-test-secret-0123456789" force="true" />
+        <!-- OMEGA_PROJECTS_STORAGE_ROOT is set per run in tests/bootstrap.php -->
     </php>
 
     <testsuites>
-        <testsuite name="Project Test Suite">
+        <testsuite name="Omega API">
             <directory>tests</directory>
         </testsuite>
     </testsuites>
@@ -34,14 +31,5 @@
         <include>
             <directory>src</directory>
         </include>
-
-        <deprecationTrigger>
-            <method>Doctrine\Deprecations\Deprecation::trigger</method>
-            <method>Doctrine\Deprecations\Deprecation::delegateTriggerToBackend</method>
-            <function>trigger_deprecation</function>
-        </deprecationTrigger>
     </source>
-
-    <extensions>
-    </extensions>
 </phpunit>
