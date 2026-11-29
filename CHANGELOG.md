@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1 (2026-11-29)
+
+### Changed
+
+- CI: `actions/checkout` v7 (Node 24 runtime), so the deploy no longer warns that Node 20 is deprecated.
+
 ## 1.0.0 (2026-11-29)
 
 First release of the PHP API (Symfony 7.4), replacing omega-api-cs.
