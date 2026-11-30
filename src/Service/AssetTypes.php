@@ -20,14 +20,16 @@ final class AssetTypes
         return in_array(self::extension($path), self::TEXT_EXTENSIONS, true);
     }
 
-    /** code | image | audio | text | raw | scene */
+    /** code | image | audio | model | font | text | raw | scene (the editor mirrors this in asset-paths.ts) */
     public static function assetType(string $path): string
     {
         return match ($ext = self::extension($path)) {
             'scene' => 'scene',
-            'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp' => 'image',
+            'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg' => 'image',
             'ts', 'js' => 'code',
-            'wav', 'mp3', 'ogg' => 'audio',
+            'wav', 'mp3', 'ogg', 'flac', 'm4a' => 'audio',
+            'fbx', 'dae', 'glb', 'gltf', 'obj' => 'model',
+            'ttf', 'otf', 'woff', 'woff2' => 'font',
             default => in_array($ext, self::TEXT_EXTENSIONS, true) ? 'text' : 'raw',
         };
     }

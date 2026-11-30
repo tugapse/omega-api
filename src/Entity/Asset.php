@@ -46,6 +46,14 @@ class Asset
     #[ORM\Column(name: 'UpdatedAt', length: 40)]
     private string $updatedAt;
 
+    /** Set while the asset is in the project's trash. */
+    #[ORM\Column(name: 'DeletedAt', length: 40, nullable: true)]
+    private ?string $deletedAt = null;
+
+    /** Where a trashed asset lived before; its VirtualPath is then under ".trash/". */
+    #[ORM\Column(name: 'OriginalPath', length: 700, nullable: true)]
+    private ?string $originalPath = null;
+
     public function __construct(Project $project, string $virtualPath, string $assetType, string $mimeType, ?string $id = null)
     {
         $this->id = $id ?? Uuid::v4()->toRfc4122();
@@ -142,5 +150,36 @@ class Asset
     public function touch(): void
     {
         $this->updatedAt = Timestamp::now();
+    }
+
+    public function getDeletedAt(): ?string
+    {
+        return $this->deletedAt;
+    }
+
+    public function getOriginalPath(): ?string
+    {
+        return $this->originalPath;
+    }
+
+    public function isTrashed(): bool
+    {
+        return $this->deletedAt !== null;
+    }
+
+    /** Marks the asset as trashed; the caller has already moved it to $trashPath. */
+    public function trash(string $trashPath): void
+    {
+        $this->originalPath = $this->virtualPath;
+        $this->deletedAt = Timestamp::now();
+        $this->virtualPath = $trashPath;
+    }
+
+    /** Takes the asset out of the trash at $path (its filename follows). */
+    public function restoreTo(string $path): void
+    {
+        $this->deletedAt = null;
+        $this->originalPath = null;
+        $this->moveTo($path);
     }
 }

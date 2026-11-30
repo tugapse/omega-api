@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Asset trash: `DELETE /assets/{id}` moves the file to `.trash/<id>/` (`?permanent=1`, or deleting a trashed asset, removes it for good). `GET /assets/trash`, `POST /assets/{id}/restore` (old path, or "name (1).ext" when taken), `DELETE /assets/trash`.
+- Folders: `POST /assets/folders {path}` (empty folders, table `AssetFolders`), `PATCH /assets/folders {from, to}` (rename/move with everything inside), `DELETE /assets/folders?path=` (trashes the files). The asset list returns `folders`.
+- `GET /assets/{id}/usages`: text assets (scenes, materials…) that refer to it as `asset://<id>`.
+- Uploads take `on_conflict` = `replace` (default, as before) | `rename` | `fail` (409); `PATCH` takes `onConflict` = `fail` (default) | `rename`.
+- The asset list marks assets whose file is gone with `missing: true`.
+- Asset types `model` (fbx, dae, glb, gltf, obj) and `font`; webp, svg, flac and m4a recognised. `asset_type` is optional: by default the type comes from the extension.
+
+### Fixed
+
+- Moving or renaming an asset onto an existing path overwrote the other file on disk before failing with a 500. It now answers 409 and touches nothing.
+- Names are validated (no empty segments, no `<>:"|?*`, `.trash` reserved).
+
+### Migration
+
+- `Version20261130000000`: `Assets.DeletedAt`, `Assets.OriginalPath`, table `AssetFolders`.
+
 ## 1.0.1 (2026-11-29)
 
 ### Changed
