@@ -20,11 +20,12 @@ final class AssetTypes
         return in_array(self::extension($path), self::TEXT_EXTENSIONS, true);
     }
 
-    /** code | image | audio | model | font | text | raw | scene (the editor mirrors this in asset-paths.ts) */
+    /** code | image | audio | model | font | prefab | text | raw | scene (the editor mirrors this in asset-paths.ts) */
     public static function assetType(string $path): string
     {
         return match ($ext = self::extension($path)) {
             'scene' => 'scene',
+            'prefab' => 'prefab',
             'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg' => 'image',
             'ts', 'js' => 'code',
             'wav', 'mp3', 'ogg', 'flac', 'm4a' => 'audio',

@@ -45,6 +45,7 @@ class AssetManagerTest extends ApiTestCase
         self::assertSame('model', $this->put('ship.fbx', 'x', 'Models')['assetType']);
         self::assertSame('image', $this->put('rock.webp', 'x', 'Textures')['assetType']);
         self::assertSame('raw', $this->put('notes.xyz', 'x', '')['assetType']);
+        self::assertSame('prefab', $this->put('Ship.prefab', '{}', 'Models')['assetType']);
         // An explicit type still wins (older editors send one).
         self::assertSame('scene', $this->put('a.json', '{}', 'Scenes', ['asset_type' => 'scene'])['assetType']);
     }

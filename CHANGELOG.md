@@ -9,7 +9,7 @@
 - `GET /assets/{id}/usages`: text assets (scenes, materials…) that refer to it as `asset://<id>`.
 - Uploads take `on_conflict` = `replace` (default, as before) | `rename` | `fail` (409); `PATCH` takes `onConflict` = `fail` (default) | `rename`.
 - The asset list marks assets whose file is gone with `missing: true`.
-- Asset types `model` (fbx, dae, glb, gltf, obj) and `font`; webp, svg, flac and m4a recognised. `asset_type` is optional: by default the type comes from the extension.
+- Asset types `model` (fbx, dae, glb, gltf, obj), `prefab` (.prefab) and `font`; webp, svg, flac and m4a recognised. `asset_type` is optional: by default the type comes from the extension.
 
 ### Fixed
 
