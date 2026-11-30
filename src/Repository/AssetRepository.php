@@ -34,9 +34,31 @@ class AssetRepository extends ServiceEntityRepository
         return $this->findOneBy(['project' => $projectId, 'virtualPath' => $virtualPath]);
     }
 
-    /** @return Asset[] */
+    /** @return Asset[] assets that are not in the trash */
     public function findByProject(string $projectId): array
     {
-        return $this->findBy(['project' => $projectId]);
+        return $this->findBy(['project' => $projectId, 'deletedAt' => null]);
+    }
+
+    /** @return Asset[] assets in the trash, most recently deleted first */
+    public function findTrashed(string $projectId): array
+    {
+        return $this->createQueryBuilder('a')
+            ->where('a.project = :p AND a.deletedAt IS NOT NULL')
+            ->setParameter('p', $projectId)
+            ->orderBy('a.deletedAt', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /** @return Asset[] live assets whose path is inside the folder $path */
+    public function findUnder(string $projectId, string $path): array
+    {
+        return $this->createQueryBuilder('a')
+            ->where('a.project = :p AND a.deletedAt IS NULL AND a.virtualPath LIKE :prefix')
+            ->setParameter('p', $projectId)
+            ->setParameter('prefix', addcslashes($path, '%_').'/%')
+            ->getQuery()
+            ->getResult();
     }
 }

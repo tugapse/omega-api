@@ -88,6 +88,9 @@ class ProjectService
         $this->em->createQuery('DELETE FROM App\Entity\Asset a WHERE a.project = :p')
             ->setParameter('p', $project->getId())
             ->execute();
+        $this->em->createQuery('DELETE FROM App\Entity\AssetFolder f WHERE f.project = :p')
+            ->setParameter('p', $project->getId())
+            ->execute();
         $this->em->remove($project);
         $this->em->flush();
     }

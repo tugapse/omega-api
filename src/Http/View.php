@@ -45,9 +45,9 @@ final class View
         ];
     }
 
-    public static function asset(Asset $asset): array
+    public static function asset(Asset $asset, bool $missing = false): array
     {
-        return [
+        $view = [
             'id' => $asset->getId(),
             'filename' => $asset->getFilename(),
             'virtualPath' => $asset->getVirtualPath(),
@@ -58,5 +58,14 @@ final class View
             'createdAt' => $asset->getCreatedAt(),
             'updatedAt' => $asset->getUpdatedAt(),
         ];
+        if ($missing) {
+            $view['missing'] = true;
+        }
+        if ($asset->isTrashed()) {
+            $view['deletedAt'] = $asset->getDeletedAt();
+            $view['originalPath'] = $asset->getOriginalPath();
+        }
+
+        return $view;
     }
 }
