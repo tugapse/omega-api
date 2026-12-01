@@ -34,6 +34,7 @@ class AssetService
         private readonly AssetRepository $assets,
         private readonly AssetFolderRepository $folders,
         private readonly StoragePaths $paths,
+        private readonly ThumbnailService $thumbnails,
     ) {
     }
 
@@ -227,6 +228,7 @@ class AssetService
         }
 
         $asset->getProject()->touch();
+        $this->thumbnails->remove($asset);
         $this->em->remove($asset);
         $this->em->flush();
     }
@@ -236,6 +238,7 @@ class AssetService
     {
         $trashed = $this->listTrash($project);
         foreach ($trashed as $asset) {
+            $this->thumbnails->remove($asset);
             $this->em->remove($asset);
         }
         Files::removeTree($this->projectDir($project).'/'.self::TRASH);
@@ -425,8 +428,10 @@ class AssetService
                 throw new BadRequestHttpException("Invalid name in '$path'.");
             }
         }
-        if (strcasecmp($segments[0], self::TRASH) === 0) {
-            throw new BadRequestHttpException("'".self::TRASH."' is reserved.");
+        foreach ([self::TRASH, ThumbnailService::DIR] as $reserved) {
+            if (strcasecmp($segments[0], $reserved) === 0) {
+                throw new BadRequestHttpException("'$reserved' is reserved.");
+            }
         }
 
         return $path;

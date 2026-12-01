@@ -9,6 +9,8 @@ use App\Http\Json;
 use App\Http\View;
 use App\Service\ProjectService;
 use App\Service\ProjectTemplateService;
+use App\Http\ThumbnailResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
@@ -38,10 +40,9 @@ class ProjectController
     public function list(#[CurrentUser] User $user): JsonResponse
     {
         $projects = $this->projects->listFor($user);
-        $stats = $this->projects->stats($projects);
-        $names = $this->projects->lastSceneNames($projects);
+        $extra = $this->projects->describe($projects);
 
-        return Json::response(array_map(fn (Project $p) => View::project($p, $stats[$p->getId()] ?? null, $names[$p->getId()] ?? null), $projects));
+        return Json::response(array_map(fn (Project $p) => View::project($p, $extra[$p->getId()]), $projects));
     }
 
     #[Route('/api/projects', methods: ['POST'])]
@@ -67,7 +68,7 @@ class ProjectController
 
         $project = $this->projects->create($user, $name, $description, $environment, $version, $template);
 
-        return Json::response(View::project($project, $this->projects->stats([$project])[$project->getId()] ?? null), 201);
+        return Json::response(View::project($project, $this->projects->describe([$project])[$project->getId()]), 201);
     }
 
     #[Route('/api/projects/{projectId}', methods: ['GET'])]
@@ -90,9 +91,16 @@ class ProjectController
 
     private function view(Project $project): JsonResponse
     {
-        $id = $project->getId();
+        return Json::response(View::project($project, $this->projects->describe([$project])[$project->getId()]));
+    }
 
-        return Json::response(View::project($project, $this->projects->stats([$project])[$id] ?? null, $this->projects->lastSceneNames([$project])[$id] ?? null));
+    /** The project's picture (its start, last opened or newest scene's thumbnail). */
+    #[Route('/api/projects/{projectId}/thumbnail', methods: ['GET'])]
+    public function thumbnail(#[CurrentUser] User $user, string $projectId): BinaryFileResponse
+    {
+        $path = $this->projects->thumbnailPath($this->owned($user, $projectId)) ?? throw new NotFoundHttpException('No thumbnail');
+
+        return ThumbnailResponse::of($path);
     }
 
     #[Route('/api/projects/{projectId}', methods: ['PATCH'])]

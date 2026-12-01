@@ -8,8 +8,10 @@ use App\Entity\User;
 use App\Http\Input;
 use App\Http\Json;
 use App\Http\MultipartFiles;
+use App\Http\ThumbnailResponse;
 use App\Http\View;
 use App\Service\AssetService;
+use App\Service\ThumbnailService;
 use App\Service\ProjectService;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -32,6 +34,7 @@ class AssetsController
     public function __construct(
         private readonly ProjectService $projects,
         private readonly AssetService $assets,
+        private readonly ThumbnailService $thumbnails,
     ) {
     }
 
@@ -45,7 +48,11 @@ class AssetsController
             'projectId' => $project->getId(),
             'totalAssets' => count($assets),
             'totalSizeBytes' => array_sum(array_map(fn (Asset $a) => $a->getSizeBytes(), $assets)),
-            'assets' => array_map(fn (Asset $a) => View::asset($a, !$this->assets->hasFile($a)), $assets),
+            'assets' => array_map(fn (Asset $a) => View::asset(
+                $a,
+                !$this->assets->hasFile($a),
+                ThumbnailService::supports($a) ? $this->thumbnails->updatedAt($a) : null,
+            ), $assets),
             'folders' => $this->assets->folderPaths($project),
         ]);
     }
@@ -152,6 +159,25 @@ class AssetsController
         $this->assets->trash($asset);
 
         return Json::response(['status' => 'success', 'message' => 'Asset moved to the trash.']);
+    }
+
+    /** The scene's or prefab's picture (taken by the editor when it saves). */
+    #[Route('/{assetId}/thumbnail', methods: ['GET'], requirements: ['assetId' => self::ID])]
+    public function thumbnail(#[CurrentUser] User $user, string $projectId, string $assetId): BinaryFileResponse
+    {
+        $path = $this->thumbnails->path($this->asset($user, $projectId, $assetId)) ?? throw new NotFoundHttpException('No thumbnail');
+
+        return ThumbnailResponse::of($path);
+    }
+
+    /** Body: the image (JPEG, PNG or WebP, up to 512 KB). Replaces the picture. */
+    #[Route('/{assetId}/thumbnail', methods: ['PUT'], requirements: ['assetId' => self::ID])]
+    public function saveThumbnail(#[CurrentUser] User $user, string $projectId, string $assetId, Request $request): JsonResponse
+    {
+        $asset = $this->asset($user, $projectId, $assetId);
+        $this->thumbnails->save($asset, (string) $request->getContent());
+
+        return Json::response(['thumbnailAt' => $this->thumbnails->updatedAt($asset)]);
     }
 
     /** Text assets (scenes, materials…) that refer to this asset as asset://<id>. */

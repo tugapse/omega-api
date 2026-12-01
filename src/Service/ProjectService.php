@@ -18,7 +18,61 @@ class ProjectService
         private readonly ProjectRepository $projects,
         private readonly ProjectTemplateService $templates,
         private readonly StoragePaths $paths,
+        private readonly ThumbnailService $thumbnails,
     ) {
+    }
+
+    /**
+     * Everything the hub shows besides the project itself: stats, the last
+     * opened scene's name, the picture.
+     *
+     * @param Project[] $projects
+     * @return array<string, array{stats: array, lastSceneName: ?string, thumbnail: ?array{assetId: string, updatedAt: string}}>
+     */
+    public function describe(array $projects): array
+    {
+        $stats = $this->stats($projects);
+        $names = $this->lastSceneNames($projects);
+        $scenes = $this->liveScenes($projects);
+        $out = [];
+        foreach ($projects as $p) {
+            $id = $p->getId();
+            $thumb = $this->thumbnails->forProject($p, $scenes[$id] ?? []);
+            $out[$id] = [
+                'stats' => $stats[$id],
+                'lastSceneName' => $names[$id] ?? null,
+                'thumbnail' => $thumb === null ? null : ['assetId' => $thumb['assetId'], 'updatedAt' => $thumb['updatedAt']],
+            ];
+        }
+
+        return $out;
+    }
+
+    /** The project's picture file (see ThumbnailService::forProject), or null. */
+    public function thumbnailPath(Project $project): ?string
+    {
+        return $this->thumbnails->forProject($project, $this->liveScenes([$project])[$project->getId()] ?? [])['path'] ?? null;
+    }
+
+    /**
+     * @param Project[] $projects
+     * @return array<string, array<string, bool>> scene ids not in the trash, by project
+     */
+    private function liveScenes(array $projects): array
+    {
+        if ($projects === []) {
+            return [];
+        }
+        $rows = $this->em->createQuery(
+            "SELECT a.id, IDENTITY(a.project) AS pid FROM App\\Entity\\Asset a
+             WHERE a.project IN (:ids) AND a.deletedAt IS NULL AND a.assetType = 'scene'"
+        )->setParameter('ids', array_map(fn (Project $p) => $p->getId(), $projects))->getArrayResult();
+        $out = [];
+        foreach ($rows as $row) {
+            $out[$row['pid']][$row['id']] = true;
+        }
+
+        return $out;
     }
 
     public function create(User $owner, string $name, ?string $description, string $environment, string $version, ?string $template): Project
