@@ -12,7 +12,13 @@ class ProjectTest extends ApiTestCase
         $templates = $this->json('GET', '/api/project-templates', null, $token);
         self::assertSame(200, $this->httpStatus());
         self::assertSame(['empty', 'sample', 'showcase'], array_column($templates, 'id'));
-        self::assertSame(['id', 'name', 'description', 'order'], array_keys($templates[0]));
+        self::assertSame(['id', 'name', 'description', 'order', 'preview'], array_keys($templates[0]));
+        self::assertTrue($templates[2]['preview']);
+        $this->client->request('GET', '/api/project-templates/showcase/preview', [], [], ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
+        self::assertSame(200, $this->httpStatus());
+        self::assertSame('image/jpeg', $this->client->getResponse()->headers->get('Content-Type'));
+        $this->client->request('GET', '/api/project-templates/nope/preview', [], [], ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
+        self::assertSame(404, $this->httpStatus());
     }
 
     public function testCreateEmptyProject(): void
