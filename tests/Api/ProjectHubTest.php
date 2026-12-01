@@ -47,6 +47,15 @@ class ProjectHubTest extends ApiTestCase
         $opened = $this->json('POST', "/api/projects/{$project['id']}/opened", ['sceneId' => $scene['id']], $token);
         self::assertSame(200, $this->httpStatus(), json_encode($opened));
         self::assertSame($scene['id'], $opened['lastSceneId']);
+        self::assertSame('Level.scene', $opened['lastSceneName']);
+        self::assertSame('Level.scene', $this->json('GET', '/api/projects', null, $token)[0]['lastSceneName']);
+        $this->json('DELETE', "/api/projects/{$project['id']}/assets/{$scene['id']}", null, $token);
+        self::assertNull($this->json('GET', "/api/projects/{$project['id']}", null, $token)['lastSceneName']);
+        $modified = $this->json('GET', "/api/projects/{$project['id']}", null, $token)['updatedAt'];
+        $this->json('POST', "/api/projects/{$project['id']}/assets/{$scene['id']}/restore", null, $token);
+        $modified = $this->json('GET', "/api/projects/{$project['id']}", null, $token)['updatedAt'];
+        usleep(1100000);
+        $opened = $this->json('POST', "/api/projects/{$project['id']}/opened", ['sceneId' => $scene['id']], $token);
         self::assertNotNull($opened['lastOpenedAt']);
         self::assertSame($modified, $opened['updatedAt']);
 

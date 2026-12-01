@@ -39,8 +39,9 @@ class ProjectController
     {
         $projects = $this->projects->listFor($user);
         $stats = $this->projects->stats($projects);
+        $names = $this->projects->lastSceneNames($projects);
 
-        return Json::response(array_map(fn (Project $p) => View::project($p, $stats[$p->getId()] ?? null), $projects));
+        return Json::response(array_map(fn (Project $p) => View::project($p, $stats[$p->getId()] ?? null, $names[$p->getId()] ?? null), $projects));
     }
 
     #[Route('/api/projects', methods: ['POST'])]
@@ -89,7 +90,9 @@ class ProjectController
 
     private function view(Project $project): JsonResponse
     {
-        return Json::response(View::project($project, $this->projects->stats([$project])[$project->getId()] ?? null));
+        $id = $project->getId();
+
+        return Json::response(View::project($project, $this->projects->stats([$project])[$id] ?? null, $this->projects->lastSceneNames([$project])[$id] ?? null));
     }
 
     #[Route('/api/projects/{projectId}', methods: ['PATCH'])]

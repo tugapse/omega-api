@@ -31,7 +31,7 @@ final class View
     }
 
     /** @param array{sceneCount: int, assetCount: int, sizeBytes: int, missingFiles: bool}|null $stats */
-    public static function project(Project $project, ?array $stats = null): array
+    public static function project(Project $project, ?array $stats = null, ?string $lastSceneName = null): array
     {
         $view = [
             'id' => $project->getId(),
@@ -45,6 +45,7 @@ final class View
             'updatedAt' => $project->getUpdatedAt(),
             'lastOpenedAt' => $project->getLastOpenedAt(),
             'lastSceneId' => $project->getLastSceneId(),
+            'lastSceneName' => $lastSceneName,
         ];
         if ($stats !== null) {
             $view['stats'] = $stats;
