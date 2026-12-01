@@ -106,6 +106,35 @@ class ProjectService
         return $stats;
     }
 
+    /**
+     * The file names of the projects' last opened scenes ("Level 1.scene"),
+     * by project id; trashed or deleted scenes are left out.
+     *
+     * @param Project[] $projects
+     * @return array<string, string>
+     */
+    public function lastSceneNames(array $projects): array
+    {
+        $byScene = [];
+        foreach ($projects as $p) {
+            if ($p->getLastSceneId() !== null) {
+                $byScene[$p->getLastSceneId()] = $p->getId();
+            }
+        }
+        if ($byScene === []) {
+            return [];
+        }
+        $rows = $this->em->createQuery(
+            'SELECT a.id, a.filename FROM App\Entity\Asset a WHERE a.id IN (:ids) AND a.deletedAt IS NULL'
+        )->setParameter('ids', array_keys($byScene))->getArrayResult();
+        $names = [];
+        foreach ($rows as $row) {
+            $names[$byScene[$row['id']]] = $row['filename'];
+        }
+
+        return $names;
+    }
+
     /** Remembers that the owner opened the project (on that scene, when it is one of its scenes). */
     public function markOpened(Project $project, ?string $sceneId): Project
     {

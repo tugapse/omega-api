@@ -9,7 +9,7 @@
 - `GET /assets/{id}/usages`: text assets (scenes, materials…) that refer to it as `asset://<id>`.
 - Uploads take `on_conflict` = `replace` (default, as before) | `rename` | `fail` (409); `PATCH` takes `onConflict` = `fail` (default) | `rename`.
 - The asset list marks assets whose file is gone with `missing: true`.
-- Projects hub: projects (list, get, create, update) include `stats` (`sceneCount`, `assetCount`, `sizeBytes` without the trash, `missingFiles` when the project's folder is gone), `lastOpenedAt` and `lastSceneId`.
+- Projects hub: projects (list, get, create, update) include `stats` (`sceneCount`, `assetCount`, `sizeBytes` without the trash, `missingFiles` when the project's folder is gone), `lastOpenedAt`, `lastSceneId` and `lastSceneName` (its file name; null when it is in the trash or gone).
 - `POST /projects/{id}/opened {sceneId?}`: the editor reports the scene it opened (does not change `updatedAt`).
 - `PATCH /projects/{id}` takes `status` (`active` | `archived`) and `settings.startScene` (a scene's id; `null` clears it). `settings` now includes `startScene`.
 - Asset types `model` (fbx, dae, glb, gltf, obj), `prefab` (.prefab) and `font`; webp, svg, flac and m4a recognised. `asset_type` is optional: by default the type comes from the extension.
