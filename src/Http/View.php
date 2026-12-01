@@ -30,9 +30,10 @@ final class View
         return $prefs;
     }
 
-    public static function project(Project $project): array
+    /** @param array{stats?: array, lastSceneName?: ?string, thumbnail?: ?array} $extra from ProjectService::describe */
+    public static function project(Project $project, array $extra = []): array
     {
-        return [
+        $view = [
             'id' => $project->getId(),
             'slug' => $project->getSlug(),
             'ownerId' => $project->getOwnerId(),
@@ -42,12 +43,22 @@ final class View
             'settings' => $project->getSettings(),
             'createdAt' => $project->getCreatedAt(),
             'updatedAt' => $project->getUpdatedAt(),
+            'lastOpenedAt' => $project->getLastOpenedAt(),
+            'lastSceneId' => $project->getLastSceneId(),
+            'lastSceneName' => $extra['lastSceneName'] ?? null,
+            'thumbnail' => $extra['thumbnail'] ?? null,
         ];
+        if (isset($extra['stats'])) {
+            $view['stats'] = $extra['stats'];
+        }
+
+        return $view;
     }
 
-    public static function asset(Asset $asset): array
+    /** `$thumbnailAt`: when its picture was taken (scenes, prefabs), null when none. */
+    public static function asset(Asset $asset, bool $missing = false, ?string $thumbnailAt = null): array
     {
-        return [
+        $view = [
             'id' => $asset->getId(),
             'filename' => $asset->getFilename(),
             'virtualPath' => $asset->getVirtualPath(),
@@ -58,5 +69,17 @@ final class View
             'createdAt' => $asset->getCreatedAt(),
             'updatedAt' => $asset->getUpdatedAt(),
         ];
+        if ($missing) {
+            $view['missing'] = true;
+        }
+        if ($thumbnailAt !== null) {
+            $view['thumbnailAt'] = $thumbnailAt;
+        }
+        if ($asset->isTrashed()) {
+            $view['deletedAt'] = $asset->getDeletedAt();
+            $view['originalPath'] = $asset->getOriginalPath();
+        }
+
+        return $view;
     }
 }

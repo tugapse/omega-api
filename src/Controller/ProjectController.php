@@ -9,6 +9,12 @@ use App\Http\Json;
 use App\Http\View;
 use App\Service\ProjectService;
 use App\Service\ProjectTemplateService;
+use App\Service\ProjectTransferService;
+use App\Http\ThumbnailResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
@@ -25,6 +31,7 @@ class ProjectController
     public function __construct(
         private readonly ProjectService $projects,
         private readonly ProjectTemplateService $templates,
+        private readonly ProjectTransferService $transfer,
     ) {
     }
 
@@ -34,10 +41,24 @@ class ProjectController
         return Json::response($this->templates->list());
     }
 
+    #[Route('/api/project-templates/{templateId}/preview', methods: ['GET'])]
+    public function templatePreview(string $templateId): BinaryFileResponse
+    {
+        $path = $this->templates->previewPath($templateId) ?? throw new NotFoundHttpException('No preview');
+        $response = new BinaryFileResponse($path, 200, ['Content-Type' => 'image/jpeg'], false, null, false, true);
+        $response->setPrivate();
+        $response->setMaxAge(3600);
+
+        return $response;
+    }
+
     #[Route('/api/projects', methods: ['GET'])]
     public function list(#[CurrentUser] User $user): JsonResponse
     {
-        return Json::response(array_map(View::project(...), $this->projects->listFor($user)));
+        $projects = $this->projects->listFor($user);
+        $extra = $this->projects->describe($projects);
+
+        return Json::response(array_map(fn (Project $p) => View::project($p, $extra[$p->getId()]), $projects));
     }
 
     #[Route('/api/projects', methods: ['POST'])]
@@ -63,13 +84,84 @@ class ProjectController
 
         $project = $this->projects->create($user, $name, $description, $environment, $version, $template);
 
-        return Json::response(View::project($project), 201);
+        return Json::response(View::project($project, $this->projects->describe([$project])[$project->getId()]), 201);
     }
 
     #[Route('/api/projects/{projectId}', methods: ['GET'])]
     public function get(#[CurrentUser] User $user, string $projectId): JsonResponse
     {
-        return Json::response(View::project($this->owned($user, $projectId)));
+        return $this->view($this->owned($user, $projectId));
+    }
+
+    /** A copy of the project: {name?} (default "<name> copy"). */
+    #[Route('/api/projects/{projectId}/duplicate', methods: ['POST'])]
+    public function duplicate(#[CurrentUser] User $user, string $projectId, Request $request): JsonResponse
+    {
+        $source = $this->owned($user, $projectId);
+        $in = Input::json($request);
+        $name = $in->string('name') ?? $source->getName().' copy';
+        $in->length('name', $name, 1, 100);
+        $in->validate();
+
+        $copy = $this->transfer->duplicate($source, $name);
+
+        return Json::response(View::project($copy, $this->projects->describe([$copy])[$copy->getId()]), 201);
+    }
+
+    /** The project as a zip (manifest.json, files/, thumbnails/) to keep or import elsewhere. */
+    #[Route('/api/projects/{projectId}/export', methods: ['GET'])]
+    public function export(#[CurrentUser] User $user, string $projectId): BinaryFileResponse
+    {
+        $project = $this->owned($user, $projectId);
+        $response = new BinaryFileResponse($this->transfer->export($project), 200, ['Content-Type' => 'application/zip'], false);
+        $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $project->getSlug().'.omega.zip', 'project.omega.zip');
+        $response->deleteFileAfterSend(true);
+
+        return $response;
+    }
+
+    /** multipart/form-data: file (a zip from export), name (optional). */
+    #[Route('/api/projects/import', methods: ['POST'])]
+    public function import(#[CurrentUser] User $user, Request $request): JsonResponse
+    {
+        $file = $request->files->get('file');
+        if (!$file instanceof UploadedFile || !$file->isValid()) {
+            throw new BadRequestHttpException('No file was uploaded.');
+        }
+        $name = $request->request->get('name');
+        if (is_string($name) && (trim($name) === '' || mb_strlen($name) > 100)) {
+            throw new BadRequestHttpException('Name must be 1 to 100 characters.');
+        }
+
+        $project = $this->transfer->import($user, $file->getPathname(), is_string($name) ? trim($name) : null);
+
+        return Json::response(View::project($project, $this->projects->describe([$project])[$project->getId()]), 201);
+    }
+
+    /** The editor opened a scene of the project (the hub's "Last opened" and "Continue"). */
+    #[Route('/api/projects/{projectId}/opened', methods: ['POST'])]
+    public function opened(#[CurrentUser] User $user, string $projectId, Request $request): JsonResponse
+    {
+        $in = Input::json($request);
+        $sceneId = $in->string('sceneId');
+        $in->pattern('sceneId', $sceneId, '/^[0-9a-f-]{36}$/i', 'sceneId must be an asset id.');
+        $in->validate();
+
+        return $this->view($this->projects->markOpened($this->owned($user, $projectId), $sceneId));
+    }
+
+    private function view(Project $project): JsonResponse
+    {
+        return Json::response(View::project($project, $this->projects->describe([$project])[$project->getId()]));
+    }
+
+    /** The project's picture (its start, last opened or newest scene's thumbnail). */
+    #[Route('/api/projects/{projectId}/thumbnail', methods: ['GET'])]
+    public function thumbnail(#[CurrentUser] User $user, string $projectId): BinaryFileResponse
+    {
+        $path = $this->projects->thumbnailPath($this->owned($user, $projectId)) ?? throw new NotFoundHttpException('No thumbnail');
+
+        return ThumbnailResponse::of($path);
     }
 
     #[Route('/api/projects/{projectId}', methods: ['PATCH'])]
@@ -80,18 +172,33 @@ class ProjectController
         $description = $in->string('description');
         $in->length('name', $name, 1, 100);
         $in->length('description', $description, 0, 500);
-        $environment = $version = null;
+        $status = $in->string('status');
+        if ($status !== null && !in_array($status, Project::STATUSES, true)) {
+            $in->error('status', 'Status must be one of: '.implode(', ', Project::STATUSES).'.');
+        }
+        $environment = $version = $startScene = null;
+        $setStartScene = false;
         if ($settings = $in->object('settings')) {
             $environment = $settings->string('environment');
             $version = $settings->string('version');
             $settings->pattern('version', $version, self::VERSION, self::VERSION_MESSAGE);
+            // Present (even null) means set it; null clears it.
+            $setStartScene = array_key_exists('startscene', array_change_key_case((array) ($in->raw('settings') ?? []), CASE_LOWER));
+            $startScene = $settings->string('startScene');
+            $settings->pattern('startScene', $startScene, '/^[0-9a-f-]{36}$/i', 'startScene must be an asset id.');
             $in->absorb('settings', $settings);
         }
         $in->validate();
 
-        $project = $this->projects->update($this->owned($user, $projectId), $name, $description, $environment, $version);
+        $project = $this->owned($user, $projectId);
+        if ($name !== null || $description !== null || $environment !== null || $version !== null) {
+            $project = $this->projects->update($project, $name, $description, $environment, $version);
+        }
+        if ($status !== null || $setStartScene) {
+            $project = $this->projects->setState($project, $status, $setStartScene, $startScene);
+        }
 
-        return Json::response(View::project($project));
+        return $this->view($project);
     }
 
     #[Route('/api/projects/{projectId}', methods: ['DELETE'])]

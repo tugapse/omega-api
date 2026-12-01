@@ -27,6 +27,22 @@ final class Files
         rmdir($dir);
     }
 
+    /** Removes $dir and the folders below it that are empty; folders holding files stay. */
+    public static function removeEmptyTree(string $dir): void
+    {
+        if (!is_dir($dir) || is_link($dir)) {
+            return;
+        }
+        foreach (new \FilesystemIterator($dir) as $item) {
+            if ($item->isDir() && !$item->isLink()) {
+                self::removeEmptyTree($item->getPathname());
+            }
+        }
+        if (!(new \FilesystemIterator($dir))->valid()) {
+            rmdir($dir);
+        }
+    }
+
     /** Removes empty folders from $start upwards, stopping at (and keeping) $root. */
     public static function removeEmptyParents(string $start, string $root): void
     {

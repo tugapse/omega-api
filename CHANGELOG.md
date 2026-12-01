@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.1.0 (2026-12-01)
+
+### Added
+
+- Asset trash: `DELETE /assets/{id}` moves the file to `.trash/<id>/` (`?permanent=1`, or deleting a trashed asset, removes it for good). `GET /assets/trash`, `POST /assets/{id}/restore` (old path, or "name (1).ext" when taken), `DELETE /assets/trash`.
+- Folders: `POST /assets/folders {path}` (empty folders, table `AssetFolders`), `PATCH /assets/folders {from, to}` (rename/move with everything inside), `DELETE /assets/folders?path=` (trashes the files). The asset list returns `folders`.
+- `GET /assets/{id}/usages`: text assets (scenes, materials…) that refer to it as `asset://<id>`.
+- Uploads take `on_conflict` = `replace` (default, as before) | `rename` | `fail` (409); `PATCH` takes `onConflict` = `fail` (default) | `rename`.
+- The asset list marks assets whose file is gone with `missing: true`.
+- Projects hub: projects (list, get, create, update) include `stats` (`sceneCount`, `assetCount`, `sizeBytes` without the trash, `missingFiles` when the project's folder is gone), `lastOpenedAt`, `lastSceneId` and `lastSceneName` (its file name; null when it is in the trash or gone).
+- **Thumbnails** of scenes and prefabs: `PUT /assets/{id}/thumbnail` (body: a JPEG, PNG or WebP image up to 512 KB) and `GET /assets/{id}/thumbnail`. Kept in the project's `.thumbnails/` (not assets: not listed, not counted; the folder name is reserved). The asset list gives scenes and prefabs `thumbnailAt`. Projects have `thumbnail` (`{assetId, updatedAt}`: the start scene's, else the last opened scene's, else the newest) and `GET /projects/{id}/thumbnail`.
+- Templates can have a `preview.jpg` (Sample and Showcase do): the template list has `preview` and `GET /project-templates/{id}/preview` serves it.
+- **Duplicate, export, import**: `POST /projects/{id}/duplicate {name?}` (default "<name> copy"), `GET /projects/{id}/export` (a zip: `manifest.json`, `files/`, `thumbnails/`), `POST /projects/import` (multipart `file`, optional `name`). Copies get new asset ids and the `asset://` references in text files follow (also JSON-escaped ones); folders, thumbnails, settings and the start scene come along, the trash does not. A failed import leaves nothing behind; paths are checked like uploads (no `..`).
+- `POST /projects/{id}/opened {sceneId?}`: the editor reports the scene it opened (does not change `updatedAt`).
+- `PATCH /projects/{id}` takes `status` (`active` | `archived`) and `settings.startScene` (a scene's id; `null` clears it). `settings` now includes `startScene`.
+- Asset types `model` (fbx, dae, glb, gltf, obj), `prefab` (.prefab) and `font`; webp, svg, flac and m4a recognised. `asset_type` is optional: by default the type comes from the extension.
+
+### Fixed
+
+- A project's `updatedAt` now moves when its files change (upload, edit, rename, move, trash, restore, delete, folders), not only when the project itself is edited.
+- Moving or renaming an asset onto an existing path overwrote the other file on disk before failing with a 500. It now answers 409 and touches nothing.
+- Names are validated (no empty segments, no `<>:"|?*`, `.trash` reserved).
+
+### Migration
+
+- `Version20261130000000`: `Assets.DeletedAt`, `Assets.OriginalPath`, table `AssetFolders`.
+- `Version20261201000000`: `Projects.LastOpenedAt`, `Projects.LastSceneId`.
+
+### Changed
+
+- The Hostinger deploy stops before copying anything when the server's PHP has no zip extension (project export and import need ZipArchive).
+
 ## 1.0.1 (2026-11-29)
 
 ### Changed

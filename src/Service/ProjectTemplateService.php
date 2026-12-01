@@ -118,6 +118,18 @@ class ProjectTemplateService
             'name' => (string) ($meta['name'] ?? $id),
             'description' => isset($meta['description']) ? (string) $meta['description'] : null,
             'order' => (int) ($meta['order'] ?? 0),
+            'preview' => is_file($this->root.'/'.$id.'/preview.jpg'),
         ];
+    }
+
+    /** The template's picture (`<id>/preview.jpg`), or null. */
+    public function previewPath(string $id): ?string
+    {
+        if ($this->read($id) === null) {
+            return null;
+        }
+        $path = $this->root.'/'.$id.'/preview.jpg';
+
+        return is_file($path) ? $path : null;
     }
 }

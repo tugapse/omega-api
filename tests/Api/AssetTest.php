@@ -119,7 +119,7 @@ class AssetTest extends ApiTestCase
         $this->json('PATCH', "{$this->base}/{$asset['id']}", ['virtualPath' => '../../../etc/passwd'], $this->token);
         self::assertSame(400, $this->httpStatus());
 
-        $this->json('DELETE', "{$this->base}/{$asset['id']}", null, $this->token);
+        $this->json('DELETE', "{$this->base}/{$asset['id']}?permanent=1", null, $this->token);
         self::assertSame(200, $this->httpStatus());
         // Empty folders are removed up to the project root, as in omega-api-cs.
         self::assertDirectoryDoesNotExist("$dir/Custom");

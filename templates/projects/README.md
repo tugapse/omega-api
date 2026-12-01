@@ -7,6 +7,8 @@ Each folder here is a template offered when a project is created
 ```
 <id>/
   template.json   { "name", "description", "order" }
+  preview.jpg     optional picture for the New project dialog (480×270; the
+                  editor's scene thumbnail of the template's scene)
   Files/          copied into the new project as is (Scenes/, Textures/, ...)
 ```
 
