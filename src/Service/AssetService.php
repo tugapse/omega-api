@@ -108,6 +108,7 @@ class AssetService
         if ($asset === null) {
             $asset = new Asset($project, $path, $type, $mimeType);
             $this->em->persist($asset);
+            $project->touch();
         } else {
             $asset->setMimeType($mimeType);
             $asset->touch();
@@ -225,6 +226,7 @@ class AssetService
             Files::removeEmptyParents(dirname($file), $projectDir);
         }
 
+        $asset->getProject()->touch();
         $this->em->remove($asset);
         $this->em->flush();
     }
@@ -251,6 +253,7 @@ class AssetService
         }
         if ($this->folders->findByPath($project->getId(), $path) === null) {
             $this->em->persist(new AssetFolder($project, $path));
+            $project->touch();
             $this->em->flush();
         }
         Files::ensureDir($this->resolveInside($this->projectDir($project), $path, 'Unauthorized directory destination.'));
@@ -324,6 +327,7 @@ class AssetService
         foreach ($folders as $folder) {
             $this->em->remove($folder);
         }
+        $project->touch();
         $projectDir = $this->projectDir($project);
         if (is_dir($projectDir.'/'.$path)) {
             Files::removeTree($projectDir.'/'.$path);

@@ -23,7 +23,7 @@ class ProjectTest extends ApiTestCase
         self::assertSame('my-cool-game', $project['slug']);
         self::assertSame($user['id'], $project['ownerId']);
         self::assertSame('active', $project['status']);
-        self::assertSame(['environment' => 'development', 'version' => '1.0.0'], $project['settings']);
+        self::assertSame(['environment' => 'development', 'version' => '1.0.0', 'startScene' => null], $project['settings']);
         foreach (['Scenes', 'Textures', 'Scripts', 'Custom'] as $folder) {
             self::assertDirectoryExists($this->projectDir($user, $project).'/'.$folder);
         }
@@ -75,7 +75,7 @@ class ProjectTest extends ApiTestCase
         $updated = $this->json('PATCH', "/api/projects/$id", ['name' => 'Renamed Game', 'settings' => ['version' => '2.1.0']], $token);
         self::assertSame(200, $this->httpStatus());
         self::assertSame('renamed-game', $updated['slug']);
-        self::assertSame(['environment' => 'development', 'version' => '2.1.0'], $updated['settings']);
+        self::assertSame(['environment' => 'development', 'version' => '2.1.0', 'startScene' => null], $updated['settings']);
         self::assertSame('Renamed Game', $this->json('GET', "/api/projects/$id", null, $token)['name']);
 
         $this->upload($token, $id, 'a.png', 'png-bytes', 'Textures');
