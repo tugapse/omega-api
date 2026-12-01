@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 (2026-12-01)
 
 ### Added
 
@@ -27,6 +27,10 @@
 
 - `Version20261130000000`: `Assets.DeletedAt`, `Assets.OriginalPath`, table `AssetFolders`.
 - `Version20261201000000`: `Projects.LastOpenedAt`, `Projects.LastSceneId`.
+
+### Changed
+
+- The Hostinger deploy stops before copying anything when the server's PHP has no zip extension (project export and import need ZipArchive).
 
 ## 1.0.1 (2026-11-29)
 
