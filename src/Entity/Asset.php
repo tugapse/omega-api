@@ -147,9 +147,11 @@ class Asset
         return $this->updatedAt;
     }
 
+    /** Its project counts as modified too (the hub's "Modified"). */
     public function touch(): void
     {
         $this->updatedAt = Timestamp::now();
+        $this->project->touch();
     }
 
     public function getDeletedAt(): ?string

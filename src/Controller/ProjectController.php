@@ -37,7 +37,10 @@ class ProjectController
     #[Route('/api/projects', methods: ['GET'])]
     public function list(#[CurrentUser] User $user): JsonResponse
     {
-        return Json::response(array_map(View::project(...), $this->projects->listFor($user)));
+        $projects = $this->projects->listFor($user);
+        $stats = $this->projects->stats($projects);
+
+        return Json::response(array_map(fn (Project $p) => View::project($p, $stats[$p->getId()] ?? null), $projects));
     }
 
     #[Route('/api/projects', methods: ['POST'])]
@@ -63,13 +66,30 @@ class ProjectController
 
         $project = $this->projects->create($user, $name, $description, $environment, $version, $template);
 
-        return Json::response(View::project($project), 201);
+        return Json::response(View::project($project, $this->projects->stats([$project])[$project->getId()] ?? null), 201);
     }
 
     #[Route('/api/projects/{projectId}', methods: ['GET'])]
     public function get(#[CurrentUser] User $user, string $projectId): JsonResponse
     {
-        return Json::response(View::project($this->owned($user, $projectId)));
+        return $this->view($this->owned($user, $projectId));
+    }
+
+    /** The editor opened a scene of the project (the hub's "Last opened" and "Continue"). */
+    #[Route('/api/projects/{projectId}/opened', methods: ['POST'])]
+    public function opened(#[CurrentUser] User $user, string $projectId, Request $request): JsonResponse
+    {
+        $in = Input::json($request);
+        $sceneId = $in->string('sceneId');
+        $in->pattern('sceneId', $sceneId, '/^[0-9a-f-]{36}$/i', 'sceneId must be an asset id.');
+        $in->validate();
+
+        return $this->view($this->projects->markOpened($this->owned($user, $projectId), $sceneId));
+    }
+
+    private function view(Project $project): JsonResponse
+    {
+        return Json::response(View::project($project, $this->projects->stats([$project])[$project->getId()] ?? null));
     }
 
     #[Route('/api/projects/{projectId}', methods: ['PATCH'])]
@@ -80,18 +100,33 @@ class ProjectController
         $description = $in->string('description');
         $in->length('name', $name, 1, 100);
         $in->length('description', $description, 0, 500);
-        $environment = $version = null;
+        $status = $in->string('status');
+        if ($status !== null && !in_array($status, Project::STATUSES, true)) {
+            $in->error('status', 'Status must be one of: '.implode(', ', Project::STATUSES).'.');
+        }
+        $environment = $version = $startScene = null;
+        $setStartScene = false;
         if ($settings = $in->object('settings')) {
             $environment = $settings->string('environment');
             $version = $settings->string('version');
             $settings->pattern('version', $version, self::VERSION, self::VERSION_MESSAGE);
+            // Present (even null) means set it; null clears it.
+            $setStartScene = array_key_exists('startscene', array_change_key_case((array) ($in->raw('settings') ?? []), CASE_LOWER));
+            $startScene = $settings->string('startScene');
+            $settings->pattern('startScene', $startScene, '/^[0-9a-f-]{36}$/i', 'startScene must be an asset id.');
             $in->absorb('settings', $settings);
         }
         $in->validate();
 
-        $project = $this->projects->update($this->owned($user, $projectId), $name, $description, $environment, $version);
+        $project = $this->owned($user, $projectId);
+        if ($name !== null || $description !== null || $environment !== null || $version !== null) {
+            $project = $this->projects->update($project, $name, $description, $environment, $version);
+        }
+        if ($status !== null || $setStartScene) {
+            $project = $this->projects->setState($project, $status, $setStartScene, $startScene);
+        }
 
-        return Json::response(View::project($project));
+        return $this->view($project);
     }
 
     #[Route('/api/projects/{projectId}', methods: ['DELETE'])]

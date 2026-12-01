@@ -9,16 +9,21 @@
 - `GET /assets/{id}/usages`: text assets (scenes, materials…) that refer to it as `asset://<id>`.
 - Uploads take `on_conflict` = `replace` (default, as before) | `rename` | `fail` (409); `PATCH` takes `onConflict` = `fail` (default) | `rename`.
 - The asset list marks assets whose file is gone with `missing: true`.
+- Projects hub: projects (list, get, create, update) include `stats` (`sceneCount`, `assetCount`, `sizeBytes` without the trash, `missingFiles` when the project's folder is gone), `lastOpenedAt` and `lastSceneId`.
+- `POST /projects/{id}/opened {sceneId?}`: the editor reports the scene it opened (does not change `updatedAt`).
+- `PATCH /projects/{id}` takes `status` (`active` | `archived`) and `settings.startScene` (a scene's id; `null` clears it). `settings` now includes `startScene`.
 - Asset types `model` (fbx, dae, glb, gltf, obj), `prefab` (.prefab) and `font`; webp, svg, flac and m4a recognised. `asset_type` is optional: by default the type comes from the extension.
 
 ### Fixed
 
+- A project's `updatedAt` now moves when its files change (upload, edit, rename, move, trash, restore, delete, folders), not only when the project itself is edited.
 - Moving or renaming an asset onto an existing path overwrote the other file on disk before failing with a 500. It now answers 409 and touches nothing.
 - Names are validated (no empty segments, no `<>:"|?*`, `.trash` reserved).
 
 ### Migration
 
 - `Version20261130000000`: `Assets.DeletedAt`, `Assets.OriginalPath`, table `AssetFolders`.
+- `Version20261201000000`: `Projects.LastOpenedAt`, `Projects.LastSceneId`.
 
 ## 1.0.1 (2026-11-29)
 

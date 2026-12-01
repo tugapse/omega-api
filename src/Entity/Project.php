@@ -43,6 +43,16 @@ class Project
     #[ORM\Column(name: 'Settings', type: 'text')]
     private string $settings;
 
+    /** When the owner last opened a scene of it in the editor. */
+    #[ORM\Column(name: 'LastOpenedAt', length: 40, nullable: true)]
+    private ?string $lastOpenedAt = null;
+
+    /** That scene's asset id. */
+    #[ORM\Column(name: 'LastSceneId', length: 36, nullable: true)]
+    private ?string $lastSceneId = null;
+
+    public const STATUSES = ['active', 'archived'];
+
     public function __construct(User $owner, string $name, ?string $description, string $environment, string $version)
     {
         $this->id = Uuid::v4()->toRfc4122();
@@ -95,20 +105,66 @@ class Project
         return $this->status;
     }
 
-    /** @return array{environment: string, version: string} */
+    /** 'active' or 'archived' (hidden from the hub by default). */
+    public function setStatus(string $status): void
+    {
+        $this->status = $status;
+    }
+
+    /** @return array{environment: string, version: string, startScene: ?string} */
     public function getSettings(): array
     {
-        $raw = json_decode($this->settings, true) ?: [];
+        $raw = $this->rawSettings();
 
         return [
             'environment' => (string) ($raw['Environment'] ?? 'development'),
             'version' => (string) ($raw['Version'] ?? '1.0.0'),
+            'startScene' => isset($raw['StartScene']) && is_string($raw['StartScene']) ? $raw['StartScene'] : null,
         ];
     }
 
     public function setSettings(string $environment, string $version): void
     {
-        $this->settings = json_encode(['Environment' => $environment, 'Version' => $version], JSON_UNESCAPED_SLASHES);
+        $raw = isset($this->settings) ? $this->rawSettings() : [];
+        $raw['Environment'] = $environment;
+        $raw['Version'] = $version;
+        $this->settings = json_encode($raw, JSON_UNESCAPED_SLASHES);
+    }
+
+    /** The scene the game starts with (an asset id), or null. */
+    public function setStartScene(?string $sceneId): void
+    {
+        $raw = $this->rawSettings();
+        if ($sceneId === null) {
+            unset($raw['StartScene']);
+        } else {
+            $raw['StartScene'] = $sceneId;
+        }
+        $this->settings = json_encode($raw, JSON_UNESCAPED_SLASHES);
+    }
+
+    private function rawSettings(): array
+    {
+        $raw = json_decode($this->settings, true);
+
+        return is_array($raw) ? $raw : [];
+    }
+
+    public function getLastOpenedAt(): ?string
+    {
+        return $this->lastOpenedAt;
+    }
+
+    public function getLastSceneId(): ?string
+    {
+        return $this->lastSceneId;
+    }
+
+    /** Opening a scene does not count as modifying the project. */
+    public function markOpened(?string $sceneId): void
+    {
+        $this->lastOpenedAt = Timestamp::now();
+        $this->lastSceneId = $sceneId;
     }
 
     public function getCreatedAt(): string

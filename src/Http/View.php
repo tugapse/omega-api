@@ -30,9 +30,10 @@ final class View
         return $prefs;
     }
 
-    public static function project(Project $project): array
+    /** @param array{sceneCount: int, assetCount: int, sizeBytes: int, missingFiles: bool}|null $stats */
+    public static function project(Project $project, ?array $stats = null): array
     {
-        return [
+        $view = [
             'id' => $project->getId(),
             'slug' => $project->getSlug(),
             'ownerId' => $project->getOwnerId(),
@@ -42,7 +43,14 @@ final class View
             'settings' => $project->getSettings(),
             'createdAt' => $project->getCreatedAt(),
             'updatedAt' => $project->getUpdatedAt(),
+            'lastOpenedAt' => $project->getLastOpenedAt(),
+            'lastSceneId' => $project->getLastSceneId(),
         ];
+        if ($stats !== null) {
+            $view['stats'] = $stats;
+        }
+
+        return $view;
     }
 
     public static function asset(Asset $asset, bool $missing = false): array
