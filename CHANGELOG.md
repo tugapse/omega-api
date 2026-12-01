@@ -11,6 +11,7 @@
 - The asset list marks assets whose file is gone with `missing: true`.
 - Projects hub: projects (list, get, create, update) include `stats` (`sceneCount`, `assetCount`, `sizeBytes` without the trash, `missingFiles` when the project's folder is gone), `lastOpenedAt`, `lastSceneId` and `lastSceneName` (its file name; null when it is in the trash or gone).
 - **Thumbnails** of scenes and prefabs: `PUT /assets/{id}/thumbnail` (body: a JPEG, PNG or WebP image up to 512 KB) and `GET /assets/{id}/thumbnail`. Kept in the project's `.thumbnails/` (not assets: not listed, not counted; the folder name is reserved). The asset list gives scenes and prefabs `thumbnailAt`. Projects have `thumbnail` (`{assetId, updatedAt}`: the start scene's, else the last opened scene's, else the newest) and `GET /projects/{id}/thumbnail`.
+- Templates can have a `preview.jpg` (Sample and Showcase do): the template list has `preview` and `GET /project-templates/{id}/preview` serves it.
 - `POST /projects/{id}/opened {sceneId?}`: the editor reports the scene it opened (does not change `updatedAt`).
 - `PATCH /projects/{id}` takes `status` (`active` | `archived`) and `settings.startScene` (a scene's id; `null` clears it). `settings` now includes `startScene`.
 - Asset types `model` (fbx, dae, glb, gltf, obj), `prefab` (.prefab) and `font`; webp, svg, flac and m4a recognised. `asset_type` is optional: by default the type comes from the extension.

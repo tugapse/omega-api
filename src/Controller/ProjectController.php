@@ -36,6 +36,17 @@ class ProjectController
         return Json::response($this->templates->list());
     }
 
+    #[Route('/api/project-templates/{templateId}/preview', methods: ['GET'])]
+    public function templatePreview(string $templateId): BinaryFileResponse
+    {
+        $path = $this->templates->previewPath($templateId) ?? throw new NotFoundHttpException('No preview');
+        $response = new BinaryFileResponse($path, 200, ['Content-Type' => 'image/jpeg'], false, null, false, true);
+        $response->setPrivate();
+        $response->setMaxAge(3600);
+
+        return $response;
+    }
+
     #[Route('/api/projects', methods: ['GET'])]
     public function list(#[CurrentUser] User $user): JsonResponse
     {
