@@ -417,6 +417,12 @@ class AssetService
     }
 
     /** Refuses traversal, empty segments, characters that cannot be in file names and the trash folder. */
+    /** A virtual path as stored ("Textures/a.png"), checked; throws 400 when it is not acceptable. */
+    public static function validPath(string $path): string
+    {
+        return self::checkPath(trim(self::clean($path), '/'));
+    }
+
     private static function checkPath(string $path): string
     {
         if (self::hasTraversal($path)) {
