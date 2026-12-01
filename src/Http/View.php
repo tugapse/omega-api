@@ -30,8 +30,8 @@ final class View
         return $prefs;
     }
 
-    /** @param array{sceneCount: int, assetCount: int, sizeBytes: int, missingFiles: bool}|null $stats */
-    public static function project(Project $project, ?array $stats = null, ?string $lastSceneName = null): array
+    /** @param array{stats?: array, lastSceneName?: ?string, thumbnail?: ?array} $extra from ProjectService::describe */
+    public static function project(Project $project, array $extra = []): array
     {
         $view = [
             'id' => $project->getId(),
@@ -45,16 +45,18 @@ final class View
             'updatedAt' => $project->getUpdatedAt(),
             'lastOpenedAt' => $project->getLastOpenedAt(),
             'lastSceneId' => $project->getLastSceneId(),
-            'lastSceneName' => $lastSceneName,
+            'lastSceneName' => $extra['lastSceneName'] ?? null,
+            'thumbnail' => $extra['thumbnail'] ?? null,
         ];
-        if ($stats !== null) {
-            $view['stats'] = $stats;
+        if (isset($extra['stats'])) {
+            $view['stats'] = $extra['stats'];
         }
 
         return $view;
     }
 
-    public static function asset(Asset $asset, bool $missing = false): array
+    /** `$thumbnailAt`: when its picture was taken (scenes, prefabs), null when none. */
+    public static function asset(Asset $asset, bool $missing = false, ?string $thumbnailAt = null): array
     {
         $view = [
             'id' => $asset->getId(),
@@ -69,6 +71,9 @@ final class View
         ];
         if ($missing) {
             $view['missing'] = true;
+        }
+        if ($thumbnailAt !== null) {
+            $view['thumbnailAt'] = $thumbnailAt;
         }
         if ($asset->isTrashed()) {
             $view['deletedAt'] = $asset->getDeletedAt();

@@ -15,4 +15,10 @@ final class Timestamp
         // PHP has microseconds (6 digits); .NET writes ticks (7 digits).
         return $now->format('Y-m-d\TH:i:s.u').'0Z';
     }
+
+    /** A Unix time (a file's mtime) in the same format. */
+    public static function fromUnix(int $time): string
+    {
+        return (new \DateTimeImmutable('@'.$time))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.u').'0Z';
+    }
 }
