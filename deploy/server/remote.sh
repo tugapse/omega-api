@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the server scripts over SSH from the dev machine (default host: the Raspberry Pi, alias "pi").
+# Runs the server scripts over SSH from the dev machine (host: SSH_HOST).
 # The commands that need root ask for the sudo password in this terminal.
 #
 #   deploy/server/remote.sh update          # git pull + install.sh
@@ -43,6 +43,8 @@ run_script() {
 }
 
 cmd=${1:-}
+[[ -z "$SSH_HOST" && "$cmd" != "" && "$cmd" != -h && "$cmd" != --help ]] \
+  && die "Set SSH_HOST (ssh alias or user@host) in deploy/server/config.local.env or the environment."
 case "$cmd" in
   update)
     on_server "cd $(printf '%q' "$TARGET_DIR") && sudo git pull --ff-only origin $(printf '%q' "$BRANCH") \

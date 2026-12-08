@@ -4,9 +4,8 @@ One nginx site serves the editor's production build at `/` and this API at
 `/api/` through php-fpm. Same origin, so no CORS. The editor calls the
 relative `/api`.
 
-For a Debian / Raspberry Pi server, `deploy/server/` automates all of this
+For a Debian / Raspberry Pi OS server, `deploy/server/` automates all of this
 (scripts, settings, SQLite); see [deploy/server/README.md](server/README.md).
-For Hostinger shared hosting, see [deploy/hostinger/README.md](hostinger/README.md).
 
 ```
 /var/www/omega/

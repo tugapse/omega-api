@@ -30,7 +30,7 @@ write_snippet() {
   local editor_location="location /"
   [ -n "$PREFIX" ] && editor_location="location ^~ $BASE_PATH"
   cat <<CONF
-# Omega editor + API (managed by omega-api-php/deploy/server/setup-nginx.sh)
+# Omega editor + API (managed by omega-api/deploy/server/setup-nginx.sh)
 CONF
   [ -n "$PREFIX" ] && cat <<CONF
 location = $PREFIX {

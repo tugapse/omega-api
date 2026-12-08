@@ -21,9 +21,13 @@ require_root() {
   [ "$EUID" -eq 0 ] || die "Please run as root (sudo $0)."
 }
 
-# --- Settings: environment > config.local.env > config.env ---
+# --- Settings: environment > config.local.env > config.site.env > config.env ---
+# config.local.env: this machine's overrides (not committed).
+# config.site.env: a deployment's own defaults, for a fork that keeps them in git (not part of this repo).
 # shellcheck source=/dev/null
 [ -f "$DEPLOY_DIR/config.local.env" ] && source "$DEPLOY_DIR/config.local.env"
+# shellcheck source=/dev/null
+[ -f "$DEPLOY_DIR/config.site.env" ] && source "$DEPLOY_DIR/config.site.env"
 # shellcheck source=config.env
 source "$DEPLOY_DIR/config.env"
 
@@ -48,7 +52,7 @@ help_settings() {
   for var in "$@"; do
     printf "  ${COLOR_YELLOW}%-13s${COLOR_RESET} %s\n" "$var" "${!var}"
   done
-  echo -e "Defaults: deploy/server/config.env; local overrides: deploy/server/config.local.env"
+  echo -e "Defaults: deploy/server/config.env; overrides: deploy/server/config.site.env, deploy/server/config.local.env"
 }
 
 # Handles -h/--help (calls the script's show_help) and rejects anything else.

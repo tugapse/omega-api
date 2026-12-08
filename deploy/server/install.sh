@@ -150,7 +150,7 @@ listen.owner = www-data
 listen.group = www-data
 listen.mode = 0660
 
-; Few, short-lived workers: the Pi has little memory.
+; Few, short-lived workers: small servers (e.g. a Raspberry Pi) have little memory.
 pm = ondemand
 pm.max_children = 4
 pm.process_idle_timeout = 30s
