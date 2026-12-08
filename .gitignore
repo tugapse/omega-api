@@ -23,3 +23,7 @@
 /temp/
 /public/editor/
 ###< omega ###
+
+###> deploy/server ###
+/deploy/server/config.local.env
+###< deploy/server ###
