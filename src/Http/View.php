@@ -6,7 +6,7 @@ use App\Entity\Asset;
 use App\Entity\Project;
 use App\Entity\User;
 
-/** JSON shapes of the responses, identical to omega-api-cs (camelCase). */
+/** JSON shapes of the responses (camelCase). */
 final class View
 {
     public static function user(User $user): array

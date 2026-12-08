@@ -4,7 +4,7 @@ namespace App\Util;
 
 /**
  * Timestamps are stored as strings in .NET's round-trip ("o") format, UTC,
- * e.g. 2026-11-20T19:59:07.5655870Z, the same as omega-api-cs writes them.
+ * e.g. 2026-11-20T19:59:07.5655870Z.
  */
 final class Timestamp
 {

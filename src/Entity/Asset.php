@@ -7,7 +7,7 @@ use App\Util\Timestamp;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
 
-/** Same table as omega-api-cs: "Assets", one row per file in the project folder. */
+/** Table "Assets": one row per file in the project folder. */
 #[ORM\Entity(repositoryClass: AssetRepository::class)]
 #[ORM\Table(name: 'Assets')]
 #[ORM\UniqueConstraint(name: 'IX_Assets_ProjectId_VirtualPath', columns: ['ProjectId', 'VirtualPath'])]

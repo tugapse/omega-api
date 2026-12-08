@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1 (2026-12-08)
+
+### Changed
+
+- Open-source release under the MIT license.
+- CI runs the tests on every push and pull request. Deployments to specific hosts are no longer part of this repository.
+
 ## 1.1.0 (2026-12-01)
 
 ### Added
@@ -28,28 +35,23 @@
 - `Version20261130000000`: `Assets.DeletedAt`, `Assets.OriginalPath`, table `AssetFolders`.
 - `Version20261201000000`: `Projects.LastOpenedAt`, `Projects.LastSceneId`.
 
-### Changed
-
-- The Hostinger deploy stops before copying anything when the server's PHP has no zip extension (project export and import need ZipArchive).
-
 ## 1.0.1 (2026-11-29)
 
 ### Changed
 
-- CI: `actions/checkout` v7 (Node 24 runtime), so the deploy no longer warns that Node 20 is deprecated.
+- CI: `actions/checkout` v7 (Node 24 runtime), so it no longer warns that Node 20 is deprecated.
 
 ## 1.0.0 (2026-11-29)
 
-First release of the PHP API (Symfony 7.4), replacing omega-api-cs.
+First release of the PHP API (Symfony 7.4).
 
 ### Added
 
-- Same routes and JSON as omega-api-cs 1.0.0: auth (JWT HS256), users and preferences, projects with templates (empty, sample, showcase), assets (upload into folders, replace, move, text, raw, delete with folder cleanup) and health.
-- Compatible with the C# data: database schema, BCrypt passwords and storage layout.
+- Auth (JWT HS256), users and preferences, projects with templates (empty, sample, showcase), assets (upload into folders, replace, move, text, raw, delete with folder cleanup) and health.
 - `PUT /api/projects/{pid}/assets/{aid}/raw`, which the editor uses.
 - SQLite locally, MySQL/MariaDB in production, chosen by `DATABASE_URL`.
-- Deploy: an nginx vhost example, and Hostinger shared hosting (`deploy/hostinger`: `.htaccess`, front-controller shim, `deploy.sh`, GitHub Actions on push to `master`).
+- Deploy: an nginx vhost example.
 
 ### Removed
 
-- The omega-code-service gateway (`/code/*`, `/scripts/compile`): the editor now compiles scripts in the browser.
+- The script compilation endpoints (`/code/*`, `/scripts/compile`): the editor now compiles scripts in the browser.

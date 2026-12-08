@@ -1,4 +1,4 @@
-# PHP-FPM for local development. Same PHP version as production (Hostinger: 8.5).
+# PHP-FPM for local development. Same PHP version as production (8.5).
 FROM php:8.5-fpm
 
 WORKDIR /var/www/html

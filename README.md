@@ -1,10 +1,7 @@
-# omega-api-php
+# omega-api
 
-PHP (Symfony 7.4) port of omega-api-cs: the REST API behind the Omega editor
-(users, projects, assets and project templates). It started as a drop-in
-replacement: same routes, same JSON,
-same database tables and the same storage layout. The C# API's database,
-passwords, tokens (same `JWT_SECRET`) and project files keep working.
+The REST API behind the Omega editor, in PHP (Symfony 7.4): users, projects,
+assets and project templates.
 
 Production runs behind the same nginx that serves the editor's build; see
 [deploy/README.md](deploy/README.md).
@@ -22,7 +19,7 @@ docker compose up -d                          # http://localhost:8080 (editor + 
 - `docker compose` serves the editor build from `../omega-editor/dist/omega-editor/browser`
   (`EDITOR_DIST` to change it) and mounts `~/omega-storage` (`OMEGA_STORAGE`).
 - For editor development, `npm start` in omega-editor proxies `/api` to `:8080`
-  (`OMEGA_API=http://localhost:5000` for the C# API).
+  (`OMEGA_API` to change it).
 
 ## Configuration (`.env`, overridden by `.env.local` and real env vars)
 | Variable | Default | |
@@ -61,3 +58,7 @@ Project templates live in [templates/projects](templates/projects/README.md).
 Functional tests (`tests/Api`) run against SQLite, a temporary storage folder
 (the editor compiles user scripts in the browser; scripts are assets under
 `Scripts/` and the bundle is `Build/scripts.js`).
+
+## License
+[MIT](LICENSE). The editor is [omega-editor](https://github.com/tugapse/omega-editor)
+and the engine [omega-game-engine](https://github.com/tugapse/omega-game-engine).
