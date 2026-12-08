@@ -1,6 +1,6 @@
 security:
     password_hashers:
-        # bcrypt, so hashes written by omega-api-cs (BCrypt.Net, $2a$/$2b$) verify as is.
+        # bcrypt; $2a$ hashes (e.g. from BCrypt.Net) verify as well as $2y$/$2b$.
         App\Entity\User:
             algorithm: bcrypt
 

@@ -10,7 +10,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 /**
- * Checks the token's issuer and audience (as omega-api-cs does) and gives
+ * Checks the token's issuer and audience and gives
  * auth failures the API's {detail} error shape. The editor drops its token and
  * goes to the login page on any 401.
  */

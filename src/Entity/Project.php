@@ -7,7 +7,7 @@ use App\Util\Timestamp;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
 
-/** Same table as omega-api-cs: "Projects", Settings as a JSON text column. */
+/** Table "Projects": Settings is a JSON text column. */
 #[ORM\Entity(repositoryClass: ProjectRepository::class)]
 #[ORM\Table(name: 'Projects')]
 #[ORM\Index(name: 'IX_Projects_Slug', columns: ['Slug'])]
@@ -83,7 +83,7 @@ class Project
         return $this->name;
     }
 
-    /** A new name also gives a new slug, as in omega-api-cs. */
+    /** A new name also gives a new slug. */
     public function rename(string $name): void
     {
         $this->name = $name;

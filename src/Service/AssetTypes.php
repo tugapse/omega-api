@@ -4,7 +4,7 @@ namespace App\Service;
 
 use Symfony\Component\Mime\MimeTypes;
 
-/** Asset type and MIME type from a file extension, as omega-api-cs derives them for template files. */
+/** Asset type and MIME type from a file extension (template files, uploads without asset_type). */
 final class AssetTypes
 {
     /** Extensions treated as text (project:// references are rewritten in these). */

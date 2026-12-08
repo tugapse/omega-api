@@ -2,7 +2,7 @@
 
 namespace App\Util;
 
-/** Same rules as omega-api-cs Utilities/Slugger.cs. */
+/** URL slug of a project name: lowercase ASCII words joined by dashes. */
 final class Slugger
 {
     public static function slug(string $phrase): string
