@@ -1,10 +1,7 @@
 # omega-api
 
-PHP (Symfony 7.4) port of omega-api-cs: the REST API behind the Omega editor
-(users, projects, assets and project templates). It started as a drop-in
-replacement: same routes, same JSON,
-same database tables and the same storage layout. The C# API's database,
-passwords, tokens (same `JWT_SECRET`) and project files keep working.
+The REST API behind the Omega editor, in PHP (Symfony 7.4): users, projects,
+assets and project templates.
 
 Production runs behind the same nginx that serves the editor's build; see
 [deploy/README.md](deploy/README.md).
@@ -22,7 +19,7 @@ docker compose up -d                          # http://localhost:8080 (editor + 
 - `docker compose` serves the editor build from `../omega-editor/dist/omega-editor/browser`
   (`EDITOR_DIST` to change it) and mounts `~/omega-storage` (`OMEGA_STORAGE`).
 - For editor development, `npm start` in omega-editor proxies `/api` to `:8080`
-  (`OMEGA_API=http://localhost:5000` for the C# API).
+  (`OMEGA_API` to change it).
 
 ## Configuration (`.env`, overridden by `.env.local` and real env vars)
 | Variable | Default | |

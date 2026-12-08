@@ -8,21 +8,20 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
 /**
- * Users, Projects and Assets with the same tables and columns as omega-api-cs
- * (EF Core). Written with the schema API so it runs on SQLite and MySQL/MariaDB.
- * A database created by omega-api-cs already has these tables: then this
- * migration is skipped and the database is used as is.
+ * Users, Projects and Assets (PascalCase tables and columns). Written with the
+ * schema API so it runs on SQLite and MySQL/MariaDB. A database that already has
+ * these tables is used as is: the migration is skipped.
  */
 final class Version20261127000000 extends AbstractMigration
 {
     public function getDescription(): string
     {
-        return 'Users, Projects and Assets (omega-api-cs schema)';
+        return 'Users, Projects and Assets';
     }
 
     public function preUp(Schema $schema): void
     {
-        $this->skipIf($schema->hasTable('Users'), 'Tables already exist (database created by omega-api-cs).');
+        $this->skipIf($schema->hasTable('Users'), 'Tables already exist.');
     }
 
     public function up(Schema $schema): void
