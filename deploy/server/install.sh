@@ -27,6 +27,8 @@ show_help() {
 parse_args "$@"
 require_root
 export DEBIAN_FRONTEND=noninteractive
+# Composer runs as root here; without this it stops to ask "Continue as root/super user?" on a terminal.
+export COMPOSER_ALLOW_SUPERUSER=1
 
 [ "$(realpath -- "$REPO_DIR")" = "$(realpath -m -- "$TARGET_DIR")" ] \
   || die "This checkout is $REPO_DIR but TARGET_DIR is $TARGET_DIR; run the script from TARGET_DIR or set TARGET_DIR."
@@ -128,7 +130,6 @@ chmod 640 "$ENV_LOCAL"
 
 log_info "6. Composer"
 cd "$TARGET_DIR"
-export COMPOSER_ALLOW_SUPERUSER=1
 # No scripts: cache:clear runs below as the service user, so the cache keeps the right owner.
 composer install --no-dev --optimize-autoloader --no-interaction --no-progress --no-scripts
 composer dump-env prod --no-interaction   # compiles .env* into .env.local.php
