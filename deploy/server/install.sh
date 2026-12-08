@@ -171,8 +171,13 @@ php_admin_flag[expose_php] = off
 php_admin_value[error_log] = $LOG_DIR/php-error.log
 POOL
 systemctl enable --quiet "$FPM_SERVICE"
-# Reload clears OPcache, so the new code is served.
-systemctl reload "$FPM_SERVICE" 2> /dev/null || systemctl restart "$FPM_SERVICE"
+# Reload clears OPcache, so the new code is served. A reload keeps the existing socket as it is, so when
+# its owner is not nginx's user (first install, or the nginx user changed) php-fpm is restarted instead.
+if [ -S "$FPM_SOCKET" ] && [ "$(stat -c %U "$FPM_SOCKET")" != "$NGINX_USER" ]; then
+  systemctl restart "$FPM_SERVICE"
+else
+  systemctl reload "$FPM_SERVICE" 2> /dev/null || systemctl restart "$FPM_SERVICE"
+fi
 for _ in $(seq 10); do [ -S "$FPM_SOCKET" ] && break; sleep 1; done
 [ -S "$FPM_SOCKET" ] || { journalctl -u "$FPM_SERVICE" --no-pager -n 20; die "php-fpm did not open $FPM_SOCKET"; }
 log_success "Pool listening on $FPM_SOCKET (for nginx user $NGINX_USER)"
