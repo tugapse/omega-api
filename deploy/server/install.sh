@@ -141,14 +141,19 @@ as_app php bin/console doctrine:migrations:migrate -n --allow-no-migration
 as_app php bin/console cache:clear   # also warms it up
 
 log_info "8. php-fpm pool ($FPM_SERVICE)"
+# nginx connects to the pool's socket as its own user (the `user` directive; Debian's default is www-data).
+NGINX_USER=$(awk '$1 == "user" { sub(";", "", $2); print $2; exit }' /etc/nginx/nginx.conf 2> /dev/null || true)
+id "${NGINX_USER:-www-data}" &> /dev/null || NGINX_USER=www-data
+NGINX_USER=${NGINX_USER:-www-data}
+NGINX_GROUP=$(id -gn "$NGINX_USER")
 cat > "/etc/php/$PHP_VERSION/fpm/pool.d/$APP_NAME.conf" <<POOL
 ; Omega API (managed by deploy/server/install.sh)
 [$APP_NAME]
 user = $SERVICE_USER
 group = $SERVICE_USER
 listen = $FPM_SOCKET
-listen.owner = www-data
-listen.group = www-data
+listen.owner = $NGINX_USER
+listen.group = $NGINX_GROUP
 listen.mode = 0660
 
 ; Few, short-lived workers: small servers (e.g. a Raspberry Pi) have little memory.
@@ -170,7 +175,7 @@ systemctl enable --quiet "$FPM_SERVICE"
 systemctl reload "$FPM_SERVICE" 2> /dev/null || systemctl restart "$FPM_SERVICE"
 for _ in $(seq 10); do [ -S "$FPM_SOCKET" ] && break; sleep 1; done
 [ -S "$FPM_SOCKET" ] || { journalctl -u "$FPM_SERVICE" --no-pager -n 20; die "php-fpm did not open $FPM_SOCKET"; }
-log_success "Pool listening on $FPM_SOCKET"
+log_success "Pool listening on $FPM_SOCKET (for nginx user $NGINX_USER)"
 
 log_info "9. Health check"
 log_success "At $(git -c safe.directory="$TARGET_DIR" -C "$TARGET_DIR" log -1 --format='%h %s')"
