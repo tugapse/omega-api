@@ -29,7 +29,7 @@ Create `.env.local` (not committed):
 ```sh
 APP_ENV=prod
 APP_SECRET=<random 32+ chars>
-JWT_SECRET=<random 32+ chars>   # same as omega-api-cs JwtSettings:SecretKey to keep its tokens valid
+JWT_SECRET=<random 32+ chars>
 DATABASE_URL="mysql://USER:PASS@HOST:3306/DB?serverVersion=8.0.36&charset=utf8mb4"
 OMEGA_PROJECTS_STORAGE_ROOT=/var/lib/omega/storage
 ```
@@ -70,13 +70,9 @@ curl https://omega.example.com/api/health      # {"status":"Healthy",...}
 curl -I https://omega.example.com/some/route   # 200, the editor's index.html
 ```
 
-## Moving data over from omega-api-cs
-- **Database:**
-  - SQLite: copy `omega-api-cs/Data/database.db` and point `DATABASE_URL` at it
-    (`sqlite:///%kernel.project_dir%/var/data.db`). The tables are identical,
-    and the migration recognises them and leaves them alone.
-  - MySQL: run the migration on the empty database, then copy the rows of
-    `Users`, `Projects` and `Assets` across (same columns). Passwords (bcrypt)
-    and ids carry over unchanged.
+## Moving to another database
+- **SQLite → MySQL:** run the migration on the empty database, then copy the
+  rows of `Users`, `Projects` and `Assets` across (same columns). Passwords
+  (bcrypt) and ids carry over unchanged.
 - **Files:** copy the storage folder (`~/omega-storage` by default) to
   `OMEGA_PROJECTS_STORAGE_ROOT`.

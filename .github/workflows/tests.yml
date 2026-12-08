@@ -1,0 +1,18 @@
+# Runs the test suite on every push and pull request.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_sqlite, intl, mbstring, sodium, zip
+      - run: composer install --no-interaction --no-progress
+      - run: php bin/console cache:clear --env=test -q && vendor/bin/phpunit

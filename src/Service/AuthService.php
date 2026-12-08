@@ -52,7 +52,7 @@ class AuthService
 
     public function createToken(User $user): string
     {
-        // Same claims as omega-api-cs: sub = user id (set by lexik from user_id_claim), plus the username.
+        // Claims: sub = user id (set by lexik from user_id_claim), plus the username.
         return $this->jwt->createFromPayload($user, [
             'unique_name' => $user->getUsername(),
             'iss' => $this->issuer,

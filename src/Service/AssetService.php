@@ -15,8 +15,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Asset files under the project folder, one Asset row per file.
- * Port of omega-api-cs AssetService, plus raw content replacement, a trash,
- * explicit folders and name conflict handling.
+ * Uploads, moves, text and raw content replacement, a trash, explicit folders
+ * and name conflict handling.
  *
  * Paths never overwrite each other by accident: uploads and moves take an
  * $onConflict of "fail" (409), "rename" ("x (1).png") or, for uploads only,

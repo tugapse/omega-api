@@ -11,7 +11,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * Project templates (templates/projects/<id>/): metadata in template.json and
  * the files to copy under Files/. Seeding copies the files into the project,
  * creates one Asset per file and rewrites project://<path> references in text
- * files to the new asset://<id>. Port of omega-api-cs ProjectTemplateService.
+ * files to the new asset://<id>.
  */
 class ProjectTemplateService
 {

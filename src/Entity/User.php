@@ -10,7 +10,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * Same table as omega-api-cs (EF Core): "Users", PascalCase columns, GUID string
+ * Table "Users": PascalCase columns, GUID string
  * ids, and Preferences as a JSON text column in which EditorSettings is itself a
  * JSON-encoded string.
  */

@@ -77,8 +77,8 @@ class AuthTest extends ApiTestCase
         self::assertSame(401, $this->httpStatus());
     }
 
-    /** Hashes written by omega-api-cs (BCrypt.Net, $2a$) must keep working. */
-    public function testBcryptHashFromCSharpVerifies(): void
+    /** $2a$ bcrypt hashes (e.g. from BCrypt.Net) verify. */
+    public function testBcrypt2aHashVerifies(): void
     {
         [, $user] = $this->signUp('dave', 'pa55word');
         $em = static::getContainer()->get(EntityManagerInterface::class);
@@ -91,19 +91,19 @@ class AuthTest extends ApiTestCase
         self::assertSame(200, $this->httpStatus());
     }
 
-    /** A token as omega-api-cs issues it (same secret) is accepted; a wrong issuer is not. */
-    public function testTokenIssuedByCSharpIsAccepted(): void
+    /** A token signed elsewhere with the same secret and claims is accepted; a wrong issuer is not. */
+    public function testExternallySignedTokenIsAccepted(): void
     {
         [, $user] = $this->signUp('erin');
 
-        $this->json('GET', '/api/users/me', null, $this->csharpStyleToken($user['id'], 'OmegaApi', 'OmegaClient'));
+        $this->json('GET', '/api/users/me', null, $this->externalToken($user['id'], 'OmegaApi', 'OmegaClient'));
         self::assertSame(200, $this->httpStatus());
 
-        $this->json('GET', '/api/users/me', null, $this->csharpStyleToken($user['id'], 'someone-else', 'OmegaClient'));
+        $this->json('GET', '/api/users/me', null, $this->externalToken($user['id'], 'someone-else', 'OmegaClient'));
         self::assertSame(401, $this->httpStatus());
     }
 
-    private function csharpStyleToken(string $userId, string $iss, string $aud): string
+    private function externalToken(string $userId, string $iss, string $aud): string
     {
         $b64 = fn (string $s) => rtrim(strtr(base64_encode($s), '+/', '-_'), '=');
         $now = time();
