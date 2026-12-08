@@ -1,4 +1,4 @@
-# omega-api-php
+# omega-api
 
 PHP (Symfony 7.4) port of omega-api-cs: the REST API behind the Omega editor
 (users, projects, assets and project templates). It started as a drop-in
@@ -61,3 +61,7 @@ Project templates live in [templates/projects](templates/projects/README.md).
 Functional tests (`tests/Api`) run against SQLite, a temporary storage folder
 (the editor compiles user scripts in the browser; scripts are assets under
 `Scripts/` and the bundle is `Build/scripts.js`).
+
+## License
+[MIT](LICENSE). The editor is [omega-editor](https://github.com/tugapse/omega-editor)
+and the engine [omega-game-engine](https://github.com/tugapse/omega-game-engine).

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1 (2026-12-08)
+
+### Changed
+
+- Open-source release under the MIT license.
+- CI runs the tests on every push and pull request. Deployments to specific hosts are no longer part of this repository.
+
 ## 1.1.0 (2026-12-01)
 
 ### Added
