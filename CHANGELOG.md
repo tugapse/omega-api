@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 (2026-12-08)
+
+### Added
+
+- **Server deploy** (`deploy/server/`) for Debian and Raspberry Pi OS: `install.sh` installs or updates the API from the checkout (PHP and Composer, a system user, a data backup before every update, `.env.local` with generated secrets, migrations, cache, its own php-fpm pool, health check), `setup-nginx.sh` adds an nginx snippet that serves the API and the editor under a base path (`/` or a sub-path such as `/omega/`), and `remote.sh` runs them over SSH and copies an editor build to the server. Settings come from the environment, then `config.local.env`, then `config.site.env` (for forks), then `config.env`. See `deploy/server/README.md`.
+
 ## 1.1.1 (2026-12-08)
 
 ### Changed
