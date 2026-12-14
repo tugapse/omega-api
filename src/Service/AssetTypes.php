@@ -8,7 +8,7 @@ use Symfony\Component\Mime\MimeTypes;
 final class AssetTypes
 {
     /** Extensions treated as text (project:// references are rewritten in these). */
-    public const TEXT_EXTENSIONS = ['scene', 'mat', 'prefab', 'json', 'ts', 'js', 'txt', 'md', 'glsl', 'vert', 'frag', 'obj', 'mtl'];
+    public const TEXT_EXTENSIONS = ['scene', 'mat', 'prefab', 'relief', 'json', 'ts', 'js', 'txt', 'md', 'glsl', 'vert', 'frag', 'obj', 'mtl'];
 
     public static function extension(string $path): string
     {
@@ -20,12 +20,13 @@ final class AssetTypes
         return in_array(self::extension($path), self::TEXT_EXTENSIONS, true);
     }
 
-    /** code | image | audio | model | font | prefab | text | raw | scene (the editor mirrors this in asset-paths.ts) */
+    /** code | image | audio | model | font | prefab | relief | text | raw | scene (the editor mirrors this in asset-kinds.ts) */
     public static function assetType(string $path): string
     {
         return match ($ext = self::extension($path)) {
             'scene' => 'scene',
             'prefab' => 'prefab',
+            'relief' => 'relief',
             'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg' => 'image',
             'ts', 'js' => 'code',
             'wav', 'mp3', 'ogg', 'flac', 'm4a' => 'audio',
@@ -38,7 +39,7 @@ final class AssetTypes
     public static function mimeType(string $path): string
     {
         $ext = self::extension($path);
-        if ($ext === 'scene') {
+        if ($ext === 'scene' || $ext === 'relief') {
             return 'application/json';
         }
 
