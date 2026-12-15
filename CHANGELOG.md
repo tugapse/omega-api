@@ -1,9 +1,14 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 (2026-12-15)
+
+### Added
+
+- Asset types `relief` (`.relief`) and `prop` (`.prop`) for the editor's relief recipes and terrain details: JSON text, so `project://` references in them are rewritten. Their binary companions (`.relief.bin`, `.prop.bin`) stay `raw`.
 
 ### Fixed
 
+- `deploy/server/remote.sh status` shows php-fpm's state again.
 - Parallel uploads into a folder that does not exist yet no longer fail when they create it at the same time.
 
 ## 1.2.0 (2026-12-08)
