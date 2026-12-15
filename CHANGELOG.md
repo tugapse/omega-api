@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Parallel uploads into a folder that does not exist yet no longer fail when they create it at the same time.
+
 ## 1.2.0 (2026-12-08)
 
 ### Added
