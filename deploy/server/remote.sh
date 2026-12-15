@@ -62,7 +62,7 @@ case "$cmd" in
     ;;
   status)
     ssh "$SSH_HOST" "git -c safe.directory='*' -C $(printf '%q' "$TARGET_DIR") log -1 --format='%h %d %s'; \
-      systemctl is-active 'php*-fpm' nginx; curl -fsS http://127.0.0.1${BASE_PATH}api/health; echo"
+      systemctl is-active 'php*-fpm.service' nginx; curl -fsS http://127.0.0.1${BASE_PATH}api/health; echo"
     ;;
   -h|--help|'') show_help ;;
   *) die "Unknown command: $cmd (see $0 --help)" ;;
