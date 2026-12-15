@@ -5,9 +5,19 @@ namespace App\Service;
 /** Small filesystem helpers shared by the asset and template code. */
 final class Files
 {
+    /**
+     * Creates $dir and its parents when missing. Parallel uploads can create the
+     * same folders at once: mkdir then fails, so it is silent and tried again.
+     */
     public static function ensureDir(string $dir): void
     {
-        if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
+        for ($try = 0; $try < 3; ++$try) {
+            if (is_dir($dir) || @mkdir($dir, 0775, true)) {
+                return;
+            }
+            clearstatcache(true, $dir);
+        }
+        if (!is_dir($dir)) {
             throw new \RuntimeException("Could not create folder '$dir'.");
         }
     }
