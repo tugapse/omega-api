@@ -24,9 +24,6 @@ class ProjectTransferService
     public const MAX_IMPORT_BYTES = 1024 * 1024 * 1024;
     public const MAX_IMPORT_FILES = 10000;
 
-    /** `asset://<id>`, also with JSON-escaped slashes (`asset:\/\/<id>`). */
-    private const ASSET_URI = '#asset:(//|\\\\/\\\\/)([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})#';
-
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly ProjectService $projects,
@@ -198,7 +195,7 @@ class ProjectTransferService
                 }
                 $seen[$key] = true;
                 if (AssetTypes::isText($file['path'])) {
-                    $bytes = preg_replace_callback(self::ASSET_URI, fn (array $m) => 'asset:'.$m[1].($ids[$m[2]] ?? $ids[strtolower($m[2])] ?? $m[2]), $bytes);
+                    $bytes = AssetUris::replace($bytes, fn (string $id, string $slashes) => 'asset:'.$slashes.($ids[$id] ?? $ids[strtolower($id)] ?? $id));
                 }
                 $target = $dir.'/'.$file['path'];
                 Files::ensureDir(dirname($target));
