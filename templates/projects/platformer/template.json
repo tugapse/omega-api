@@ -1,0 +1,7 @@
+{
+    "name": "Platformer",
+    "description": "Nine levels in three worlds, with moving platforms, enemies, batteries and a boss at the end of each world.",
+    "order": 20,
+    "category": "example",
+    "startScene": "Scenes/Map.scene"
+}
