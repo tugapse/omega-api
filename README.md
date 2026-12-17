@@ -3,8 +3,7 @@
 The REST API behind the Omega editor, in PHP (Symfony 7.4): users, projects,
 assets and project templates.
 
-Production runs behind the same nginx that serves the editor's build; see
-[deploy/README.md](deploy/README.md).
+To run it on your own server, see [deploy/README.md](deploy/README.md).
 
 ## Run locally
 Needs Docker (or PHP 8.2+ and Composer locally).
