@@ -1,0 +1,7 @@
+{
+    "name": "Bowling",
+    "description": "Ten frames on a physics lane, alone, with friends or against the computer, with obstacles and spares.",
+    "order": 10,
+    "category": "example",
+    "startScene": "Scenes/Bowling.scene"
+}
