@@ -21,4 +21,12 @@ final class Timestamp
     {
         return (new \DateTimeImmutable('@'.$time))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.u').'0Z';
     }
+
+    /** Current UTC timestamp shifted forward by the given number of seconds. */
+    public static function afterSeconds(int $seconds): string
+    {
+        $dt = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify(sprintf('%+d seconds', $seconds));
+
+        return $dt->format('Y-m-d\TH:i:s.u').'0Z';
+    }
 }
