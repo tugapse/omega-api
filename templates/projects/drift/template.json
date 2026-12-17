@@ -1,0 +1,7 @@
+{
+    "name": "Drift",
+    "description": "Neon streets, dunes and snow: six tracks, four cars and a championship of drifts.",
+    "order": 40,
+    "category": "example",
+    "startScene": "Scenes/Neon Avenue.scene"
+}
