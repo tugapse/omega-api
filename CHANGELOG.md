@@ -6,6 +6,7 @@
 
 - `app:template:export`: writes a project as a template, with its `asset://` references as `project://` paths.
 - Templates have a `category` (`template` or `example`) and a `startScene`.
+- Example projects: Bowling, Platformer, Golf and Drift, each a whole game whose scenes, scripts, models and sounds can be edited.
 
 ### Fixed
 
