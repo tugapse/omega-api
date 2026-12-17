@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `app:template:export`: writes a project as a template, with its `asset://` references as `project://` paths.
+- Templates have a `category` (`template` or `example`) and a `startScene`.
+
+### Fixed
+
+- Template files can refer to files with spaces in their path (percent-encoded) and to parts of a model (`project://Models/Bowler.dae#mesh/0`).
+
 ## 1.3.0 (2026-12-15)
 
 ### Added
