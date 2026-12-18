@@ -8,7 +8,7 @@ use Symfony\Component\Mime\MimeTypes;
 final class AssetTypes
 {
     /** Extensions treated as text (project:// references are rewritten in these). */
-    public const TEXT_EXTENSIONS = ['scene', 'mat', 'prefab', 'relief', 'prop', 'json', 'ts', 'js', 'txt', 'md', 'glsl', 'vert', 'frag', 'obj', 'mtl'];
+    public const TEXT_EXTENSIONS = ['scene', 'mat', 'prefab', 'relief', 'prop', 'quality', 'json', 'ts', 'js', 'txt', 'md', 'glsl', 'vert', 'frag', 'obj', 'mtl'];
 
     public static function extension(string $path): string
     {
@@ -20,7 +20,7 @@ final class AssetTypes
         return in_array(self::extension($path), self::TEXT_EXTENSIONS, true);
     }
 
-    /** code | image | audio | model | font | prefab | relief | prop | text | raw | scene (the editor mirrors this in asset-kinds.ts) */
+    /** code | image | audio | model | font | prefab | relief | prop | quality | text | raw | scene (the editor mirrors this in asset-kinds.ts) */
     public static function assetType(string $path): string
     {
         return match ($ext = self::extension($path)) {
@@ -28,6 +28,7 @@ final class AssetTypes
             'prefab' => 'prefab',
             'relief' => 'relief',
             'prop' => 'prop',
+            'quality' => 'quality',
             'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg' => 'image',
             'ts', 'js' => 'code',
             'wav', 'mp3', 'ogg', 'flac', 'm4a' => 'audio',
@@ -40,7 +41,7 @@ final class AssetTypes
     public static function mimeType(string $path): string
     {
         $ext = self::extension($path);
-        if ($ext === 'scene' || $ext === 'relief' || $ext === 'prop') {
+        if ($ext === 'scene' || $ext === 'relief' || $ext === 'prop' || $ext === 'quality') {
             return 'application/json';
         }
 

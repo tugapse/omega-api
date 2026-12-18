@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Asset type `quality`: a project's quality profiles (`.quality`, a JSON document).
+
 ## 1.4.0 (2026-12-18)
 
 ### Added

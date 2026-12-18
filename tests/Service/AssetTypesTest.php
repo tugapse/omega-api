@@ -28,4 +28,11 @@ final class AssetTypesTest extends TestCase
         self::assertSame('raw', AssetTypes::assetType('Props/Boulder.prop.bin'));
         self::assertFalse(AssetTypes::isText('Props/Boulder.prop.bin'));
     }
+
+    public function testQualityProfilesAreTextJsonDocuments(): void
+    {
+        self::assertSame('quality', AssetTypes::assetType('Settings/Quality.quality'));
+        self::assertTrue(AssetTypes::isText('Settings/Quality.quality'));
+        self::assertSame('application/json', AssetTypes::mimeType('Settings/Quality.quality'));
+    }
 }
