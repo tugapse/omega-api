@@ -61,4 +61,17 @@ class AssetRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /** Latest UpdatedAt timestamp across all assets in the project (including trashed), or null if none. */
+    public function latestUpdatedAt(string $projectId): ?string
+    {
+        $value = $this->createQueryBuilder('a')
+            ->select('MAX(a.updatedAt)')
+            ->where('a.project = :p')
+            ->setParameter('p', $projectId)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return is_string($value) && $value !== '' ? $value : null;
+    }
 }
