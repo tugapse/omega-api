@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.4.0 (2026-12-18)
 
 ### Added
 
+- Personal Access Tokens (`omg_pat_...`, `GET/POST/DELETE /api/users/me/tokens`) with per-token scopes and optional project restrictions, authenticated alongside JWT sessions.
+- OAuth 2.1 + PKCE (`S256`) authorization server endpoints for MCP clients (`/.well-known/oauth-authorization-server`, `POST /api/oauth/register`, `GET /api/oauth/clients/{clientId}`, `POST /api/oauth/authorize`, `POST /api/oauth/token`).
+- Lightweight conditional project revision endpoint (`GET /api/projects/{projectId}/revision` with `ETag` / `304 Not Modified`).
 - `app:template:export`: writes a project as a template, with its `asset://` references as `project://` paths.
 - Templates have a `category` (`template` or `example`) and a `startScene`.
 - Example projects: Bowling, Platformer, Golf and Drift, each a whole game whose scenes, scripts, models and sounds can be edited.

@@ -11,9 +11,9 @@ class ProjectTest extends ApiTestCase
         [$token] = $this->signUp();
         $templates = $this->json('GET', '/api/project-templates', null, $token);
         self::assertSame(200, $this->httpStatus());
-        self::assertSame(['empty', 'sample', 'showcase'], array_column($templates, 'id'));
+        self::assertSame(['empty', 'sample', 'showcase', 'bowling', 'platformer', 'golf', 'drift'], array_column($templates, 'id'));
         self::assertSame(['id', 'name', 'description', 'order', 'category', 'preview'], array_keys($templates[0]));
-        self::assertSame(['template', 'template', 'template'], array_column($templates, 'category'));
+        self::assertSame(['template', 'template', 'template', 'example', 'example', 'example', 'example'], array_column($templates, 'category'));
         self::assertTrue($templates[2]['preview']);
         $this->client->request('GET', '/api/project-templates/showcase/preview', [], [], ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
         self::assertSame(200, $this->httpStatus());
