@@ -1,0 +1,7 @@
+{
+    "name": "Golf",
+    "description": "Nine holes over painted terrains, a driving range and a computer that plays along.",
+    "order": 30,
+    "category": "example",
+    "startScene": "Scenes/Clubhouse.scene"
+}

@@ -18,11 +18,16 @@ security:
             pattern: ^/api
             stateless: true
             provider: app_user_provider
+            entry_point: jwt
+            custom_authenticators:
+                - App\Security\ApiTokenAuthenticator
             jwt: ~
 
     access_control:
         - { path: ^/api/health, roles: PUBLIC_ACCESS }
         - { path: ^/api/auth/, roles: PUBLIC_ACCESS }
+        - { path: ^/api/oauth/register$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/oauth/token$, roles: PUBLIC_ACCESS }
         - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
 
 when@test:

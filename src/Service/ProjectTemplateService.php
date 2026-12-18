@@ -16,7 +16,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 class ProjectTemplateService
 {
     public const DEFAULT_TEMPLATE = 'empty';
-    private const PROJECT_URI = '#project://([^"\'\s)]+)#';
+    /** "example": a finished game to take apart; "template": a starting point. */
+    public const CATEGORIES = ['template', 'example'];
     private const VALID_ID = '/^[a-z0-9-]+$/';
 
     private readonly string $root;
@@ -28,7 +29,7 @@ class ProjectTemplateService
         $this->root = rtrim($root, '/');
     }
 
-    /** @return list<array{id: string, name: string, description: ?string, order: int}> */
+    /** @return list<array{id: string, name: string, description: ?string, order: int, category: string, preview: bool}> */
     public function list(): array
     {
         if (!is_dir($this->root)) {
@@ -43,6 +44,16 @@ class ProjectTemplateService
         usort($templates, fn ($a, $b) => [$a['order'], $a['name']] <=> [$b['order'], $b['name']]);
 
         return $templates;
+    }
+
+    /** A template's folder, whether or not it exists. */
+    public function directory(string $id): string
+    {
+        if (!preg_match(self::VALID_ID, $id)) {
+            throw new \DomainException("'$id' is not a template id: use a-z, 0-9 and -.");
+        }
+
+        return $this->root.'/'.$id;
     }
 
     public function exists(string $id): bool
@@ -89,37 +100,48 @@ class ProjectTemplateService
             $asset->setContentInfo(strlen($bytes), hash('sha256', $bytes));
             $this->em->persist($asset);
         }
+
+        $startScene = $this->meta($templateId)['startscene'] ?? null;
+        if ($startScene !== null) {
+            $project->setStartScene($ids[$startScene] ?? throw new \RuntimeException("Template '$templateId' starts in a missing scene '$startScene'."));
+        }
     }
 
     /** @param array<string, string> $ids */
     private function rewriteProjectUris(string $text, array $ids, string $file): string
     {
-        return preg_replace_callback(self::PROJECT_URI, function (array $m) use ($ids, $file) {
-            return isset($ids[$m[1]])
-                ? 'asset://'.$ids[$m[1]]
-                : throw new \RuntimeException("Template file '$file' references missing file 'project://{$m[1]}'.");
-        }, $text);
+        return ProjectUris::replace($text, fn (string $path) => isset($ids[$path])
+            ? 'asset://'.$ids[$path]
+            : throw new \RuntimeException("Template file '$file' references missing file 'project://$path'."));
     }
 
-    /** @return array{id: string, name: string, description: ?string, order: int}|null */
+    /** @return array{id: string, name: string, description: ?string, order: int, category: string, preview: bool}|null */
     private function read(string $id): ?array
     {
-        if (!preg_match(self::VALID_ID, $id)) {
+        $meta = $this->meta($id);
+        if ($meta === null) {
             return null;
         }
-        $metaPath = $this->root.'/'.$id.'/template.json';
-        if (!is_file($metaPath)) {
-            return null;
-        }
-        $meta = array_change_key_case(json_decode((string) file_get_contents($metaPath), true) ?: [], CASE_LOWER);
 
         return [
             'id' => $id,
             'name' => (string) ($meta['name'] ?? $id),
             'description' => isset($meta['description']) ? (string) $meta['description'] : null,
             'order' => (int) ($meta['order'] ?? 0),
+            'category' => in_array($meta['category'] ?? null, self::CATEGORIES, true) ? $meta['category'] : 'template',
             'preview' => is_file($this->root.'/'.$id.'/preview.jpg'),
         ];
+    }
+
+    /** template.json with its keys in lower case, or null when there is no such template. */
+    private function meta(string $id): ?array
+    {
+        $file = $this->root.'/'.$id.'/template.json';
+        if (!preg_match(self::VALID_ID, $id) || !is_file($file)) {
+            return null;
+        }
+
+        return array_change_key_case(json_decode((string) file_get_contents($file), true) ?: [], CASE_LOWER);
     }
 
     /** The template's picture (`<id>/preview.jpg`), or null. */

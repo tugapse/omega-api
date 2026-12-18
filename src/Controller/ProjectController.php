@@ -2,11 +2,14 @@
 
 namespace App\Controller;
 
+use App\Entity\ApiToken;
 use App\Entity\Project;
 use App\Entity\User;
 use App\Http\Input;
 use App\Http\Json;
 use App\Http\View;
+use App\Repository\AssetRepository;
+use App\Security\ApiTokenAuthenticator;
 use App\Service\ProjectService;
 use App\Service\ProjectTemplateService;
 use App\Service\ProjectTransferService;
@@ -32,6 +35,7 @@ class ProjectController
         private readonly ProjectService $projects,
         private readonly ProjectTemplateService $templates,
         private readonly ProjectTransferService $transfer,
+        private readonly AssetRepository $assets,
     ) {
     }
 
@@ -53,9 +57,13 @@ class ProjectController
     }
 
     #[Route('/api/projects', methods: ['GET'])]
-    public function list(#[CurrentUser] User $user): JsonResponse
+    public function list(#[CurrentUser] User $user, Request $request): JsonResponse
     {
         $projects = $this->projects->listFor($user);
+        $apiToken = $request->attributes->get(ApiTokenAuthenticator::REQUEST_ATTRIBUTE);
+        if ($apiToken instanceof ApiToken && $apiToken->getProjectIds() !== null) {
+            $projects = array_values(array_filter($projects, static fn (Project $p) => $apiToken->allowsProject($p->getId())));
+        }
         $extra = $this->projects->describe($projects);
 
         return Json::response(array_map(fn (Project $p) => View::project($p, $extra[$p->getId()]), $projects));
@@ -91,6 +99,32 @@ class ProjectController
     public function get(#[CurrentUser] User $user, string $projectId): JsonResponse
     {
         return $this->view($this->owned($user, $projectId));
+    }
+
+    /** Lightweight revision stamp for editor polling (supports ETag / 304 Not Modified). */
+    #[Route('/api/projects/{projectId}/revision', methods: ['GET'])]
+    public function revision(#[CurrentUser] User $user, string $projectId, Request $request): JsonResponse
+    {
+        $project = $this->owned($user, $projectId);
+        $latestAsset = $this->assets->latestUpdatedAt($project->getId());
+        $revision = sha1($project->getUpdatedAt().'|'.($latestAsset ?? ''));
+
+        $response = new JsonResponse();
+        $response->setPrivate();
+        $response->headers->set('Cache-Control', 'private, no-cache');
+        $response->setEtag($revision);
+        if ($response->isNotModified($request)) {
+            return $response;
+        }
+
+        $response->setData([
+            'projectId' => $project->getId(),
+            'projectUpdatedAt' => $project->getUpdatedAt(),
+            'latestAssetUpdatedAt' => $latestAsset,
+            'revision' => $revision,
+        ]);
+
+        return $response;
     }
 
     /** A copy of the project: {name?} (default "<name> copy"). */
