@@ -1,0 +1,7 @@
+{
+  "name": "Shader Graph Examples",
+  "description": "Shader graphs to take apart: a hologram, lava, an energy shield in two colours, dissolve, mossy rock, a checker floor, bands of colour by height and brushed metal.",
+  "order": 50,
+  "category": "example",
+  "startScene": "Scenes/Shader Graph Examples.scene"
+}

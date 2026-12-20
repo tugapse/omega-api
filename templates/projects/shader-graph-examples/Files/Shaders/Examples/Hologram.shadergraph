@@ -1,0 +1,352 @@
+{
+  "format": "omega.shadergraph",
+  "version": 1,
+  "data": {
+    "nodes": [
+      {
+        "id": "output",
+        "type": "output.surface",
+        "x": 1450,
+        "y": 0,
+        "values": {
+          "mode": "unlit"
+        }
+      },
+      {
+        "id": "n1",
+        "type": "input.position",
+        "x": 0,
+        "y": 0,
+        "values": {}
+      },
+      {
+        "id": "n2",
+        "type": "vector.split",
+        "x": 200,
+        "y": 0,
+        "values": {}
+      },
+      {
+        "id": "n3",
+        "type": "property.float",
+        "x": 0,
+        "y": 160,
+        "values": {
+          "name": "Stripes",
+          "value": [
+            18
+          ]
+        }
+      },
+      {
+        "id": "n4",
+        "type": "math.multiply",
+        "x": 400,
+        "y": 0,
+        "values": {}
+      },
+      {
+        "id": "n5",
+        "type": "input.time",
+        "x": 0,
+        "y": 280,
+        "values": {}
+      },
+      {
+        "id": "n6",
+        "type": "property.float",
+        "x": 0,
+        "y": 380,
+        "values": {
+          "name": "Speed",
+          "value": [
+            0.8
+          ]
+        }
+      },
+      {
+        "id": "n7",
+        "type": "math.multiply",
+        "x": 200,
+        "y": 300,
+        "values": {}
+      },
+      {
+        "id": "n8",
+        "type": "math.add",
+        "x": 600,
+        "y": 60,
+        "values": {}
+      },
+      {
+        "id": "n9",
+        "type": "math.fract",
+        "x": 800,
+        "y": 60,
+        "values": {}
+      },
+      {
+        "id": "n10",
+        "type": "math.step",
+        "x": 1000,
+        "y": 60,
+        "values": {
+          "edge": [
+            0.45
+          ]
+        }
+      },
+      {
+        "id": "n11",
+        "type": "effect.fresnel",
+        "x": 600,
+        "y": 260,
+        "values": {
+          "power": [
+            2
+          ]
+        }
+      },
+      {
+        "id": "n12",
+        "type": "math.max",
+        "x": 1200,
+        "y": 160,
+        "values": {}
+      },
+      {
+        "id": "n13",
+        "type": "property.color",
+        "x": 600,
+        "y": 420,
+        "values": {
+          "name": "Color",
+          "value": [
+            0.25,
+            0.9,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "n14",
+        "type": "math.add",
+        "x": 900,
+        "y": 380,
+        "values": {
+          "b": [
+            0.6
+          ]
+        }
+      },
+      {
+        "id": "n15",
+        "type": "math.multiply",
+        "x": 1100,
+        "y": 420,
+        "values": {}
+      },
+      {
+        "id": "n16",
+        "type": "constant.float",
+        "x": 1200,
+        "y": 300,
+        "values": {
+          "value": [
+            0.5
+          ]
+        }
+      }
+    ],
+    "links": [
+      {
+        "id": "l1",
+        "from": {
+          "node": "n1",
+          "port": "out"
+        },
+        "to": {
+          "node": "n2",
+          "port": "in"
+        }
+      },
+      {
+        "id": "l2",
+        "from": {
+          "node": "n2",
+          "port": "y"
+        },
+        "to": {
+          "node": "n4",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l3",
+        "from": {
+          "node": "n3",
+          "port": "out"
+        },
+        "to": {
+          "node": "n4",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l4",
+        "from": {
+          "node": "n5",
+          "port": "out"
+        },
+        "to": {
+          "node": "n7",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l5",
+        "from": {
+          "node": "n6",
+          "port": "out"
+        },
+        "to": {
+          "node": "n7",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l6",
+        "from": {
+          "node": "n4",
+          "port": "out"
+        },
+        "to": {
+          "node": "n8",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l7",
+        "from": {
+          "node": "n7",
+          "port": "out"
+        },
+        "to": {
+          "node": "n8",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l8",
+        "from": {
+          "node": "n8",
+          "port": "out"
+        },
+        "to": {
+          "node": "n9",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l9",
+        "from": {
+          "node": "n9",
+          "port": "out"
+        },
+        "to": {
+          "node": "n10",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l10",
+        "from": {
+          "node": "n10",
+          "port": "out"
+        },
+        "to": {
+          "node": "n12",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l11",
+        "from": {
+          "node": "n11",
+          "port": "out"
+        },
+        "to": {
+          "node": "n12",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l12",
+        "from": {
+          "node": "n11",
+          "port": "out"
+        },
+        "to": {
+          "node": "n14",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l13",
+        "from": {
+          "node": "n13",
+          "port": "out"
+        },
+        "to": {
+          "node": "n15",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l14",
+        "from": {
+          "node": "n14",
+          "port": "out"
+        },
+        "to": {
+          "node": "n15",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l15",
+        "from": {
+          "node": "n15",
+          "port": "out"
+        },
+        "to": {
+          "node": "output",
+          "port": "base_color"
+        }
+      },
+      {
+        "id": "l16",
+        "from": {
+          "node": "n12",
+          "port": "out"
+        },
+        "to": {
+          "node": "output",
+          "port": "alpha"
+        }
+      },
+      {
+        "id": "l17",
+        "from": {
+          "node": "n16",
+          "port": "out"
+        },
+        "to": {
+          "node": "output",
+          "port": "alpha_clip"
+        }
+      }
+    ]
+  }
+}

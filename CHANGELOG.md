@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Asset types `shadergraph` (`.shadergraph`, a shader graph as a JSON document) and `material` (`.mat`, now a JSON text document): their `project://` references are rewritten when a project is made from a template.
+- Project template "Shader Graph Examples" (example): eight shader graphs with their materials and a scene showing them (hologram, lava, an energy shield in two colours, dissolve, mossy rock, a checker floor, bands of colour by height and brushed metal).
+
 ## 1.5.0 (2026-12-18)
 
 ### Added

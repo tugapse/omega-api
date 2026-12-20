@@ -1,0 +1,32 @@
+{
+  "type": "GraphMaterial",
+  "name": "Mossy Rock",
+  "className": "GraphMaterial",
+  "uuid": "cbd7cd50-b2c8-4f43-b65d-cb7e6e56c059",
+  "color": {
+    "type": "Color",
+    "name": "",
+    "className": "Color",
+    "uuid": "8f848990-349e-42e4-8f70-15eb00b9176a",
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "uvScale": [
+    1,
+    1
+  ],
+  "uvOffset": [
+    0,
+    0
+  ],
+  "specularStrength": 0.5,
+  "roughness": 0.01,
+  "normalMapStrength": 0.1,
+  "reflection": 0,
+  "metallic": 0,
+  "graphUri": "project://Shaders/Examples/Mossy%20Rock.shader.json",
+  "values": {},
+  "graphTextures": {}
+}

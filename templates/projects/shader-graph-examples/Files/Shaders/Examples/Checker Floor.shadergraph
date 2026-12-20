@@ -1,0 +1,312 @@
+{
+  "format": "omega.shadergraph",
+  "version": 1,
+  "data": {
+    "nodes": [
+      {
+        "id": "output",
+        "type": "output.surface",
+        "x": 1400,
+        "y": 0,
+        "values": {
+          "mode": "lit"
+        }
+      },
+      {
+        "id": "n1",
+        "type": "property.vec2",
+        "x": 0,
+        "y": 0,
+        "values": {
+          "name": "Tiles",
+          "value": [
+            24,
+            24
+          ]
+        }
+      },
+      {
+        "id": "n2",
+        "type": "effect.tiling_offset",
+        "x": 220,
+        "y": 0,
+        "values": {}
+      },
+      {
+        "id": "n3",
+        "type": "vector.split",
+        "x": 420,
+        "y": 0,
+        "values": {}
+      },
+      {
+        "id": "n4",
+        "type": "math.fract",
+        "x": 620,
+        "y": -60,
+        "values": {}
+      },
+      {
+        "id": "n5",
+        "type": "math.fract",
+        "x": 620,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "n6",
+        "type": "math.step",
+        "x": 820,
+        "y": -60,
+        "values": {
+          "edge": [
+            0.5
+          ]
+        }
+      },
+      {
+        "id": "n7",
+        "type": "math.step",
+        "x": 820,
+        "y": 80,
+        "values": {
+          "edge": [
+            0.5
+          ]
+        }
+      },
+      {
+        "id": "n8",
+        "type": "math.subtract",
+        "x": 1000,
+        "y": 0,
+        "values": {}
+      },
+      {
+        "id": "n9",
+        "type": "math.abs",
+        "x": 1150,
+        "y": 0,
+        "values": {}
+      },
+      {
+        "id": "n10",
+        "type": "property.color",
+        "x": 1000,
+        "y": 160,
+        "values": {
+          "name": "Color A",
+          "value": [
+            0.82,
+            0.82,
+            0.78,
+            1
+          ]
+        }
+      },
+      {
+        "id": "n11",
+        "type": "property.color",
+        "x": 1000,
+        "y": 280,
+        "values": {
+          "name": "Color B",
+          "value": [
+            0.22,
+            0.24,
+            0.28,
+            1
+          ]
+        }
+      },
+      {
+        "id": "n12",
+        "type": "math.lerp",
+        "x": 1250,
+        "y": 160,
+        "values": {}
+      },
+      {
+        "id": "n13",
+        "type": "math.lerp",
+        "x": 1250,
+        "y": 340,
+        "values": {
+          "a": [
+            0.35
+          ],
+          "b": [
+            0.75
+          ]
+        }
+      }
+    ],
+    "links": [
+      {
+        "id": "l1",
+        "from": {
+          "node": "n1",
+          "port": "out"
+        },
+        "to": {
+          "node": "n2",
+          "port": "tiling"
+        }
+      },
+      {
+        "id": "l2",
+        "from": {
+          "node": "n2",
+          "port": "out"
+        },
+        "to": {
+          "node": "n3",
+          "port": "in"
+        }
+      },
+      {
+        "id": "l3",
+        "from": {
+          "node": "n3",
+          "port": "x"
+        },
+        "to": {
+          "node": "n4",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l4",
+        "from": {
+          "node": "n3",
+          "port": "y"
+        },
+        "to": {
+          "node": "n5",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l5",
+        "from": {
+          "node": "n4",
+          "port": "out"
+        },
+        "to": {
+          "node": "n6",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l6",
+        "from": {
+          "node": "n5",
+          "port": "out"
+        },
+        "to": {
+          "node": "n7",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l7",
+        "from": {
+          "node": "n6",
+          "port": "out"
+        },
+        "to": {
+          "node": "n8",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l8",
+        "from": {
+          "node": "n7",
+          "port": "out"
+        },
+        "to": {
+          "node": "n8",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l9",
+        "from": {
+          "node": "n8",
+          "port": "out"
+        },
+        "to": {
+          "node": "n9",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l10",
+        "from": {
+          "node": "n10",
+          "port": "out"
+        },
+        "to": {
+          "node": "n12",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l11",
+        "from": {
+          "node": "n11",
+          "port": "out"
+        },
+        "to": {
+          "node": "n12",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l12",
+        "from": {
+          "node": "n9",
+          "port": "out"
+        },
+        "to": {
+          "node": "n12",
+          "port": "t"
+        }
+      },
+      {
+        "id": "l13",
+        "from": {
+          "node": "n12",
+          "port": "out"
+        },
+        "to": {
+          "node": "output",
+          "port": "base_color"
+        }
+      },
+      {
+        "id": "l14",
+        "from": {
+          "node": "n9",
+          "port": "out"
+        },
+        "to": {
+          "node": "n13",
+          "port": "t"
+        }
+      },
+      {
+        "id": "l15",
+        "from": {
+          "node": "n13",
+          "port": "out"
+        },
+        "to": {
+          "node": "output",
+          "port": "roughness"
+        }
+      }
+    ]
+  }
+}

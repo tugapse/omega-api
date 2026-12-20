@@ -1,0 +1,32 @@
+{
+  "type": "GraphMaterial",
+  "name": "Checker Floor",
+  "className": "GraphMaterial",
+  "uuid": "8da91302-bcab-4df6-a5d5-a9916f123681",
+  "color": {
+    "type": "Color",
+    "name": "",
+    "className": "Color",
+    "uuid": "3520db22-e6fe-4849-8138-54ea7ac29ed7",
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "uvScale": [
+    1,
+    1
+  ],
+  "uvOffset": [
+    0,
+    0
+  ],
+  "specularStrength": 0.3,
+  "roughness": 0.01,
+  "normalMapStrength": 0.1,
+  "reflection": 0,
+  "metallic": 0,
+  "graphUri": "project://Shaders/Examples/Checker%20Floor.shader.json",
+  "values": {},
+  "graphTextures": {}
+}

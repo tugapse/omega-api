@@ -1,0 +1,32 @@
+{
+  "type": "GraphMaterial",
+  "name": "Lava",
+  "className": "GraphMaterial",
+  "uuid": "ebc9f029-efe9-4aac-a2ac-3549e13bfa4e",
+  "color": {
+    "type": "Color",
+    "name": "",
+    "className": "Color",
+    "uuid": "cb07d61d-776c-4074-b49b-786083282968",
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "uvScale": [
+    1,
+    1
+  ],
+  "uvOffset": [
+    0,
+    0
+  ],
+  "specularStrength": 0.2,
+  "roughness": 0.9,
+  "normalMapStrength": 0.1,
+  "reflection": 0,
+  "metallic": 0,
+  "graphUri": "project://Shaders/Examples/Lava.shader.json",
+  "values": {},
+  "graphTextures": {}
+}
