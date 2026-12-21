@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- The Sample and Showcase templates are examples now: the empty project is the only starting point.
+
 ### Added
 
 - Asset types `shadergraph` (`.shadergraph`, a shader graph as a JSON document) and `material` (`.mat`, now a JSON text document): their `project://` references are rewritten when a project is made from a template.
