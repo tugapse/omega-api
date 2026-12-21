@@ -8,6 +8,7 @@ use App\Http\Json;
 use App\Security\RateLimitGuard;
 use App\Security\TokenScopes;
 use App\Service\OAuthService;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
@@ -22,6 +23,7 @@ class OAuthController
     public function __construct(
         private readonly OAuthService $oauth,
         private readonly RateLimitGuard $rateLimits,
+        #[Autowire(env: 'default::OAUTH_PUBLIC_ORIGIN')] private readonly ?string $publicOrigin = null,
     ) {
     }
 
@@ -29,7 +31,9 @@ class OAuthController
     #[Route('/.well-known/oauth-authorization-server', methods: ['GET'])]
     public function metadata(Request $request): JsonResponse
     {
-        $origin = $request->getSchemeAndHttpHost();
+        $origin = $this->publicOrigin !== null && trim($this->publicOrigin) !== ''
+            ? rtrim(trim($this->publicOrigin), '/')
+            : $request->getSchemeAndHttpHost();
 
         return Json::response([
             'issuer' => $origin,

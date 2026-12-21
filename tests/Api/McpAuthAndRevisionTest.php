@@ -48,8 +48,32 @@ class McpAuthAndRevisionTest extends ApiTestCase
         $this->json('DELETE', '/api/projects/'.$p1['id'], null, $pat);
         self::assertSame(403, $this->httpStatus());
 
-        // PAT cannot manage tokens -> 403.
+        // PAT cannot manage tokens or touch user profile/preferences -> 403.
         $this->json('GET', '/api/users/me/tokens', null, $pat);
+        self::assertSame(403, $this->httpStatus());
+
+        $this->json('GET', '/api/users/me', null, $pat);
+        self::assertSame(403, $this->httpStatus());
+
+        $this->json('PATCH', '/api/users/me', ['username' => 'hijacked'], $pat);
+        self::assertSame(403, $this->httpStatus());
+
+        $this->json('PUT', '/api/users/me/preferences', ['theme' => 'light'], $pat);
+        self::assertSame(403, $this->httpStatus());
+
+        // Project-restricted PAT cannot create or duplicate projects -> 403.
+        $writeRestricted = $this->json('POST', '/api/users/me/tokens', [
+            'name' => 'Write Alpha',
+            'scopes' => ['projects:read', 'projects:write', 'assets:write'],
+            'projectIds' => [$p1['id']],
+        ], $jwt);
+        self::assertSame(201, $this->httpStatus());
+        $restrictedPat = $writeRestricted['token'];
+
+        $this->json('POST', '/api/projects', ['name' => 'Unauthorized'], $restrictedPat);
+        self::assertSame(403, $this->httpStatus());
+
+        $this->json('POST', '/api/projects/'.$p1['id'].'/duplicate', ['name' => 'Dup'], $restrictedPat);
         self::assertSame(403, $this->httpStatus());
 
         // Revoke token -> subsequent calls return 401.
@@ -58,6 +82,47 @@ class McpAuthAndRevisionTest extends ApiTestCase
 
         $this->json('GET', '/api/projects', null, $pat);
         self::assertSame(401, $this->httpStatus());
+    }
+
+    public function testPatCreationValidatesScopesAndProjectOwnership(): void
+    {
+        [$aliceJwt] = $this->signUp('alice_scope');
+        [$bobJwt] = $this->signUp('bob_scope');
+        $bobProject = $this->json('POST', '/api/projects', ['name' => 'Bob Only'], $bobJwt);
+
+        // Removed scopes are rejected.
+        $this->json('POST', '/api/users/me/tokens', [
+            'name' => 'Legacy',
+            'scopes' => ['scenes:write'],
+        ], $aliceJwt);
+        self::assertSame(400, $this->httpStatus());
+
+        // Another user's projectId is rejected.
+        $this->json('POST', '/api/users/me/tokens', [
+            'name' => 'Foreign Project',
+            'scopes' => ['projects:read'],
+            'projectIds' => [$bobProject['id']],
+        ], $aliceJwt);
+        self::assertSame(400, $this->httpStatus());
+    }
+
+    public function testOAuthRejectsUnsafeRedirectUris(): void
+    {
+        $badUris = [
+            'https://example.com/callback#frag',
+            'https://trusted.com@evil.com/callback',
+            'http://example.com/callback',
+            'https://example.com/'.str_repeat('a', 500),
+            "https://example.com/cb\r\n",
+        ];
+
+        foreach ($badUris as $uri) {
+            $this->json('POST', '/api/oauth/register', [
+                'client_name' => 'Bad Client',
+                'redirect_uris' => [$uri],
+            ]);
+            self::assertSame(400, $this->httpStatus(), "Expected 400 for redirect_uri: $uri");
+        }
     }
 
     public function testOAuth21PkceFullFlow(): void

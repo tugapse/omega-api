@@ -5,8 +5,10 @@ namespace App\Service;
 use App\Entity\ApiToken;
 use App\Entity\User;
 use App\Repository\ApiTokenRepository;
+use App\Repository\ProjectRepository;
 use App\Util\Timestamp;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 /** Manages Personal Access Tokens and OAuth access tokens. */
 class ApiTokenService
@@ -15,8 +17,26 @@ class ApiTokenService
 
     public function __construct(
         private readonly ApiTokenRepository $tokens,
+        private readonly ProjectRepository $projects,
         private readonly EntityManagerInterface $em,
     ) {
+    }
+
+    /**
+     * Ensures every supplied project UUID belongs to the user.
+     *
+     * @param string[]|null $projectIds
+     */
+    public function assertOwnedProjects(User $user, ?array $projectIds): void
+    {
+        if ($projectIds === null) {
+            return;
+        }
+        foreach ($projectIds as $projectId) {
+            if ($this->projects->findOwned($projectId, $user->getId()) === null) {
+                throw new BadRequestHttpException('One or more projectIds do not belong to the user.');
+            }
+        }
     }
 
     /**
@@ -35,6 +55,8 @@ class ApiTokenService
         string $source = ApiToken::SOURCE_MANUAL,
         ?string $clientId = null,
     ): array {
+        $this->assertOwnedProjects($user, $projectIds);
+
         $idPart = bin2hex(random_bytes(4));
         $secretPart = bin2hex(random_bytes(32));
         $plaintext = self::TOKEN_PREFIX.$idPart.'_'.$secretPart;

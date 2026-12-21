@@ -13,6 +13,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
  * Enforces token scopes and optional project restrictions for requests authenticated via ApiToken.
+ * Uses a default-deny policy for endpoints not explicitly exposed to API tokens.
  * Standard JWT sessions from the web editor are unaffected.
  */
 final class ApiTokenAccessListener
@@ -38,12 +39,15 @@ final class ApiTokenAccessListener
             throw new NotFoundHttpException('Project not found');
         }
 
-        // Prevent PATs from minting or revoking other tokens or approving OAuth flows.
-        if (str_starts_with($path, '/api/users/me/tokens') || str_starts_with($path, '/api/oauth/')) {
-            throw new AccessDeniedHttpException('This endpoint requires a user session token.');
+        // Project-restricted tokens cannot create, import or duplicate projects outside their allowlist.
+        if ($token->getProjectIds() !== null && $this->createsNewProject($path, $method)) {
+            throw new AccessDeniedHttpException('Project-restricted tokens cannot create or duplicate projects.');
         }
 
         $required = $this->requiredScopes($path, $method);
+        if ($required === null) {
+            throw new AccessDeniedHttpException('This endpoint requires a user session token.');
+        }
         if ($required === []) {
             return;
         }
@@ -57,21 +61,37 @@ final class ApiTokenAccessListener
         throw new AccessDeniedHttpException('Insufficient token scope.');
     }
 
-    /**
-     * Returns any-of scopes that satisfy the request (empty = allowed for any valid token).
-     *
-     * @return string[]
-     */
-    private function requiredScopes(string $path, string $method): array
+    private function createsNewProject(string $path, string $method): bool
     {
-        if (str_contains($path, '/assets')) {
+        if ($method !== 'POST') {
+            return false;
+        }
+
+        return $path === '/api/projects'
+            || $path === '/api/projects/import'
+            || (bool) preg_match('#^/api/projects/[^/]+/duplicate$#', $path);
+    }
+
+    /**
+     * Returns any-of scopes that satisfy the request, [] for allowed without a specific scope,
+     * or null when the endpoint is forbidden for API tokens (default-deny).
+     *
+     * @return string[]|null
+     */
+    private function requiredScopes(string $path, string $method): ?array
+    {
+        if (str_starts_with($path, '/api/project-templates') && in_array($method, ['GET', 'HEAD'], true)) {
+            return [];
+        }
+
+        if (preg_match('#^/api/projects/[^/]+/assets(?:/|$)#', $path)) {
             return match ($method) {
                 'GET', 'HEAD' => [TokenScopes::ASSETS_READ, TokenScopes::ASSETS_WRITE],
-                default => [TokenScopes::ASSETS_WRITE, TokenScopes::SCENES_WRITE, TokenScopes::SCRIPTS_WRITE],
+                default => [TokenScopes::ASSETS_WRITE],
             };
         }
 
-        if (str_starts_with($path, '/api/projects')) {
+        if ($path === '/api/projects' || str_starts_with($path, '/api/projects/')) {
             if ($method === 'DELETE' && preg_match('#^/api/projects/[^/]+$#', $path)) {
                 return [TokenScopes::PROJECTS_DELETE];
             }
@@ -82,6 +102,6 @@ final class ApiTokenAccessListener
             };
         }
 
-        return [];
+        return null;
     }
 }

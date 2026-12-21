@@ -18,4 +18,13 @@ class OAuthClientRepository extends ServiceEntityRepository
     {
         return $this->find($clientId);
     }
+
+    /** Removes dynamically registered clients older than $createdBefore that have no associated API tokens. */
+    public function deleteInactiveOlderThan(string $createdBefore): int
+    {
+        return (int) $this->getEntityManager()->getConnection()->executeStatement(
+            'DELETE FROM OAuthClients WHERE CreatedAt < :cutoff AND ClientId NOT IN (SELECT ClientId FROM ApiTokens WHERE ClientId IS NOT NULL)',
+            ['cutoff' => $createdBefore],
+        );
+    }
 }
