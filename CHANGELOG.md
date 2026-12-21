@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.0 (2026-12-21)
+
+### Added
+
+- Asset type `shadernode`: a shader graph node written by the user (text JSON).
+- "Shader Graph Examples" template: the Water graph rebuilt close to the engine's water (two subgraphs, a crested wave and a layer of ripples; scene reflection, sky, glints, foam in cells, fog on the water only) with a water volume under it for the view from below; and a Glass graph (refraction with dispersion, tint by thickness, fresnel reflection, frost) on a clear ball and a frosted cube.
+
 ## 1.6.0 (2026-12-21)
 
 ### Changed

@@ -1,0 +1,321 @@
+{
+  "format": "omega.shadernode",
+  "version": 1,
+  "data": {
+    "name": "Ripple layer",
+    "description": "Small ripples: noise turned by an angle and drifting, its slopes turned back. Add a few, turned apart.",
+    "inputs": [
+      {
+        "id": "n1",
+        "name": "Position XZ",
+        "type": "vec2"
+      },
+      {
+        "id": "n2",
+        "name": "Angle",
+        "type": "float"
+      },
+      {
+        "id": "n3",
+        "name": "Scale",
+        "type": "float"
+      },
+      {
+        "id": "n4",
+        "name": "Drift",
+        "type": "vec2"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "n13",
+        "name": "Slope",
+        "type": "vec2"
+      }
+    ],
+    "glsl": "",
+    "graph": {
+      "nodes": [
+        {
+          "id": "n1",
+          "type": "subgraph.input",
+          "x": 0,
+          "y": 0,
+          "values": {
+            "name": "Position XZ",
+            "size": "2",
+            "default": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "n2",
+          "type": "subgraph.input",
+          "x": 0,
+          "y": 84,
+          "values": {
+            "name": "Angle",
+            "size": "1",
+            "default": [
+              0
+            ]
+          }
+        },
+        {
+          "id": "n3",
+          "type": "subgraph.input",
+          "x": 0,
+          "y": 168,
+          "values": {
+            "name": "Scale",
+            "size": "1",
+            "default": [
+              1
+            ]
+          }
+        },
+        {
+          "id": "n4",
+          "type": "subgraph.input",
+          "x": 0,
+          "y": 252,
+          "values": {
+            "name": "Drift",
+            "size": "2",
+            "default": [
+              0.3,
+              0.2
+            ]
+          }
+        },
+        {
+          "id": "n5",
+          "type": "vector.rotate_2d",
+          "x": 250,
+          "y": 0,
+          "values": {
+            "center": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "n6",
+          "type": "math.multiply",
+          "x": 500,
+          "y": 0,
+          "values": {}
+        },
+        {
+          "id": "n7",
+          "type": "input.time",
+          "x": 0,
+          "y": 336,
+          "values": {}
+        },
+        {
+          "id": "n8",
+          "type": "math.multiply",
+          "x": 250,
+          "y": 128,
+          "values": {}
+        },
+        {
+          "id": "n9",
+          "type": "math.add",
+          "x": 750,
+          "y": 0,
+          "values": {}
+        },
+        {
+          "id": "n10",
+          "type": "effect.slope_noise",
+          "x": 1000,
+          "y": 0,
+          "values": {
+            "scale": [
+              1
+            ]
+          }
+        },
+        {
+          "id": "n11",
+          "type": "math.negate",
+          "x": 250,
+          "y": 234,
+          "values": {}
+        },
+        {
+          "id": "n12",
+          "type": "vector.rotate_2d",
+          "x": 1250,
+          "y": 0,
+          "values": {
+            "center": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "n13",
+          "type": "subgraph.output",
+          "x": 1500,
+          "y": 0,
+          "values": {
+            "name": "Slope",
+            "size": "2"
+          }
+        }
+      ],
+      "links": [
+        {
+          "id": "l1",
+          "from": {
+            "node": "n1",
+            "port": "out"
+          },
+          "to": {
+            "node": "n5",
+            "port": "uv"
+          }
+        },
+        {
+          "id": "l2",
+          "from": {
+            "node": "n2",
+            "port": "out"
+          },
+          "to": {
+            "node": "n5",
+            "port": "angle"
+          }
+        },
+        {
+          "id": "l3",
+          "from": {
+            "node": "n5",
+            "port": "out"
+          },
+          "to": {
+            "node": "n6",
+            "port": "a"
+          }
+        },
+        {
+          "id": "l4",
+          "from": {
+            "node": "n3",
+            "port": "out"
+          },
+          "to": {
+            "node": "n6",
+            "port": "b"
+          }
+        },
+        {
+          "id": "l5",
+          "from": {
+            "node": "n7",
+            "port": "out"
+          },
+          "to": {
+            "node": "n8",
+            "port": "a"
+          }
+        },
+        {
+          "id": "l6",
+          "from": {
+            "node": "n4",
+            "port": "out"
+          },
+          "to": {
+            "node": "n8",
+            "port": "b"
+          }
+        },
+        {
+          "id": "l7",
+          "from": {
+            "node": "n6",
+            "port": "out"
+          },
+          "to": {
+            "node": "n9",
+            "port": "a"
+          }
+        },
+        {
+          "id": "l8",
+          "from": {
+            "node": "n8",
+            "port": "out"
+          },
+          "to": {
+            "node": "n9",
+            "port": "b"
+          }
+        },
+        {
+          "id": "l9",
+          "from": {
+            "node": "n9",
+            "port": "out"
+          },
+          "to": {
+            "node": "n10",
+            "port": "uv"
+          }
+        },
+        {
+          "id": "l10",
+          "from": {
+            "node": "n2",
+            "port": "out"
+          },
+          "to": {
+            "node": "n11",
+            "port": "x"
+          }
+        },
+        {
+          "id": "l11",
+          "from": {
+            "node": "n10",
+            "port": "slope"
+          },
+          "to": {
+            "node": "n12",
+            "port": "uv"
+          }
+        },
+        {
+          "id": "l12",
+          "from": {
+            "node": "n11",
+            "port": "out"
+          },
+          "to": {
+            "node": "n12",
+            "port": "angle"
+          }
+        },
+        {
+          "id": "l13",
+          "from": {
+            "node": "n12",
+            "port": "out"
+          },
+          "to": {
+            "node": "n13",
+            "port": "value"
+          }
+        }
+      ]
+    }
+  }
+}

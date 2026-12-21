@@ -1,0 +1,32 @@
+{
+  "type": "GraphMaterial",
+  "name": "Water",
+  "className": "GraphMaterial",
+  "uuid": "80cc4b8e-5362-4374-9059-1120d8125798",
+  "color": {
+    "type": "Color",
+    "name": "",
+    "className": "Color",
+    "uuid": "e9a8d14f-cbb8-47fd-a879-0d0a6570799c",
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "uvScale": [
+    1,
+    1
+  ],
+  "uvOffset": [
+    0,
+    0
+  ],
+  "specularStrength": 1,
+  "roughness": 0.05,
+  "normalMapStrength": 0.1,
+  "reflection": 1,
+  "metallic": 0,
+  "graphUri": "project://Shaders/Examples/Water.shader.json",
+  "values": {},
+  "graphTextures": {}
+}
