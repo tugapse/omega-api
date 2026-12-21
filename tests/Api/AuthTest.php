@@ -65,6 +65,38 @@ class AuthTest extends ApiTestCase
         $body = $this->json('POST', '/api/auth/login', ['username' => 'carol', 'password' => 'wrong-password']);
         self::assertSame(401, $this->httpStatus());
         self::assertSame('Invalid credentials', $body['detail']);
+
+        // Non-existent user and oversized password return the same 401 shape.
+        $missing = $this->json('POST', '/api/auth/login', ['username' => 'no_such_user', 'password' => 'wrong-password']);
+        self::assertSame(401, $this->httpStatus());
+        self::assertSame('Invalid credentials', $missing['detail']);
+
+        $oversized = $this->json('POST', '/api/auth/login', ['username' => 'carol', 'password' => str_repeat('x', 80)]);
+        self::assertSame(401, $this->httpStatus());
+        self::assertSame('Invalid credentials', $oversized['detail']);
+    }
+
+    public function testRegisterRequiresAtLeastEightCharPassword(): void
+    {
+        $body = $this->json('POST', '/api/auth/register', ['username' => 'shortpw', 'email' => 'short@example.com', 'password' => '1234567']);
+        self::assertSame(400, $this->httpStatus());
+        self::assertArrayHasKey('Password', $body['errors']);
+    }
+
+    public function testLoginRateLimitingReturns429(): void
+    {
+        $this->signUp('brute_target');
+
+        // signUp() already performed 1 login; 7 more reach the 8/min per-user limit.
+        for ($i = 0; $i < 7; ++$i) {
+            $this->json('POST', '/api/auth/login', ['username' => 'brute_target', 'password' => 'wrong-pass']);
+            self::assertSame(401, $this->httpStatus());
+        }
+
+        $limited = $this->json('POST', '/api/auth/login', ['username' => 'brute_target', 'password' => 'wrong-pass']);
+        self::assertSame(429, $this->httpStatus());
+        self::assertNotNull($this->client->getResponse()->headers->get('Retry-After'));
+        self::assertStringContainsString('Too many requests', $limited['detail']);
     }
 
     public function testProtectedRoutesNeedAToken(): void
