@@ -1,6 +1,6 @@
 {
   "name": "Shader Graph Examples",
-  "description": "Shader graphs to take apart: a hologram, lava, an energy shield in two colours, dissolve, mossy rock, a checker floor, bands of colour by height, brushed metal, and a pool of water made only of nodes (in groups, with two subgraphs: a crested wave and a layer of ripples), close to the engine's own water.",
+  "description": "Shader graphs to take apart: a hologram, lava, an energy shield in two colours, dissolve, mossy rock, a checker floor, bands of colour by height, brushed metal, clear and frosted glass, and a pool of water made only of nodes (in groups, with two subgraphs: a crested wave and a layer of ripples), close to the engine's own water.",
   "order": 50,
   "category": "example",
   "startScene": "Scenes/Shader Graph Examples.scene"

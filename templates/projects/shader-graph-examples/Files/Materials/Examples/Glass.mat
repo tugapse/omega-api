@@ -1,0 +1,32 @@
+{
+  "type": "GraphMaterial",
+  "name": "Glass",
+  "className": "GraphMaterial",
+  "uuid": "94b9af93-83fb-4ad3-835d-8b69892e399e",
+  "color": {
+    "type": "Color",
+    "name": "",
+    "className": "Color",
+    "uuid": "9515620d-9434-4a92-b2b2-c7d1b576acc7",
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "uvScale": [
+    1,
+    1
+  ],
+  "uvOffset": [
+    0,
+    0
+  ],
+  "specularStrength": 1,
+  "roughness": 0.05,
+  "normalMapStrength": 0.1,
+  "reflection": 1,
+  "metallic": 0,
+  "graphUri": "project://Shaders/Examples/Glass.shader.json",
+  "values": {},
+  "graphTextures": {}
+}
