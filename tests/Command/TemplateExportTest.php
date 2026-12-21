@@ -131,6 +131,7 @@ class TemplateExportTest extends ApiTestCase
             $this->templates,
             $container->get(StoragePaths::class),
             $container->get(ThumbnailService::class),
+            $container->get(\App\Service\QuotaService::class),
         );
         $project = $projects->create($em->find(User::class, $user['id']), 'Copy', null, 'development', '1.0.0', $template);
 

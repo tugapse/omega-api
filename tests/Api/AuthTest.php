@@ -99,6 +99,27 @@ class AuthTest extends ApiTestCase
         self::assertStringContainsString('Too many requests', $limited['detail']);
     }
 
+    public function testLogoutRevokesExistingJwt(): void
+    {
+        [$token] = $this->signUp('logout_user');
+
+        $this->json('GET', '/api/users/me', null, $token);
+        self::assertSame(200, $this->httpStatus());
+
+        $this->json('POST', '/api/auth/logout', null, $token);
+        self::assertSame(200, $this->httpStatus());
+
+        // Previously issued token is now rejected.
+        $this->json('GET', '/api/users/me', null, $token);
+        self::assertSame(401, $this->httpStatus());
+
+        // Logging in again issues a fresh token with the bumped version.
+        $relogin = $this->json('POST', '/api/auth/login', ['username' => 'logout_user', 'password' => 'secret123']);
+        self::assertSame(200, $this->httpStatus());
+        $this->json('GET', '/api/users/me', null, $relogin['accessToken']);
+        self::assertSame(200, $this->httpStatus());
+    }
+
     public function testProtectedRoutesNeedAToken(): void
     {
         $body = $this->json('GET', '/api/projects');

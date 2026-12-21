@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Entity\User;
 use App\Http\Input;
 use App\Http\Json;
 use App\Http\View;
@@ -12,6 +13,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[AsController]
 #[Route('/api/auth')]
@@ -83,10 +85,14 @@ class AuthController
         return Json::response(['detail' => 'Invalid credentials'], 401);
     }
 
-    /** Tokens are stateless; the client just forgets its token. */
+    /** Revokes all active JWT sessions for the authenticated user by bumping tokenVersion. */
     #[Route('/logout', methods: ['POST'])]
-    public function logout(): JsonResponse
+    public function logout(#[CurrentUser] ?User $user): JsonResponse
     {
+        if ($user !== null) {
+            $this->auth->logout($user);
+        }
+
         return Json::response(['message' => 'Successfully logged out']);
     }
 }
