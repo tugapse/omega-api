@@ -74,6 +74,17 @@ class ThumbnailTest extends ApiTestCase
         self::assertSame(404, $this->httpStatus());
     }
 
+    public function testShaderGraphsHaveThumbnails(): void
+    {
+        [$token] = $this->signUp();
+        $project = $this->createProject($token);
+        $graph = $this->upload($token, $project['id'], 'Lava.shadergraph', '{}', '/Shaders/Lava.shadergraph', 'shadergraph', 'application/json');
+
+        $saved = $this->putThumb($token, $project['id'], $graph['id'], base64_decode(self::PNG));
+        self::assertSame(200, $this->httpStatus());
+        self::assertNotNull($saved['thumbnailAt']);
+    }
+
     public function testThumbnailsFolderIsReserved(): void
     {
         [$token] = $this->signUp();

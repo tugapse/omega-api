@@ -8,7 +8,7 @@ use App\Util\Timestamp;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 /**
- * Small pictures of scenes and prefabs, taken by the editor when it saves
+ * Small pictures of scenes, prefabs and shader graphs, taken by the editor when it saves
  * them. Kept in the project's `.thumbnails/<asset id>.<ext>`: they are not
  * assets (no rows, not in the explorer, not in the stats).
  */
@@ -17,7 +17,7 @@ class ThumbnailService
     public const DIR = '.thumbnails';
     public const MAX_BYTES = 512 * 1024;
     /** Asset types that have thumbnails. */
-    public const TYPES = ['scene', 'prefab'];
+    public const TYPES = ['scene', 'prefab', 'shadergraph'];
     private const MIMES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
 
     public function __construct(private readonly StoragePaths $paths)
@@ -33,7 +33,7 @@ class ThumbnailService
     public function save(Asset $asset, string $bytes): void
     {
         if (!self::supports($asset)) {
-            throw new BadRequestHttpException('Only scenes and prefabs have thumbnails.');
+            throw new BadRequestHttpException('Only scenes, prefabs and shader graphs have thumbnails.');
         }
         if ($bytes === '' || strlen($bytes) > self::MAX_BYTES) {
             throw new BadRequestHttpException('A thumbnail is an image of at most 512 KB.');

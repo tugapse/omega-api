@@ -1,0 +1,430 @@
+{
+  "format": "omega.shadergraph",
+  "version": 1,
+  "data": {
+    "nodes": [
+      {
+        "id": "output",
+        "type": "output.surface",
+        "x": 1500,
+        "y": 0,
+        "values": {
+          "mode": "lit"
+        }
+      },
+      {
+        "id": "n1",
+        "type": "property.texture",
+        "x": 0,
+        "y": -220,
+        "values": {
+          "name": "Albedo",
+          "value": "project://Textures/stone-wall-albedo.jpeg"
+        }
+      },
+      {
+        "id": "n2",
+        "type": "texture.sample",
+        "x": 220,
+        "y": -220,
+        "values": {}
+      },
+      {
+        "id": "n3",
+        "type": "property.texture",
+        "x": 0,
+        "y": -40,
+        "values": {
+          "name": "Normal map",
+          "value": "project://Textures/stone-wall-normal.jpeg"
+        }
+      },
+      {
+        "id": "n4",
+        "type": "texture.normal_map",
+        "x": 220,
+        "y": -40,
+        "values": {}
+      },
+      {
+        "id": "n5",
+        "type": "input.normal",
+        "x": 0,
+        "y": 160,
+        "values": {}
+      },
+      {
+        "id": "n6",
+        "type": "math.dot",
+        "x": 220,
+        "y": 160,
+        "values": {
+          "b": [
+            0,
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "id": "n7",
+        "type": "effect.noise",
+        "x": 220,
+        "y": 300,
+        "values": {
+          "scale": [
+            14
+          ]
+        }
+      },
+      {
+        "id": "n8",
+        "type": "math.remap",
+        "x": 420,
+        "y": 300,
+        "values": {
+          "out_min": [
+            -0.25
+          ],
+          "out_max": [
+            0.25
+          ]
+        }
+      },
+      {
+        "id": "n9",
+        "type": "math.add",
+        "x": 620,
+        "y": 200,
+        "values": {}
+      },
+      {
+        "id": "n10",
+        "type": "property.float",
+        "x": 620,
+        "y": 360,
+        "values": {
+          "name": "Moss amount",
+          "value": [
+            0.45
+          ]
+        }
+      },
+      {
+        "id": "n11",
+        "type": "math.one_minus",
+        "x": 820,
+        "y": 360,
+        "values": {}
+      },
+      {
+        "id": "n12",
+        "type": "math.add",
+        "x": 820,
+        "y": 460,
+        "values": {
+          "b": [
+            0.25
+          ]
+        }
+      },
+      {
+        "id": "n13",
+        "type": "math.smoothstep",
+        "x": 1020,
+        "y": 260,
+        "values": {}
+      },
+      {
+        "id": "n14",
+        "type": "property.color",
+        "x": 820,
+        "y": 40,
+        "values": {
+          "name": "Moss color",
+          "value": [
+            0.22,
+            0.42,
+            0.1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "n15",
+        "type": "math.multiply",
+        "x": 1020,
+        "y": 60,
+        "values": {}
+      },
+      {
+        "id": "n16",
+        "type": "math.remap",
+        "x": 820,
+        "y": 160,
+        "values": {
+          "out_min": [
+            0.6
+          ],
+          "out_max": [
+            1.1
+          ]
+        }
+      },
+      {
+        "id": "n17",
+        "type": "math.lerp",
+        "x": 1250,
+        "y": -100,
+        "values": {}
+      },
+      {
+        "id": "n18",
+        "type": "math.lerp",
+        "x": 1250,
+        "y": 300,
+        "values": {
+          "a": [
+            0.6
+          ],
+          "b": [
+            0.95
+          ]
+        }
+      }
+    ],
+    "links": [
+      {
+        "id": "l1",
+        "from": {
+          "node": "n1",
+          "port": "out"
+        },
+        "to": {
+          "node": "n2",
+          "port": "texture"
+        }
+      },
+      {
+        "id": "l2",
+        "from": {
+          "node": "n3",
+          "port": "out"
+        },
+        "to": {
+          "node": "n4",
+          "port": "texture"
+        }
+      },
+      {
+        "id": "l3",
+        "from": {
+          "node": "n4",
+          "port": "out"
+        },
+        "to": {
+          "node": "output",
+          "port": "normal"
+        }
+      },
+      {
+        "id": "l4",
+        "from": {
+          "node": "n5",
+          "port": "out"
+        },
+        "to": {
+          "node": "n6",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l5",
+        "from": {
+          "node": "n7",
+          "port": "out"
+        },
+        "to": {
+          "node": "n8",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l6",
+        "from": {
+          "node": "n6",
+          "port": "out"
+        },
+        "to": {
+          "node": "n9",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l7",
+        "from": {
+          "node": "n8",
+          "port": "out"
+        },
+        "to": {
+          "node": "n9",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l8",
+        "from": {
+          "node": "n10",
+          "port": "out"
+        },
+        "to": {
+          "node": "n11",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l9",
+        "from": {
+          "node": "n11",
+          "port": "out"
+        },
+        "to": {
+          "node": "n12",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l10",
+        "from": {
+          "node": "n11",
+          "port": "out"
+        },
+        "to": {
+          "node": "n13",
+          "port": "edge0"
+        }
+      },
+      {
+        "id": "l11",
+        "from": {
+          "node": "n12",
+          "port": "out"
+        },
+        "to": {
+          "node": "n13",
+          "port": "edge1"
+        }
+      },
+      {
+        "id": "l12",
+        "from": {
+          "node": "n9",
+          "port": "out"
+        },
+        "to": {
+          "node": "n13",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l13",
+        "from": {
+          "node": "n14",
+          "port": "out"
+        },
+        "to": {
+          "node": "n15",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l14",
+        "from": {
+          "node": "n7",
+          "port": "out"
+        },
+        "to": {
+          "node": "n16",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l15",
+        "from": {
+          "node": "n16",
+          "port": "out"
+        },
+        "to": {
+          "node": "n15",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l16",
+        "from": {
+          "node": "n2",
+          "port": "rgb"
+        },
+        "to": {
+          "node": "n17",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l17",
+        "from": {
+          "node": "n15",
+          "port": "out"
+        },
+        "to": {
+          "node": "n17",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l18",
+        "from": {
+          "node": "n13",
+          "port": "out"
+        },
+        "to": {
+          "node": "n17",
+          "port": "t"
+        }
+      },
+      {
+        "id": "l19",
+        "from": {
+          "node": "n17",
+          "port": "out"
+        },
+        "to": {
+          "node": "output",
+          "port": "base_color"
+        }
+      },
+      {
+        "id": "l20",
+        "from": {
+          "node": "n13",
+          "port": "out"
+        },
+        "to": {
+          "node": "n18",
+          "port": "t"
+        }
+      },
+      {
+        "id": "l21",
+        "from": {
+          "node": "n18",
+          "port": "out"
+        },
+        "to": {
+          "node": "output",
+          "port": "roughness"
+        }
+      }
+    ]
+  }
+}
