@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Asset type `shadernode`: a shader graph node written by the user (text JSON).
+
 ## 1.6.0 (2026-12-21)
 
 ### Changed
