@@ -41,6 +41,9 @@ final class AssetTypesTest extends TestCase
         self::assertSame('shadergraph', AssetTypes::assetType('Shaders/Lava.shadergraph'));
         self::assertTrue(AssetTypes::isText('Shaders/Lava.shadergraph'));
         self::assertSame('application/json', AssetTypes::mimeType('Shaders/Lava.shadergraph'));
+        self::assertSame('shadernode', AssetTypes::assetType('Shaders/Hex grid.shadernode'));
+        self::assertTrue(AssetTypes::isText('Shaders/Hex grid.shadernode'));
+        self::assertSame('application/json', AssetTypes::mimeType('Shaders/Hex grid.shadernode'));
         self::assertSame('material', AssetTypes::assetType('Materials/Lava.mat'));
         self::assertTrue(AssetTypes::isText('Materials/Lava.mat'));
         self::assertSame('application/json', AssetTypes::mimeType('Materials/Lava.mat'));

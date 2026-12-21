@@ -8,7 +8,7 @@ use Symfony\Component\Mime\MimeTypes;
 final class AssetTypes
 {
     /** Extensions treated as text (project:// references are rewritten in these). */
-    public const TEXT_EXTENSIONS = ['scene', 'mat', 'prefab', 'relief', 'prop', 'quality', 'shadergraph', 'json', 'ts', 'js', 'txt', 'md', 'glsl', 'vert', 'frag', 'obj', 'mtl'];
+    public const TEXT_EXTENSIONS = ['scene', 'mat', 'prefab', 'relief', 'prop', 'quality', 'shadergraph', 'shadernode', 'json', 'ts', 'js', 'txt', 'md', 'glsl', 'vert', 'frag', 'obj', 'mtl'];
 
     public static function extension(string $path): string
     {
@@ -30,6 +30,7 @@ final class AssetTypes
             'prop' => 'prop',
             'quality' => 'quality',
             'shadergraph' => 'shadergraph',
+            'shadernode' => 'shadernode',
             'mat' => 'material',
             'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg' => 'image',
             'ts', 'js' => 'code',
@@ -43,7 +44,7 @@ final class AssetTypes
     public static function mimeType(string $path): string
     {
         $ext = self::extension($path);
-        if (in_array($ext, ['scene', 'relief', 'prop', 'quality', 'shadergraph', 'mat'], true)) {
+        if (in_array($ext, ['scene', 'relief', 'prop', 'quality', 'shadergraph', 'shadernode', 'mat'], true)) {
             return 'application/json';
         }
 
