@@ -21,6 +21,11 @@ abstract class ApiTestCase extends WebTestCase
         $metadata = $em->getMetadataFactory()->getAllMetadata();
         $tool->dropSchema($metadata);
         $tool->createSchema($metadata);
+
+        $rateLimiterCache = static::getContainer()->get('cache.rate_limiter');
+        if ($rateLimiterCache instanceof \Psr\Cache\CacheItemPoolInterface) {
+            $rateLimiterCache->clear();
+        }
     }
 
     protected static function storageRoot(): string
