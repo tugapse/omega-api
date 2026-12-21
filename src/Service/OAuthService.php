@@ -18,6 +18,9 @@ class OAuthService
 {
     private const CODE_TTL_SECONDS = 120;
     private const DEFAULT_TOKEN_TTL_SECONDS = 90 * 86400; // 90 days
+    private const STALE_CLIENT_TTL_SECONDS = 30 * 86400; // 30 days
+    private const MAX_REDIRECT_URIS = 10;
+    private const MAX_REDIRECT_URI_LENGTH = 500;
 
     public function __construct(
         private readonly OAuthClientRepository $clients,
@@ -34,14 +37,16 @@ class OAuthService
      */
     public function registerClient(string $clientName, array $redirectUris): OAuthClient
     {
-        if ($redirectUris === []) {
-            throw new BadRequestHttpException('At least one redirect_uri is required.');
+        if ($redirectUris === [] || count($redirectUris) > self::MAX_REDIRECT_URIS) {
+            throw new BadRequestHttpException('Between 1 and '.self::MAX_REDIRECT_URIS.' redirect_uris are required.');
         }
         foreach ($redirectUris as $uri) {
             if (!$this->isAllowedRedirectUri($uri)) {
                 throw new BadRequestHttpException("Invalid redirect_uri: $uri");
             }
         }
+
+        $this->purgeStaleRecords();
 
         $clientId = 'omg_client_'.bin2hex(random_bytes(12));
         $client = new OAuthClient($clientId, $clientName, $redirectUris);
@@ -86,6 +91,8 @@ class OAuthService
             throw new BadRequestHttpException('redirect_uri does not match registered client.');
         }
 
+        $this->tokens->assertOwnedProjects($user, $projectIds);
+
         $normalizedScopes = $scopes !== [] ? $scopes : TokenScopes::DEFAULT;
         $plaintextCode = bin2hex(random_bytes(32));
         $code = new OAuthCode(
@@ -115,39 +122,55 @@ class OAuthService
         string $redirectUri,
         string $codeVerifier,
     ): array {
-        $code = $this->codes->findByCodeHash(hash('sha256', $plaintextCode));
-        if ($code === null || $code->isUsed() || $code->isExpired()) {
-            throw new BadRequestHttpException('Invalid or expired authorization code.');
-        }
-        if ($code->getClientId() !== $clientId || $code->getRedirectUri() !== $redirectUri) {
-            throw new BadRequestHttpException('Authorization code binding mismatch.');
-        }
-        if (!$this->verifyPkceS256($codeVerifier, $code->getCodeChallenge())) {
-            throw new BadRequestHttpException('PKCE code_verifier verification failed.');
-        }
+        return $this->em->wrapInTransaction(function () use ($plaintextCode, $clientId, $redirectUri, $codeVerifier): array {
+            $codeHash = hash('sha256', $plaintextCode);
+            $code = $this->codes->findByCodeHash($codeHash);
+            if ($code === null || $code->isUsed() || $code->isExpired()) {
+                throw new BadRequestHttpException('Invalid or expired authorization code.');
+            }
+            if ($code->getClientId() !== $clientId || $code->getRedirectUri() !== $redirectUri) {
+                throw new BadRequestHttpException('Authorization code binding mismatch.');
+            }
+            if (!$this->verifyPkceS256($codeVerifier, $code->getCodeChallenge())) {
+                throw new BadRequestHttpException('PKCE code_verifier verification failed.');
+            }
 
-        $code->markUsed();
-        $this->em->flush();
+            // Atomic single-use consumption prevents concurrent replay of the same code.
+            $affected = $this->em->getConnection()->executeStatement(
+                'UPDATE OAuthCodes SET UsedAt = :now WHERE CodeHash = :hash AND UsedAt IS NULL',
+                ['now' => Timestamp::now(), 'hash' => $codeHash],
+            );
+            if ($affected !== 1) {
+                throw new BadRequestHttpException('Invalid or expired authorization code.');
+            }
+            $this->em->refresh($code);
 
-        $client = $this->clients->findByClientId($clientId);
-        $tokenName = $client !== null ? $client->getClientName() : 'MCP Client';
+            $client = $this->clients->findByClientId($clientId);
+            $tokenName = $client !== null ? $client->getClientName() : 'MCP Client';
 
-        $issued = $this->tokens->create(
-            user: $code->getUser(),
-            name: mb_substr($tokenName, 0, 100),
-            scopes: $code->getScopes(),
-            projectIds: $code->getProjectIds(),
-            expiresInSeconds: self::DEFAULT_TOKEN_TTL_SECONDS,
-            source: ApiToken::SOURCE_OAUTH,
-            clientId: $clientId,
-        );
+            $issued = $this->tokens->create(
+                user: $code->getUser(),
+                name: mb_substr($tokenName, 0, 100),
+                scopes: $code->getScopes(),
+                projectIds: $code->getProjectIds(),
+                expiresInSeconds: self::DEFAULT_TOKEN_TTL_SECONDS,
+                source: ApiToken::SOURCE_OAUTH,
+                clientId: $clientId,
+            );
 
-        return [
-            'access_token' => $issued['plaintext'],
-            'token_type' => 'Bearer',
-            'scope' => implode(' ', $code->getScopes()),
-            'expires_in' => self::DEFAULT_TOKEN_TTL_SECONDS,
-        ];
+            return [
+                'access_token' => $issued['plaintext'],
+                'token_type' => 'Bearer',
+                'scope' => implode(' ', $code->getScopes()),
+                'expires_in' => self::DEFAULT_TOKEN_TTL_SECONDS,
+            ];
+        });
+    }
+
+    public function purgeStaleRecords(): void
+    {
+        $this->codes->deleteExpired(Timestamp::now());
+        $this->clients->deleteInactiveOlderThan(Timestamp::afterSeconds(-self::STALE_CLIENT_TTL_SECONDS));
     }
 
     public function verifyPkceS256(string $verifier, string $challenge): bool
@@ -162,8 +185,14 @@ class OAuthService
 
     private function isAllowedRedirectUri(string $uri): bool
     {
+        if (strlen($uri) > self::MAX_REDIRECT_URI_LENGTH || preg_match('/[\x00-\x20\x7F]/', $uri) || str_contains($uri, '#')) {
+            return false;
+        }
         $parts = parse_url($uri);
         if (!is_array($parts) || !isset($parts['scheme'], $parts['host'])) {
+            return false;
+        }
+        if (isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment'])) {
             return false;
         }
         $scheme = strtolower($parts['scheme']);

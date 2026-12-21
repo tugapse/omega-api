@@ -18,4 +18,15 @@ class OAuthCodeRepository extends ServiceEntityRepository
     {
         return $this->find($codeHash);
     }
+
+    /** Removes expired authorization codes. */
+    public function deleteExpired(string $now): int
+    {
+        return (int) $this->createQueryBuilder('c')
+            ->delete()
+            ->where('c.expiresAt < :now')
+            ->setParameter('now', $now)
+            ->getQuery()
+            ->execute();
+    }
 }
