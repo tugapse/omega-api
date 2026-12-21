@@ -1,0 +1,48 @@
+{
+  "type": "GraphMaterial",
+  "name": "Frosted Glass",
+  "className": "GraphMaterial",
+  "uuid": "e752da6d-6d3f-426e-8da7-ff71dae18883",
+  "color": {
+    "type": "Color",
+    "name": "",
+    "className": "Color",
+    "uuid": "5d5588f8-ef82-4b63-b90f-58150218b9ed",
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "uvScale": [
+    1,
+    1
+  ],
+  "uvOffset": [
+    0,
+    0
+  ],
+  "specularStrength": 0.6,
+  "roughness": 0.3,
+  "normalMapStrength": 0.1,
+  "reflection": 0,
+  "metallic": 0,
+  "graphUri": "project://Shaders/Examples/Glass.shader.json",
+  "values": {
+    "Frost": [
+      0.5
+    ],
+    "Dispersion": [
+      0
+    ],
+    "Tint": [
+      0.85,
+      0.92,
+      1,
+      1
+    ],
+    "Tint strength": [
+      0.5
+    ]
+  },
+  "graphTextures": {}
+}

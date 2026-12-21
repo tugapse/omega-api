@@ -1,0 +1,2208 @@
+{
+  "format": "omega.shadergraph",
+  "version": 1,
+  "data": {
+    "nodes": [
+      {
+        "id": "output",
+        "type": "output.surface",
+        "x": 4000,
+        "y": 1020,
+        "values": {
+          "mode": "lit"
+        }
+      },
+      {
+        "id": "n1",
+        "type": "property.float",
+        "x": 0,
+        "y": 0,
+        "values": {
+          "name": "Frost",
+          "value": [
+            0
+          ]
+        }
+      },
+      {
+        "id": "n2",
+        "type": "input.uv",
+        "x": 0,
+        "y": 84,
+        "values": {}
+      },
+      {
+        "id": "n3",
+        "type": "effect.noise",
+        "x": 250,
+        "y": 0,
+        "values": {
+          "scale": [
+            24
+          ]
+        }
+      },
+      {
+        "id": "n4",
+        "type": "math.subtract",
+        "x": 500,
+        "y": 0,
+        "values": {
+          "b": [
+            0.5
+          ]
+        }
+      },
+      {
+        "id": "n5",
+        "type": "math.multiply",
+        "x": 250,
+        "y": 106,
+        "values": {
+          "b": [
+            0.12
+          ]
+        }
+      },
+      {
+        "id": "n6",
+        "type": "math.multiply",
+        "x": 750,
+        "y": 0,
+        "values": {}
+      },
+      {
+        "id": "n7",
+        "type": "input.normal",
+        "x": 0,
+        "y": 168,
+        "values": {}
+      },
+      {
+        "id": "n8",
+        "type": "math.add",
+        "x": 1000,
+        "y": 0,
+        "values": {}
+      },
+      {
+        "id": "n9",
+        "type": "vector.normalize",
+        "x": 1250,
+        "y": 0,
+        "values": {}
+      },
+      {
+        "id": "n10",
+        "type": "input.view_dir",
+        "x": 0,
+        "y": 352,
+        "values": {}
+      },
+      {
+        "id": "n11",
+        "type": "math.dot",
+        "x": 250,
+        "y": 352,
+        "values": {}
+      },
+      {
+        "id": "n12",
+        "type": "math.saturate",
+        "x": 500,
+        "y": 352,
+        "values": {}
+      },
+      {
+        "id": "n13",
+        "type": "effect.fresnel",
+        "x": 250,
+        "y": 458,
+        "values": {
+          "power": [
+            5
+          ]
+        }
+      },
+      {
+        "id": "n14",
+        "type": "math.multiply",
+        "x": 500,
+        "y": 436,
+        "values": {
+          "b": [
+            0.96
+          ]
+        }
+      },
+      {
+        "id": "n15",
+        "type": "math.add",
+        "x": 750,
+        "y": 352,
+        "values": {
+          "b": [
+            0.04
+          ]
+        }
+      },
+      {
+        "id": "n16",
+        "type": "scene.camera",
+        "x": 0,
+        "y": 664,
+        "values": {}
+      },
+      {
+        "id": "n17",
+        "type": "vector.cross",
+        "x": 250,
+        "y": 664,
+        "values": {
+          "b": [
+            0,
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "id": "n18",
+        "type": "vector.normalize",
+        "x": 500,
+        "y": 664,
+        "values": {}
+      },
+      {
+        "id": "n19",
+        "type": "vector.cross",
+        "x": 750,
+        "y": 664,
+        "values": {}
+      },
+      {
+        "id": "n20",
+        "type": "math.dot",
+        "x": 1000,
+        "y": 664,
+        "values": {}
+      },
+      {
+        "id": "n21",
+        "type": "math.dot",
+        "x": 1000,
+        "y": 770,
+        "values": {}
+      },
+      {
+        "id": "n22",
+        "type": "vector.combine",
+        "x": 1250,
+        "y": 664,
+        "values": {}
+      },
+      {
+        "id": "n23",
+        "type": "property.float",
+        "x": 0,
+        "y": 792,
+        "values": {
+          "name": "Refraction",
+          "value": [
+            0.06
+          ]
+        }
+      },
+      {
+        "id": "n24",
+        "type": "math.negate",
+        "x": 250,
+        "y": 770,
+        "values": {}
+      },
+      {
+        "id": "n25",
+        "type": "math.multiply",
+        "x": 1500,
+        "y": 664,
+        "values": {}
+      },
+      {
+        "id": "n26",
+        "type": "scene.screen",
+        "x": 0,
+        "y": 976,
+        "values": {}
+      },
+      {
+        "id": "n27",
+        "type": "math.multiply",
+        "x": 250,
+        "y": 976,
+        "values": {
+          "b": [
+            16,
+            9
+          ]
+        }
+      },
+      {
+        "id": "n28",
+        "type": "effect.noise",
+        "x": 500,
+        "y": 976,
+        "values": {
+          "scale": [
+            14
+          ]
+        }
+      },
+      {
+        "id": "n29",
+        "type": "math.add",
+        "x": 500,
+        "y": 1082,
+        "values": {
+          "b": [
+            7.3
+          ]
+        }
+      },
+      {
+        "id": "n30",
+        "type": "effect.noise",
+        "x": 750,
+        "y": 976,
+        "values": {
+          "scale": [
+            14
+          ]
+        }
+      },
+      {
+        "id": "n31",
+        "type": "vector.combine",
+        "x": 1000,
+        "y": 976,
+        "values": {}
+      },
+      {
+        "id": "n32",
+        "type": "math.subtract",
+        "x": 1250,
+        "y": 976,
+        "values": {
+          "b": [
+            0.5
+          ]
+        }
+      },
+      {
+        "id": "n33",
+        "type": "math.multiply",
+        "x": 250,
+        "y": 1082,
+        "values": {
+          "b": [
+            0.06
+          ]
+        }
+      },
+      {
+        "id": "n34",
+        "type": "math.multiply",
+        "x": 1500,
+        "y": 976,
+        "values": {}
+      },
+      {
+        "id": "n35",
+        "type": "math.add",
+        "x": 1750,
+        "y": 976,
+        "values": {}
+      },
+      {
+        "id": "n36",
+        "type": "property.float",
+        "x": 0,
+        "y": 1082,
+        "values": {
+          "name": "Dispersion",
+          "value": [
+            0.05
+          ]
+        }
+      },
+      {
+        "id": "n37",
+        "type": "math.subtract",
+        "x": 250,
+        "y": 1188,
+        "values": {
+          "a": [
+            1
+          ]
+        }
+      },
+      {
+        "id": "n38",
+        "type": "math.multiply",
+        "x": 2000,
+        "y": 976,
+        "values": {}
+      },
+      {
+        "id": "n39",
+        "type": "math.add",
+        "x": 2250,
+        "y": 976,
+        "values": {}
+      },
+      {
+        "id": "n40",
+        "type": "scene.scene_depth",
+        "x": 2500,
+        "y": 976,
+        "values": {}
+      },
+      {
+        "id": "n41",
+        "type": "math.step",
+        "x": 2750,
+        "y": 976,
+        "values": {
+          "edge": [
+            0.0001
+          ]
+        }
+      },
+      {
+        "id": "n42",
+        "type": "math.lerp",
+        "x": 3000,
+        "y": 976,
+        "values": {}
+      },
+      {
+        "id": "n43",
+        "type": "scene.scene_color",
+        "x": 3250,
+        "y": 976,
+        "values": {}
+      },
+      {
+        "id": "n44",
+        "type": "math.multiply",
+        "x": 2000,
+        "y": 1082,
+        "values": {
+          "b": [
+            1
+          ]
+        }
+      },
+      {
+        "id": "n45",
+        "type": "math.add",
+        "x": 2250,
+        "y": 1082,
+        "values": {}
+      },
+      {
+        "id": "n46",
+        "type": "scene.scene_depth",
+        "x": 2500,
+        "y": 1082,
+        "values": {}
+      },
+      {
+        "id": "n47",
+        "type": "math.step",
+        "x": 2750,
+        "y": 1082,
+        "values": {
+          "edge": [
+            0.0001
+          ]
+        }
+      },
+      {
+        "id": "n48",
+        "type": "math.lerp",
+        "x": 3000,
+        "y": 1104,
+        "values": {}
+      },
+      {
+        "id": "n49",
+        "type": "scene.scene_color",
+        "x": 3250,
+        "y": 1060,
+        "values": {}
+      },
+      {
+        "id": "n50",
+        "type": "math.add",
+        "x": 250,
+        "y": 1294,
+        "values": {
+          "a": [
+            1
+          ]
+        }
+      },
+      {
+        "id": "n51",
+        "type": "math.multiply",
+        "x": 2000,
+        "y": 1188,
+        "values": {}
+      },
+      {
+        "id": "n52",
+        "type": "math.add",
+        "x": 2250,
+        "y": 1188,
+        "values": {}
+      },
+      {
+        "id": "n53",
+        "type": "scene.scene_depth",
+        "x": 2500,
+        "y": 1188,
+        "values": {}
+      },
+      {
+        "id": "n54",
+        "type": "math.step",
+        "x": 2750,
+        "y": 1188,
+        "values": {
+          "edge": [
+            0.0001
+          ]
+        }
+      },
+      {
+        "id": "n55",
+        "type": "math.lerp",
+        "x": 3000,
+        "y": 1232,
+        "values": {}
+      },
+      {
+        "id": "n56",
+        "type": "scene.scene_color",
+        "x": 3250,
+        "y": 1144,
+        "values": {}
+      },
+      {
+        "id": "n57",
+        "type": "vector.split",
+        "x": 3500,
+        "y": 976,
+        "values": {}
+      },
+      {
+        "id": "n58",
+        "type": "vector.split",
+        "x": 3500,
+        "y": 1126,
+        "values": {}
+      },
+      {
+        "id": "n59",
+        "type": "vector.split",
+        "x": 3500,
+        "y": 1276,
+        "values": {}
+      },
+      {
+        "id": "n60",
+        "type": "vector.combine",
+        "x": 3750,
+        "y": 976,
+        "values": {}
+      },
+      {
+        "id": "n61",
+        "type": "math.one_minus",
+        "x": 1000,
+        "y": 1526,
+        "values": {}
+      },
+      {
+        "id": "n62",
+        "type": "math.multiply",
+        "x": 1250,
+        "y": 1526,
+        "values": {
+          "b": [
+            0.7
+          ]
+        }
+      },
+      {
+        "id": "n63",
+        "type": "math.add",
+        "x": 1500,
+        "y": 1526,
+        "values": {
+          "b": [
+            0.3
+          ]
+        }
+      },
+      {
+        "id": "n64",
+        "type": "property.float",
+        "x": 0,
+        "y": 1526,
+        "values": {
+          "name": "Tint strength",
+          "value": [
+            0.8
+          ]
+        }
+      },
+      {
+        "id": "n65",
+        "type": "math.multiply",
+        "x": 1750,
+        "y": 1526,
+        "values": {}
+      },
+      {
+        "id": "n66",
+        "type": "property.color",
+        "x": 0,
+        "y": 1610,
+        "values": {
+          "name": "Tint",
+          "value": [
+            0.55,
+            0.85,
+            0.8,
+            1
+          ]
+        }
+      },
+      {
+        "id": "n67",
+        "type": "math.lerp",
+        "x": 2000,
+        "y": 1526,
+        "values": {
+          "a": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "n68",
+        "type": "lighting.lighting",
+        "x": 500,
+        "y": 1526,
+        "values": {}
+      },
+      {
+        "id": "n69",
+        "type": "math.add",
+        "x": 750,
+        "y": 1526,
+        "values": {}
+      },
+      {
+        "id": "n70",
+        "type": "math.multiply",
+        "x": 1000,
+        "y": 1610,
+        "values": {}
+      },
+      {
+        "id": "n71",
+        "type": "math.multiply",
+        "x": 2250,
+        "y": 1526,
+        "values": {}
+      },
+      {
+        "id": "n72",
+        "type": "math.multiply",
+        "x": 250,
+        "y": 1526,
+        "values": {
+          "b": [
+            0.45
+          ]
+        }
+      },
+      {
+        "id": "n73",
+        "type": "math.lerp",
+        "x": 2500,
+        "y": 1526,
+        "values": {}
+      },
+      {
+        "id": "n74",
+        "type": "vector.reflect",
+        "x": 500,
+        "y": 1816,
+        "values": {}
+      },
+      {
+        "id": "n75",
+        "type": "math.multiply",
+        "x": 250,
+        "y": 1816,
+        "values": {
+          "b": [
+            0.6
+          ]
+        }
+      },
+      {
+        "id": "n76",
+        "type": "scene.environment",
+        "x": 750,
+        "y": 1816,
+        "values": {}
+      },
+      {
+        "id": "n77",
+        "type": "scene.scene_reflection",
+        "x": 750,
+        "y": 1922,
+        "values": {}
+      },
+      {
+        "id": "n78",
+        "type": "math.lerp",
+        "x": 1000,
+        "y": 1816,
+        "values": {}
+      },
+      {
+        "id": "n79",
+        "type": "property.float",
+        "x": 0,
+        "y": 2128,
+        "values": {
+          "name": "Reflection",
+          "value": [
+            1
+          ]
+        }
+      },
+      {
+        "id": "n80",
+        "type": "math.multiply",
+        "x": 1000,
+        "y": 2128,
+        "values": {}
+      },
+      {
+        "id": "n81",
+        "type": "math.lerp",
+        "x": 1250,
+        "y": 2128,
+        "values": {}
+      },
+      {
+        "id": "n82",
+        "type": "lighting.highlight",
+        "x": 250,
+        "y": 2128,
+        "values": {
+          "sharpness": [
+            600
+          ]
+        }
+      },
+      {
+        "id": "n83",
+        "type": "lighting.shadow",
+        "x": 250,
+        "y": 2234,
+        "values": {}
+      },
+      {
+        "id": "n84",
+        "type": "math.one_minus",
+        "x": 500,
+        "y": 2128,
+        "values": {}
+      },
+      {
+        "id": "n85",
+        "type": "math.multiply",
+        "x": 750,
+        "y": 2128,
+        "values": {}
+      },
+      {
+        "id": "n86",
+        "type": "property.float",
+        "x": 0,
+        "y": 2212,
+        "values": {
+          "name": "Highlight",
+          "value": [
+            1.5
+          ]
+        }
+      },
+      {
+        "id": "n87",
+        "type": "math.multiply",
+        "x": 1000,
+        "y": 2234,
+        "values": {}
+      },
+      {
+        "id": "n88",
+        "type": "math.add",
+        "x": 1500,
+        "y": 2128,
+        "values": {}
+      }
+    ],
+    "links": [
+      {
+        "id": "l1",
+        "from": {
+          "node": "n2",
+          "port": "out"
+        },
+        "to": {
+          "node": "n3",
+          "port": "uv"
+        }
+      },
+      {
+        "id": "l2",
+        "from": {
+          "node": "n3",
+          "port": "out"
+        },
+        "to": {
+          "node": "n4",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l3",
+        "from": {
+          "node": "n1",
+          "port": "out"
+        },
+        "to": {
+          "node": "n5",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l4",
+        "from": {
+          "node": "n4",
+          "port": "out"
+        },
+        "to": {
+          "node": "n6",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l5",
+        "from": {
+          "node": "n5",
+          "port": "out"
+        },
+        "to": {
+          "node": "n6",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l6",
+        "from": {
+          "node": "n7",
+          "port": "out"
+        },
+        "to": {
+          "node": "n8",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l7",
+        "from": {
+          "node": "n6",
+          "port": "out"
+        },
+        "to": {
+          "node": "n8",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l8",
+        "from": {
+          "node": "n8",
+          "port": "out"
+        },
+        "to": {
+          "node": "n9",
+          "port": "in"
+        }
+      },
+      {
+        "id": "l9",
+        "from": {
+          "node": "n9",
+          "port": "out"
+        },
+        "to": {
+          "node": "output",
+          "port": "normal"
+        }
+      },
+      {
+        "id": "l10",
+        "from": {
+          "node": "n9",
+          "port": "out"
+        },
+        "to": {
+          "node": "n11",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l11",
+        "from": {
+          "node": "n10",
+          "port": "out"
+        },
+        "to": {
+          "node": "n11",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l12",
+        "from": {
+          "node": "n11",
+          "port": "out"
+        },
+        "to": {
+          "node": "n12",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l13",
+        "from": {
+          "node": "n9",
+          "port": "out"
+        },
+        "to": {
+          "node": "n13",
+          "port": "normal"
+        }
+      },
+      {
+        "id": "l14",
+        "from": {
+          "node": "n13",
+          "port": "out"
+        },
+        "to": {
+          "node": "n14",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l15",
+        "from": {
+          "node": "n14",
+          "port": "out"
+        },
+        "to": {
+          "node": "n15",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l16",
+        "from": {
+          "node": "n16",
+          "port": "forward"
+        },
+        "to": {
+          "node": "n17",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l17",
+        "from": {
+          "node": "n17",
+          "port": "out"
+        },
+        "to": {
+          "node": "n18",
+          "port": "in"
+        }
+      },
+      {
+        "id": "l18",
+        "from": {
+          "node": "n18",
+          "port": "out"
+        },
+        "to": {
+          "node": "n19",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l19",
+        "from": {
+          "node": "n16",
+          "port": "forward"
+        },
+        "to": {
+          "node": "n19",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l20",
+        "from": {
+          "node": "n9",
+          "port": "out"
+        },
+        "to": {
+          "node": "n20",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l21",
+        "from": {
+          "node": "n18",
+          "port": "out"
+        },
+        "to": {
+          "node": "n20",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l22",
+        "from": {
+          "node": "n9",
+          "port": "out"
+        },
+        "to": {
+          "node": "n21",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l23",
+        "from": {
+          "node": "n19",
+          "port": "out"
+        },
+        "to": {
+          "node": "n21",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l24",
+        "from": {
+          "node": "n20",
+          "port": "out"
+        },
+        "to": {
+          "node": "n22",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l25",
+        "from": {
+          "node": "n21",
+          "port": "out"
+        },
+        "to": {
+          "node": "n22",
+          "port": "y"
+        }
+      },
+      {
+        "id": "l26",
+        "from": {
+          "node": "n23",
+          "port": "out"
+        },
+        "to": {
+          "node": "n24",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l27",
+        "from": {
+          "node": "n22",
+          "port": "xy"
+        },
+        "to": {
+          "node": "n25",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l28",
+        "from": {
+          "node": "n24",
+          "port": "out"
+        },
+        "to": {
+          "node": "n25",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l29",
+        "from": {
+          "node": "n26",
+          "port": "uv"
+        },
+        "to": {
+          "node": "n27",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l30",
+        "from": {
+          "node": "n27",
+          "port": "out"
+        },
+        "to": {
+          "node": "n28",
+          "port": "uv"
+        }
+      },
+      {
+        "id": "l31",
+        "from": {
+          "node": "n27",
+          "port": "out"
+        },
+        "to": {
+          "node": "n29",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l32",
+        "from": {
+          "node": "n29",
+          "port": "out"
+        },
+        "to": {
+          "node": "n30",
+          "port": "uv"
+        }
+      },
+      {
+        "id": "l33",
+        "from": {
+          "node": "n28",
+          "port": "out"
+        },
+        "to": {
+          "node": "n31",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l34",
+        "from": {
+          "node": "n30",
+          "port": "out"
+        },
+        "to": {
+          "node": "n31",
+          "port": "y"
+        }
+      },
+      {
+        "id": "l35",
+        "from": {
+          "node": "n31",
+          "port": "xy"
+        },
+        "to": {
+          "node": "n32",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l36",
+        "from": {
+          "node": "n1",
+          "port": "out"
+        },
+        "to": {
+          "node": "n33",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l37",
+        "from": {
+          "node": "n32",
+          "port": "out"
+        },
+        "to": {
+          "node": "n34",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l38",
+        "from": {
+          "node": "n33",
+          "port": "out"
+        },
+        "to": {
+          "node": "n34",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l39",
+        "from": {
+          "node": "n26",
+          "port": "uv"
+        },
+        "to": {
+          "node": "n35",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l40",
+        "from": {
+          "node": "n34",
+          "port": "out"
+        },
+        "to": {
+          "node": "n35",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l41",
+        "from": {
+          "node": "n36",
+          "port": "out"
+        },
+        "to": {
+          "node": "n37",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l42",
+        "from": {
+          "node": "n25",
+          "port": "out"
+        },
+        "to": {
+          "node": "n38",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l43",
+        "from": {
+          "node": "n37",
+          "port": "out"
+        },
+        "to": {
+          "node": "n38",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l44",
+        "from": {
+          "node": "n35",
+          "port": "out"
+        },
+        "to": {
+          "node": "n39",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l45",
+        "from": {
+          "node": "n38",
+          "port": "out"
+        },
+        "to": {
+          "node": "n39",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l46",
+        "from": {
+          "node": "n39",
+          "port": "out"
+        },
+        "to": {
+          "node": "n40",
+          "port": "uv"
+        }
+      },
+      {
+        "id": "l47",
+        "from": {
+          "node": "n40",
+          "port": "thickness"
+        },
+        "to": {
+          "node": "n41",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l48",
+        "from": {
+          "node": "n35",
+          "port": "out"
+        },
+        "to": {
+          "node": "n42",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l49",
+        "from": {
+          "node": "n39",
+          "port": "out"
+        },
+        "to": {
+          "node": "n42",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l50",
+        "from": {
+          "node": "n41",
+          "port": "out"
+        },
+        "to": {
+          "node": "n42",
+          "port": "t"
+        }
+      },
+      {
+        "id": "l51",
+        "from": {
+          "node": "n42",
+          "port": "out"
+        },
+        "to": {
+          "node": "n43",
+          "port": "uv"
+        }
+      },
+      {
+        "id": "l52",
+        "from": {
+          "node": "n25",
+          "port": "out"
+        },
+        "to": {
+          "node": "n44",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l53",
+        "from": {
+          "node": "n35",
+          "port": "out"
+        },
+        "to": {
+          "node": "n45",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l54",
+        "from": {
+          "node": "n44",
+          "port": "out"
+        },
+        "to": {
+          "node": "n45",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l55",
+        "from": {
+          "node": "n45",
+          "port": "out"
+        },
+        "to": {
+          "node": "n46",
+          "port": "uv"
+        }
+      },
+      {
+        "id": "l56",
+        "from": {
+          "node": "n46",
+          "port": "thickness"
+        },
+        "to": {
+          "node": "n47",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l57",
+        "from": {
+          "node": "n35",
+          "port": "out"
+        },
+        "to": {
+          "node": "n48",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l58",
+        "from": {
+          "node": "n45",
+          "port": "out"
+        },
+        "to": {
+          "node": "n48",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l59",
+        "from": {
+          "node": "n47",
+          "port": "out"
+        },
+        "to": {
+          "node": "n48",
+          "port": "t"
+        }
+      },
+      {
+        "id": "l60",
+        "from": {
+          "node": "n48",
+          "port": "out"
+        },
+        "to": {
+          "node": "n49",
+          "port": "uv"
+        }
+      },
+      {
+        "id": "l61",
+        "from": {
+          "node": "n36",
+          "port": "out"
+        },
+        "to": {
+          "node": "n50",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l62",
+        "from": {
+          "node": "n25",
+          "port": "out"
+        },
+        "to": {
+          "node": "n51",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l63",
+        "from": {
+          "node": "n50",
+          "port": "out"
+        },
+        "to": {
+          "node": "n51",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l64",
+        "from": {
+          "node": "n35",
+          "port": "out"
+        },
+        "to": {
+          "node": "n52",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l65",
+        "from": {
+          "node": "n51",
+          "port": "out"
+        },
+        "to": {
+          "node": "n52",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l66",
+        "from": {
+          "node": "n52",
+          "port": "out"
+        },
+        "to": {
+          "node": "n53",
+          "port": "uv"
+        }
+      },
+      {
+        "id": "l67",
+        "from": {
+          "node": "n53",
+          "port": "thickness"
+        },
+        "to": {
+          "node": "n54",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l68",
+        "from": {
+          "node": "n35",
+          "port": "out"
+        },
+        "to": {
+          "node": "n55",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l69",
+        "from": {
+          "node": "n52",
+          "port": "out"
+        },
+        "to": {
+          "node": "n55",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l70",
+        "from": {
+          "node": "n54",
+          "port": "out"
+        },
+        "to": {
+          "node": "n55",
+          "port": "t"
+        }
+      },
+      {
+        "id": "l71",
+        "from": {
+          "node": "n55",
+          "port": "out"
+        },
+        "to": {
+          "node": "n56",
+          "port": "uv"
+        }
+      },
+      {
+        "id": "l72",
+        "from": {
+          "node": "n43",
+          "port": "color"
+        },
+        "to": {
+          "node": "n57",
+          "port": "in"
+        }
+      },
+      {
+        "id": "l73",
+        "from": {
+          "node": "n49",
+          "port": "color"
+        },
+        "to": {
+          "node": "n58",
+          "port": "in"
+        }
+      },
+      {
+        "id": "l74",
+        "from": {
+          "node": "n56",
+          "port": "color"
+        },
+        "to": {
+          "node": "n59",
+          "port": "in"
+        }
+      },
+      {
+        "id": "l75",
+        "from": {
+          "node": "n57",
+          "port": "x"
+        },
+        "to": {
+          "node": "n60",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l76",
+        "from": {
+          "node": "n58",
+          "port": "y"
+        },
+        "to": {
+          "node": "n60",
+          "port": "y"
+        }
+      },
+      {
+        "id": "l77",
+        "from": {
+          "node": "n59",
+          "port": "z"
+        },
+        "to": {
+          "node": "n60",
+          "port": "z"
+        }
+      },
+      {
+        "id": "l78",
+        "from": {
+          "node": "n12",
+          "port": "out"
+        },
+        "to": {
+          "node": "n61",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l79",
+        "from": {
+          "node": "n61",
+          "port": "out"
+        },
+        "to": {
+          "node": "n62",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l80",
+        "from": {
+          "node": "n62",
+          "port": "out"
+        },
+        "to": {
+          "node": "n63",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l81",
+        "from": {
+          "node": "n63",
+          "port": "out"
+        },
+        "to": {
+          "node": "n65",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l82",
+        "from": {
+          "node": "n64",
+          "port": "out"
+        },
+        "to": {
+          "node": "n65",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l83",
+        "from": {
+          "node": "n66",
+          "port": "out"
+        },
+        "to": {
+          "node": "n67",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l84",
+        "from": {
+          "node": "n65",
+          "port": "out"
+        },
+        "to": {
+          "node": "n67",
+          "port": "t"
+        }
+      },
+      {
+        "id": "l85",
+        "from": {
+          "node": "n9",
+          "port": "out"
+        },
+        "to": {
+          "node": "n68",
+          "port": "normal"
+        }
+      },
+      {
+        "id": "l86",
+        "from": {
+          "node": "n68",
+          "port": "light"
+        },
+        "to": {
+          "node": "n69",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l87",
+        "from": {
+          "node": "n68",
+          "port": "ambient"
+        },
+        "to": {
+          "node": "n69",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l88",
+        "from": {
+          "node": "n66",
+          "port": "out"
+        },
+        "to": {
+          "node": "n70",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l89",
+        "from": {
+          "node": "n69",
+          "port": "out"
+        },
+        "to": {
+          "node": "n70",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l90",
+        "from": {
+          "node": "n60",
+          "port": "xyz"
+        },
+        "to": {
+          "node": "n71",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l91",
+        "from": {
+          "node": "n67",
+          "port": "out"
+        },
+        "to": {
+          "node": "n71",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l92",
+        "from": {
+          "node": "n1",
+          "port": "out"
+        },
+        "to": {
+          "node": "n72",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l93",
+        "from": {
+          "node": "n71",
+          "port": "out"
+        },
+        "to": {
+          "node": "n73",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l94",
+        "from": {
+          "node": "n70",
+          "port": "out"
+        },
+        "to": {
+          "node": "n73",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l95",
+        "from": {
+          "node": "n72",
+          "port": "out"
+        },
+        "to": {
+          "node": "n73",
+          "port": "t"
+        }
+      },
+      {
+        "id": "l96",
+        "from": {
+          "node": "n9",
+          "port": "out"
+        },
+        "to": {
+          "node": "n74",
+          "port": "normal"
+        }
+      },
+      {
+        "id": "l97",
+        "from": {
+          "node": "n1",
+          "port": "out"
+        },
+        "to": {
+          "node": "n75",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l98",
+        "from": {
+          "node": "n74",
+          "port": "out"
+        },
+        "to": {
+          "node": "n76",
+          "port": "direction"
+        }
+      },
+      {
+        "id": "l99",
+        "from": {
+          "node": "n75",
+          "port": "out"
+        },
+        "to": {
+          "node": "n76",
+          "port": "blur"
+        }
+      },
+      {
+        "id": "l100",
+        "from": {
+          "node": "n74",
+          "port": "out"
+        },
+        "to": {
+          "node": "n77",
+          "port": "direction"
+        }
+      },
+      {
+        "id": "l101",
+        "from": {
+          "node": "n76",
+          "port": "color"
+        },
+        "to": {
+          "node": "n78",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l102",
+        "from": {
+          "node": "n77",
+          "port": "color"
+        },
+        "to": {
+          "node": "n78",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l103",
+        "from": {
+          "node": "n77",
+          "port": "found"
+        },
+        "to": {
+          "node": "n78",
+          "port": "t"
+        }
+      },
+      {
+        "id": "l104",
+        "from": {
+          "node": "n15",
+          "port": "out"
+        },
+        "to": {
+          "node": "n80",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l105",
+        "from": {
+          "node": "n79",
+          "port": "out"
+        },
+        "to": {
+          "node": "n80",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l106",
+        "from": {
+          "node": "n73",
+          "port": "out"
+        },
+        "to": {
+          "node": "n81",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l107",
+        "from": {
+          "node": "n78",
+          "port": "out"
+        },
+        "to": {
+          "node": "n81",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l108",
+        "from": {
+          "node": "n80",
+          "port": "out"
+        },
+        "to": {
+          "node": "n81",
+          "port": "t"
+        }
+      },
+      {
+        "id": "l109",
+        "from": {
+          "node": "n9",
+          "port": "out"
+        },
+        "to": {
+          "node": "n82",
+          "port": "normal"
+        }
+      },
+      {
+        "id": "l110",
+        "from": {
+          "node": "n9",
+          "port": "out"
+        },
+        "to": {
+          "node": "n83",
+          "port": "normal"
+        }
+      },
+      {
+        "id": "l111",
+        "from": {
+          "node": "n83",
+          "port": "shadow"
+        },
+        "to": {
+          "node": "n84",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l112",
+        "from": {
+          "node": "n82",
+          "port": "light"
+        },
+        "to": {
+          "node": "n85",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l113",
+        "from": {
+          "node": "n84",
+          "port": "out"
+        },
+        "to": {
+          "node": "n85",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l114",
+        "from": {
+          "node": "n85",
+          "port": "out"
+        },
+        "to": {
+          "node": "n87",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l115",
+        "from": {
+          "node": "n86",
+          "port": "out"
+        },
+        "to": {
+          "node": "n87",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l116",
+        "from": {
+          "node": "n81",
+          "port": "out"
+        },
+        "to": {
+          "node": "n88",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l117",
+        "from": {
+          "node": "n87",
+          "port": "out"
+        },
+        "to": {
+          "node": "n88",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l118",
+        "from": {
+          "node": "n88",
+          "port": "out"
+        },
+        "to": {
+          "node": "output",
+          "port": "lit_color"
+        }
+      }
+    ],
+    "groups": [
+      {
+        "id": "g1",
+        "title": "Surface: the normal, roughened by Frost",
+        "nodes": [
+          "n1",
+          "n2",
+          "n3",
+          "n4",
+          "n5",
+          "n6",
+          "n7",
+          "n8",
+          "n9"
+        ]
+      },
+      {
+        "id": "g2",
+        "title": "Facing: how square the glass is to the eye, and how much it mirrors there (fresnel)",
+        "nodes": [
+          "n10",
+          "n11",
+          "n12",
+          "n13",
+          "n14",
+          "n15"
+        ]
+      },
+      {
+        "id": "g3",
+        "title": "Bend: the normal across the screen (the camera's right and up), turned over like a lens",
+        "nodes": [
+          "n16",
+          "n17",
+          "n18",
+          "n19",
+          "n20",
+          "n21",
+          "n22",
+          "n23",
+          "n24",
+          "n25"
+        ]
+      },
+      {
+        "id": "g4",
+        "title": "Seen through: rippled by Frost (fine noise across the screen), red, green and blue bent a little apart (Dispersion), unless that lands in front of the glass",
+        "nodes": [
+          "n26",
+          "n27",
+          "n28",
+          "n29",
+          "n30",
+          "n31",
+          "n32",
+          "n33",
+          "n34",
+          "n35",
+          "n36",
+          "n37",
+          "n38",
+          "n39",
+          "n40",
+          "n41",
+          "n42",
+          "n43",
+          "n44",
+          "n45",
+          "n46",
+          "n47",
+          "n48",
+          "n49",
+          "n50",
+          "n51",
+          "n52",
+          "n53",
+          "n54",
+          "n55",
+          "n56",
+          "n57",
+          "n58",
+          "n59",
+          "n60"
+        ]
+      },
+      {
+        "id": "g5",
+        "title": "Tint: the glass's colour, deeper where the light crosses more of it (the edges), clouded by Frost",
+        "nodes": [
+          "n61",
+          "n62",
+          "n63",
+          "n64",
+          "n65",
+          "n66",
+          "n67",
+          "n68",
+          "n69",
+          "n70",
+          "n71",
+          "n72",
+          "n73"
+        ]
+      },
+      {
+        "id": "g6",
+        "title": "Mirrored: the scene on the screen, else the sky",
+        "nodes": [
+          "n74",
+          "n75",
+          "n76",
+          "n77",
+          "n78"
+        ]
+      },
+      {
+        "id": "g7",
+        "title": "Surface: through and mirrored by the fresnel, and the sun's highlight on top",
+        "nodes": [
+          "n79",
+          "n80",
+          "n81",
+          "n82",
+          "n83",
+          "n84",
+          "n85",
+          "n86",
+          "n87",
+          "n88"
+        ]
+      }
+    ]
+  }
+}
