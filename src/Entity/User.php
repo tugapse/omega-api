@@ -42,6 +42,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(name: 'Preferences', type: 'text')]
     private string $preferences;
 
+    #[ORM\Column(name: 'TokenVersion', type: 'integer', options: ['default' => 1])]
+    private int $tokenVersion = 1;
+
     public function __construct(string $username, string $email)
     {
         $this->id = Uuid::v4()->toRfc4122();
@@ -123,6 +126,17 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setPasswordHash(string $hash): void
     {
         $this->passwordHash = $hash;
+    }
+
+    public function getTokenVersion(): int
+    {
+        return $this->tokenVersion;
+    }
+
+    public function incrementTokenVersion(): void
+    {
+        ++$this->tokenVersion;
+        $this->touch();
     }
 
     /** The JWT "sub" claim and the security provider both use the id. */

@@ -54,11 +54,18 @@ class AuthService
 
     public function createToken(User $user): string
     {
-        // Claims: sub = user id (set by lexik from user_id_claim), plus the username.
+        // Claims: sub = user id (set by lexik from user_id_claim), plus username and token version.
         return $this->jwt->createFromPayload($user, [
             'unique_name' => $user->getUsername(),
+            'ver' => $user->getTokenVersion(),
             'iss' => $this->issuer,
             'aud' => $this->audience,
         ]);
+    }
+
+    public function logout(User $user): void
+    {
+        $user->incrementTokenVersion();
+        $this->em->flush();
     }
 }
