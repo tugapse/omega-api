@@ -1,0 +1,32 @@
+{
+  "type": "GraphMaterial",
+  "name": "Brushed Metal",
+  "className": "GraphMaterial",
+  "uuid": "e72dddf2-751f-4825-8afd-5282909fde0a",
+  "color": {
+    "type": "Color",
+    "name": "",
+    "className": "Color",
+    "uuid": "c79c2f3f-fc37-4885-ac6c-5c618fb95b7f",
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "uvScale": [
+    1,
+    1
+  ],
+  "uvOffset": [
+    0,
+    0
+  ],
+  "specularStrength": 1,
+  "roughness": 0.01,
+  "normalMapStrength": 0.1,
+  "reflection": 0.6,
+  "metallic": 0,
+  "graphUri": "project://Shaders/Examples/Brushed%20Metal.shader.json",
+  "values": {},
+  "graphTextures": {}
+}

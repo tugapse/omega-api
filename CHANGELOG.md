@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.6.0 (2026-12-21)
+
+### Changed
+
+- The Sample and Showcase templates are examples now: the empty project is the only starting point.
+
+### Added
+
+- Asset types `shadergraph` (`.shadergraph`, a shader graph as a JSON document) and `material` (`.mat`, now a JSON text document): their `project://` references are rewritten when a project is made from a template.
+- Shader graphs can have a thumbnail (`PUT /assets/{id}/thumbnail`), like scenes and prefabs: the editor stores the graph drawn on a ball.
+- Project template "Shader Graph Examples" (example): eight shader graphs with their materials and a scene showing them (hologram, lava, an energy shield in two colours, dissolve, mossy rock, a checker floor, bands of colour by height and brushed metal).
+
 ## 1.5.0 (2026-12-18)
 
 ### Added

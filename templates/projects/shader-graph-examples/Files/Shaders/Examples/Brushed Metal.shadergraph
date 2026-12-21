@@ -1,0 +1,137 @@
+{
+  "format": "omega.shadergraph",
+  "version": 1,
+  "data": {
+    "nodes": [
+      {
+        "id": "output",
+        "type": "output.surface",
+        "x": 1100,
+        "y": 0,
+        "values": {
+          "mode": "lit"
+        }
+      },
+      {
+        "id": "n1",
+        "type": "effect.tiling_offset",
+        "x": 0,
+        "y": 0,
+        "values": {
+          "tiling": [
+            1,
+            60
+          ]
+        }
+      },
+      {
+        "id": "n2",
+        "type": "effect.noise",
+        "x": 220,
+        "y": 0,
+        "values": {
+          "scale": [
+            6
+          ]
+        }
+      },
+      {
+        "id": "n3",
+        "type": "math.remap",
+        "x": 440,
+        "y": 0,
+        "values": {
+          "out_min": [
+            0.18
+          ],
+          "out_max": [
+            0.5
+          ]
+        }
+      },
+      {
+        "id": "n4",
+        "type": "property.color",
+        "x": 440,
+        "y": 200,
+        "values": {
+          "name": "Tint",
+          "value": [
+            0.78,
+            0.78,
+            0.8,
+            1
+          ]
+        }
+      },
+      {
+        "id": "n5",
+        "type": "constant.float",
+        "x": 700,
+        "y": 300,
+        "values": {
+          "value": [
+            1
+          ]
+        }
+      }
+    ],
+    "links": [
+      {
+        "id": "l1",
+        "from": {
+          "node": "n1",
+          "port": "out"
+        },
+        "to": {
+          "node": "n2",
+          "port": "uv"
+        }
+      },
+      {
+        "id": "l2",
+        "from": {
+          "node": "n2",
+          "port": "out"
+        },
+        "to": {
+          "node": "n3",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l3",
+        "from": {
+          "node": "n3",
+          "port": "out"
+        },
+        "to": {
+          "node": "output",
+          "port": "roughness"
+        }
+      },
+      {
+        "id": "l4",
+        "from": {
+          "node": "n4",
+          "port": "out"
+        },
+        "to": {
+          "node": "output",
+          "port": "base_color"
+        }
+      },
+      {
+        "id": "l5",
+        "from": {
+          "node": "n5",
+          "port": "out"
+        },
+        "to": {
+          "node": "output",
+          "port": "metallic"
+        }
+      }
+    ]
+  }
+}

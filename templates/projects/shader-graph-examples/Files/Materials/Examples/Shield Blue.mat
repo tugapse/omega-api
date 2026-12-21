@@ -1,0 +1,32 @@
+{
+  "type": "GraphMaterial",
+  "name": "Shield Blue",
+  "className": "GraphMaterial",
+  "uuid": "93f3a459-0f08-4949-95b5-ee52b29e805b",
+  "color": {
+    "type": "Color",
+    "name": "",
+    "className": "Color",
+    "uuid": "8a2b4b57-267c-4054-ba1e-45bfd8586e85",
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "uvScale": [
+    1,
+    1
+  ],
+  "uvOffset": [
+    0,
+    0
+  ],
+  "specularStrength": 0.5,
+  "roughness": 0.01,
+  "normalMapStrength": 0.1,
+  "reflection": 0,
+  "metallic": 0,
+  "graphUri": "project://Shaders/Examples/Energy%20Shield.shader.json",
+  "values": {},
+  "graphTextures": {}
+}

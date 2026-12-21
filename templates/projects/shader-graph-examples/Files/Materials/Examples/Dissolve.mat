@@ -1,0 +1,32 @@
+{
+  "type": "GraphMaterial",
+  "name": "Dissolve",
+  "className": "GraphMaterial",
+  "uuid": "4ff4f530-5ca7-4e36-ba35-bd3a7a2ca4ee",
+  "color": {
+    "type": "Color",
+    "name": "",
+    "className": "Color",
+    "uuid": "e4d5b659-a396-4080-af3c-2ddc5273832b",
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "uvScale": [
+    1,
+    1
+  ],
+  "uvOffset": [
+    0,
+    0
+  ],
+  "specularStrength": 0.5,
+  "roughness": 0.6,
+  "normalMapStrength": 0.1,
+  "reflection": 0,
+  "metallic": 0,
+  "graphUri": "project://Shaders/Examples/Dissolve.shader.json",
+  "values": {},
+  "graphTextures": {}
+}

@@ -1,0 +1,42 @@
+{
+  "type": "GraphMaterial",
+  "name": "Shield Red",
+  "className": "GraphMaterial",
+  "uuid": "e1cca189-8181-4af8-8cfb-6eb2a8cff648",
+  "color": {
+    "type": "Color",
+    "name": "",
+    "className": "Color",
+    "uuid": "58f9da23-8612-484d-8baf-4268c8e1ccac",
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "uvScale": [
+    1,
+    1
+  ],
+  "uvOffset": [
+    0,
+    0
+  ],
+  "specularStrength": 0.5,
+  "roughness": 0.01,
+  "normalMapStrength": 0.1,
+  "reflection": 0,
+  "metallic": 0,
+  "graphUri": "project://Shaders/Examples/Energy%20Shield.shader.json",
+  "values": {
+    "Color": [
+      1,
+      0.22,
+      0.12,
+      1
+    ],
+    "Pulse": [
+      5
+    ]
+  },
+  "graphTextures": {}
+}

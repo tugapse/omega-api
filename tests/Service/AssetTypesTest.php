@@ -35,4 +35,16 @@ final class AssetTypesTest extends TestCase
         self::assertTrue(AssetTypes::isText('Settings/Quality.quality'));
         self::assertSame('application/json', AssetTypes::mimeType('Settings/Quality.quality'));
     }
+
+    public function testShaderGraphsAndMaterialsAreTextJsonDocuments(): void
+    {
+        self::assertSame('shadergraph', AssetTypes::assetType('Shaders/Lava.shadergraph'));
+        self::assertTrue(AssetTypes::isText('Shaders/Lava.shadergraph'));
+        self::assertSame('application/json', AssetTypes::mimeType('Shaders/Lava.shadergraph'));
+        self::assertSame('material', AssetTypes::assetType('Materials/Lava.mat'));
+        self::assertTrue(AssetTypes::isText('Materials/Lava.mat'));
+        self::assertSame('application/json', AssetTypes::mimeType('Materials/Lava.mat'));
+        // The compiled graph the game reads is plain JSON.
+        self::assertSame('text', AssetTypes::assetType('Shaders/Lava.shader.json'));
+    }
 }

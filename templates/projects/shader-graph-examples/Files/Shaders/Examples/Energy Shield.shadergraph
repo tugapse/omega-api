@@ -1,0 +1,296 @@
+{
+  "format": "omega.shadergraph",
+  "version": 1,
+  "data": {
+    "nodes": [
+      {
+        "id": "output",
+        "type": "output.surface",
+        "x": 1300,
+        "y": 0,
+        "values": {
+          "mode": "lit"
+        }
+      },
+      {
+        "id": "n1",
+        "type": "property.float",
+        "x": 0,
+        "y": 0,
+        "values": {
+          "name": "Rim power",
+          "value": [
+            2.5
+          ]
+        }
+      },
+      {
+        "id": "n2",
+        "type": "effect.fresnel",
+        "x": 220,
+        "y": 0,
+        "values": {}
+      },
+      {
+        "id": "n3",
+        "type": "input.time",
+        "x": 0,
+        "y": 200,
+        "values": {}
+      },
+      {
+        "id": "n4",
+        "type": "property.float",
+        "x": 0,
+        "y": 300,
+        "values": {
+          "name": "Pulse",
+          "value": [
+            3
+          ]
+        }
+      },
+      {
+        "id": "n5",
+        "type": "math.multiply",
+        "x": 220,
+        "y": 220,
+        "values": {}
+      },
+      {
+        "id": "n6",
+        "type": "math.sine",
+        "x": 420,
+        "y": 220,
+        "values": {}
+      },
+      {
+        "id": "n7",
+        "type": "math.remap",
+        "x": 620,
+        "y": 220,
+        "values": {
+          "in_min": [
+            -1
+          ],
+          "in_max": [
+            1
+          ],
+          "out_min": [
+            0.55
+          ],
+          "out_max": [
+            1
+          ]
+        }
+      },
+      {
+        "id": "n8",
+        "type": "math.multiply",
+        "x": 820,
+        "y": 100,
+        "values": {}
+      },
+      {
+        "id": "n9",
+        "type": "property.color",
+        "x": 820,
+        "y": 300,
+        "values": {
+          "name": "Color",
+          "value": [
+            0.2,
+            0.55,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "n10",
+        "type": "property.float",
+        "x": 820,
+        "y": 420,
+        "values": {
+          "name": "Intensity",
+          "value": [
+            3
+          ]
+        }
+      },
+      {
+        "id": "n11",
+        "type": "math.multiply",
+        "x": 1020,
+        "y": 300,
+        "values": {}
+      },
+      {
+        "id": "n12",
+        "type": "math.multiply",
+        "x": 1100,
+        "y": 120,
+        "values": {}
+      },
+      {
+        "id": "n13",
+        "type": "constant.color",
+        "x": 1020,
+        "y": -120,
+        "values": {
+          "value": [
+            0.03,
+            0.035,
+            0.05,
+            1
+          ]
+        }
+      }
+    ],
+    "links": [
+      {
+        "id": "l1",
+        "from": {
+          "node": "n1",
+          "port": "out"
+        },
+        "to": {
+          "node": "n2",
+          "port": "power"
+        }
+      },
+      {
+        "id": "l2",
+        "from": {
+          "node": "n3",
+          "port": "out"
+        },
+        "to": {
+          "node": "n5",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l3",
+        "from": {
+          "node": "n4",
+          "port": "out"
+        },
+        "to": {
+          "node": "n5",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l4",
+        "from": {
+          "node": "n5",
+          "port": "out"
+        },
+        "to": {
+          "node": "n6",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l5",
+        "from": {
+          "node": "n6",
+          "port": "out"
+        },
+        "to": {
+          "node": "n7",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l6",
+        "from": {
+          "node": "n2",
+          "port": "out"
+        },
+        "to": {
+          "node": "n8",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l7",
+        "from": {
+          "node": "n7",
+          "port": "out"
+        },
+        "to": {
+          "node": "n8",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l8",
+        "from": {
+          "node": "n9",
+          "port": "out"
+        },
+        "to": {
+          "node": "n11",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l9",
+        "from": {
+          "node": "n10",
+          "port": "out"
+        },
+        "to": {
+          "node": "n11",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l10",
+        "from": {
+          "node": "n11",
+          "port": "out"
+        },
+        "to": {
+          "node": "n12",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l11",
+        "from": {
+          "node": "n8",
+          "port": "out"
+        },
+        "to": {
+          "node": "n12",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l12",
+        "from": {
+          "node": "n12",
+          "port": "out"
+        },
+        "to": {
+          "node": "output",
+          "port": "emissive"
+        }
+      },
+      {
+        "id": "l13",
+        "from": {
+          "node": "n13",
+          "port": "out"
+        },
+        "to": {
+          "node": "output",
+          "port": "base_color"
+        }
+      }
+    ]
+  }
+}
