@@ -10,6 +10,29 @@ final class AssetTypes
     /** Extensions treated as text (project:// references are rewritten in these). */
     public const TEXT_EXTENSIONS = ['scene', 'mat', 'prefab', 'relief', 'prop', 'quality', 'shadergraph', 'shadernode', 'json', 'ts', 'js', 'txt', 'md', 'glsl', 'vert', 'frag', 'obj', 'mtl'];
 
+    /** Known assetType values accepted by the API. */
+    public const ASSET_TYPES = [
+        'scene', 'prefab', 'relief', 'prop', 'quality', 'shadergraph', 'shadernode',
+        'material', 'image', 'code', 'audio', 'model', 'font', 'text', 'raw',
+    ];
+
+    /** Active web MIME types that must never be served directly as uploaded content. */
+    private const UNSAFE_MIMES = [
+        'text/html',
+        'application/xhtml+xml',
+        'image/svg+xml',
+        'text/javascript',
+        'application/javascript',
+        'application/x-javascript',
+        'application/x-httpd-php',
+        'text/x-php',
+    ];
+
+    public static function isValidAssetType(string $type): bool
+    {
+        return in_array($type, self::ASSET_TYPES, true);
+    }
+
     public static function extension(string $path): string
     {
         return strtolower(pathinfo($path, PATHINFO_EXTENSION));
@@ -49,5 +72,26 @@ final class AssetTypes
         }
 
         return MimeTypes::getDefault()->getMimeTypes($ext)[0] ?? 'application/octet-stream';
+    }
+
+    /**
+     * Derives a safe server-side MIME type from the path (and optionally file bytes),
+     * neutralizing active web content types like HTML/SVG/JS.
+     */
+    public static function safeMimeType(string $path, ?string $sourceFile = null): string
+    {
+        $mime = self::mimeType($path);
+        if ($mime === 'application/octet-stream' && $sourceFile !== null && is_file($sourceFile)) {
+            $detected = (new \finfo(FILEINFO_MIME_TYPE))->file($sourceFile);
+            if (is_string($detected) && $detected !== '') {
+                $mime = $detected;
+            }
+        }
+        $normalized = strtolower(trim(explode(';', $mime)[0]));
+        if (in_array($normalized, self::UNSAFE_MIMES, true)) {
+            return 'application/octet-stream';
+        }
+
+        return $normalized !== '' ? $normalized : 'application/octet-stream';
     }
 }

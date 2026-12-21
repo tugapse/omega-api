@@ -30,6 +30,7 @@ class ProjectController
 {
     private const VERSION = '/^\d+\.\d+\.\d+$/';
     private const VERSION_MESSAGE = 'Version must match semantic versioning format (x.y.z).';
+    private const ENVIRONMENTS = ['development', 'staging', 'production'];
 
     public function __construct(
         private readonly ProjectService $projects,
@@ -84,6 +85,9 @@ class ProjectController
         $version = '1.0.0';
         if ($settings = $in->object('settings')) {
             $environment = $settings->string('environment') ?? $environment;
+            if (!in_array($environment, self::ENVIRONMENTS, true)) {
+                $settings->error('environment', 'Environment must be one of: '.implode(', ', self::ENVIRONMENTS).'.');
+            }
             $version = $settings->string('version') ?? $version;
             $settings->pattern('version', $version, self::VERSION, self::VERSION_MESSAGE);
             $in->absorb('settings', $settings);
@@ -214,6 +218,9 @@ class ProjectController
         $setStartScene = false;
         if ($settings = $in->object('settings')) {
             $environment = $settings->string('environment');
+            if ($environment !== null && !in_array($environment, self::ENVIRONMENTS, true)) {
+                $settings->error('environment', 'Environment must be one of: '.implode(', ', self::ENVIRONMENTS).'.');
+            }
             $version = $settings->string('version');
             $settings->pattern('version', $version, self::VERSION, self::VERSION_MESSAGE);
             // Present (even null) means set it; null clears it.

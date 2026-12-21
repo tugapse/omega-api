@@ -54,10 +54,12 @@ class AssetRepository extends ServiceEntityRepository
     /** @return Asset[] live assets whose path is inside the folder $path */
     public function findUnder(string $projectId, string $path): array
     {
+        $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $path);
+
         return $this->createQueryBuilder('a')
-            ->where('a.project = :p AND a.deletedAt IS NULL AND a.virtualPath LIKE :prefix')
+            ->where("a.project = :p AND a.deletedAt IS NULL AND a.virtualPath LIKE :prefix ESCAPE '!'")
             ->setParameter('p', $projectId)
-            ->setParameter('prefix', addcslashes($path, '%_').'/%')
+            ->setParameter('prefix', $escaped.'/%')
             ->getQuery()
             ->getResult();
     }
