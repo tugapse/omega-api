@@ -71,8 +71,13 @@ class UserController
     {
         $in = Input::json($request);
         $theme = $in->string('theme') ?? 'dark';
+        $in->length('theme', $theme, 1, 32);
+        $in->pattern('theme', $theme, '/^[a-zA-Z0-9_-]+$/', 'Theme may only contain letters, numbers, hyphens and underscores.');
         $notifications = $in->bool('notificationsEnabled', true);
         $editor = $in->stringMap('editorSettings');
+        if (count($editor) > 200 || strlen((string) json_encode($editor)) > 65536) {
+            $in->error('editorSettings', 'editorSettings exceeds the maximum allowed size.');
+        }
         $in->validate();
 
         $user->setPreferences($theme, $notifications, $editor);

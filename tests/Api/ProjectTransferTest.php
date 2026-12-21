@@ -120,6 +120,30 @@ class ProjectTransferTest extends ApiTestCase
         $this->importZip($token, $evil);
         self::assertSame(400, $this->httpStatus());
 
+        // Invalid thumbnail entry path outside thumbnails/ is rejected.
+        $badThumb = tempnam(sys_get_temp_dir(), 'zip');
+        $zip = new \ZipArchive();
+        $zip->open($badThumb, \ZipArchive::OVERWRITE);
+        $zip->addFromString('manifest.json', json_encode([
+            'format' => 'omega-project',
+            'version' => 1,
+            'name' => 'BadThumb',
+            'assets' => [['id' => 'a', 'path' => 'Scenes/a.scene', 'type' => 'scene', 'thumbnail' => '../secret.png']],
+        ]));
+        $zip->addFromString('files/Scenes/a.scene', '{}');
+        $zip->close();
+        $this->importZip($token, $badThumb);
+        self::assertSame(400, $this->httpStatus());
+
+        // Oversized manifest.json (> 2 MiB) is rejected via bounded stream read.
+        $bigManifest = tempnam(sys_get_temp_dir(), 'zip');
+        $zip = new \ZipArchive();
+        $zip->open($bigManifest, \ZipArchive::OVERWRITE);
+        $zip->addFromString('manifest.json', str_repeat(' ', 2 * 1024 * 1024 + 128));
+        $zip->close();
+        $this->importZip($token, $bigManifest);
+        self::assertSame(400, $this->httpStatus());
+
         self::assertSame([], $this->json('GET', '/api/projects', null, $token));
     }
 

@@ -28,6 +28,10 @@ class AssetService
     public const TRASH = '.trash';
 
     public const CONFLICTS = ['fail', 'rename', 'replace'];
+    public const MAX_VIRTUAL_PATH_LENGTH = 700;
+    public const MAX_FILENAME_LENGTH = 255;
+    public const MAX_PATH_DEPTH = 16;
+    private const MAX_USAGES_FILE_BYTES = 10 * 1024 * 1024; // 10 MiB
 
     public function __construct(
         private readonly EntityManagerInterface $em,
@@ -35,6 +39,7 @@ class AssetService
         private readonly AssetFolderRepository $folders,
         private readonly StoragePaths $paths,
         private readonly ThumbnailService $thumbnails,
+        private readonly QuotaService $quotas,
     ) {
     }
 
@@ -100,18 +105,26 @@ class AssetService
         }
 
         $projectDir = $this->projectDir($project);
-        $target = $this->resolveInside($projectDir, $path, 'Attempted unauthorized directory access.');
+        $target = self::resolveInside($projectDir, $path, 'Attempted unauthorized directory access.');
 
-        $size = filesize($sourceFile);
+        $size = (int) filesize($sourceFile);
+        $this->quotas->assertAssetSizeAllowed($size);
+        $previousSize = $asset !== null ? $asset->getSizeBytes() : 0;
+        $this->quotas->assertCanStoreBytes($project->getOwnerId(), max(0, $size - $previousSize));
+
         $sha = hash_file('sha256', $sourceFile);
         $type = $assetType !== null && $assetType !== '' ? $assetType : AssetTypes::assetType($path);
+        if (!AssetTypes::isValidAssetType($type)) {
+            throw new BadRequestHttpException("Unknown asset type '$type'.");
+        }
+        $safeMime = AssetTypes::safeMimeType($path, $sourceFile);
 
         if ($asset === null) {
-            $asset = new Asset($project, $path, $type, $mimeType);
+            $asset = new Asset($project, $path, $type, $safeMime);
             $this->em->persist($asset);
             $project->touch();
         } else {
-            $asset->setMimeType($mimeType);
+            $asset->setMimeType($safeMime);
             $asset->touch();
         }
         $asset->setContentInfo($size, $sha);
@@ -152,6 +165,9 @@ class AssetService
         }
 
         if ($assetType !== null && $assetType !== '') {
+            if (!AssetTypes::isValidAssetType($assetType)) {
+                throw new BadRequestHttpException("Unknown asset type '$assetType'.");
+            }
             $asset->setAssetType($assetType);
         }
 
@@ -164,18 +180,29 @@ class AssetService
     public function writeText(Asset $asset, string $text): Asset
     {
         $tmp = tempnam(sys_get_temp_dir(), 'omega-text-');
-        file_put_contents($tmp, $text);
+        if ($tmp === false) {
+            throw new \RuntimeException('Could not create temporary file.');
+        }
+        try {
+            file_put_contents($tmp, $text);
 
-        return $this->replaceContent($asset, $tmp);
+            return $this->replaceContent($asset, $tmp);
+        } finally {
+            if (is_file($tmp)) {
+                @unlink($tmp);
+            }
+        }
     }
 
     /** Replaces the file's bytes, keeping its path, name and type. */
     public function replaceContent(Asset $asset, string $sourceFile, ?string $mimeType = null): Asset
     {
-        $asset->setContentInfo(filesize($sourceFile), hash_file('sha256', $sourceFile));
-        if ($mimeType !== null && $mimeType !== '' && $mimeType !== 'application/octet-stream') {
-            $asset->setMimeType($mimeType);
-        }
+        $size = (int) filesize($sourceFile);
+        $this->quotas->assertAssetSizeAllowed($size);
+        $this->quotas->assertCanStoreBytes($asset->getProject()->getOwnerId(), max(0, $size - $asset->getSizeBytes()));
+
+        $asset->setContentInfo($size, hash_file('sha256', $sourceFile));
+        $asset->setMimeType(AssetTypes::safeMimeType($asset->getVirtualPath(), $sourceFile));
         Files::moveInto($sourceFile, $this->filePath($asset));
         $asset->touch();
         $this->em->flush();
@@ -356,7 +383,7 @@ class AssetService
                 continue;
             }
             $file = $this->filePath($other);
-            if (is_file($file) && str_contains((string) file_get_contents($file), $needle)) {
+            if (is_file($file) && (int) filesize($file) <= self::MAX_USAGES_FILE_BYTES && str_contains((string) file_get_contents($file), $needle)) {
                 $found[] = $other;
             }
         }
@@ -428,10 +455,19 @@ class AssetService
         if (self::hasTraversal($path)) {
             throw new BadRequestHttpException('Path traversal detected.');
         }
+        if (mb_strlen($path) > self::MAX_VIRTUAL_PATH_LENGTH) {
+            throw new BadRequestHttpException('Virtual path exceeds maximum length.');
+        }
         $segments = explode('/', $path);
+        if (count($segments) > self::MAX_PATH_DEPTH) {
+            throw new BadRequestHttpException('Folder depth exceeds maximum allowed.');
+        }
         foreach ($segments as $segment) {
             if (trim($segment) === '' || $segment === '.' || preg_match('/[<>:"|?*\x00-\x1F]/', $segment)) {
                 throw new BadRequestHttpException("Invalid name in '$path'.");
+            }
+            if (mb_strlen($segment) > self::MAX_FILENAME_LENGTH) {
+                throw new BadRequestHttpException('File or folder name exceeds maximum length.');
             }
         }
         foreach ([self::TRASH, ThumbnailService::DIR] as $reserved) {
@@ -451,7 +487,7 @@ class AssetService
     }
 
     /** Joins and normalises the path, refusing anything that ends up outside $root. */
-    private function resolveInside(string $root, string $relative, string $message): string
+    public static function resolveInside(string $root, string $relative, string $message = 'Attempted unauthorized directory access.'): string
     {
         $parts = [];
         foreach (explode('/', $relative) as $segment) {
@@ -468,12 +504,21 @@ class AssetService
         }
         $target = $root.'/'.implode('/', $parts);
 
-        // A symlink inside the project must not lead out of it either.
+        // A symlink inside the project must not lead out of it, even when deeper subdirectories do not exist yet.
         $realRoot = realpath($root);
-        $realParent = realpath(dirname($target));
-        if ($realRoot !== false && $realParent !== false
-            && $realParent !== $realRoot && !str_starts_with($realParent.'/', $realRoot.'/')) {
-            throw new AccessDeniedHttpException($message);
+        if ($realRoot !== false) {
+            $probe = dirname($target);
+            while ($probe !== '' && $probe !== DIRECTORY_SEPARATOR && !file_exists($probe)) {
+                $parent = dirname($probe);
+                if ($parent === $probe) {
+                    break;
+                }
+                $probe = $parent;
+            }
+            $realParent = realpath($probe);
+            if ($realParent !== false && $realParent !== $realRoot && !str_starts_with($realParent.'/', $realRoot.'/')) {
+                throw new AccessDeniedHttpException($message);
+            }
         }
 
         return $target;
