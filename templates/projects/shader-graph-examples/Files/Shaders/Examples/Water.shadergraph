@@ -10,7 +10,10 @@
         "y": 2075,
         "values": {
           "mode": "lit",
-          "fog": "off"
+          "fog": "off",
+          "vertex_reach": [
+            0.2
+          ]
         }
       },
       {
