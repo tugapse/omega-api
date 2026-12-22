@@ -1,0 +1,13 @@
+{
+  "format": "omega.project",
+  "version": 1,
+  "data": {
+    "dimension": "2d",
+    "sortingLayers": [
+      "Background",
+      "Default",
+      "Foreground"
+    ],
+    "pixelsPerUnit": 16
+  }
+}
