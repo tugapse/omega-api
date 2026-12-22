@@ -11,11 +11,11 @@ class ProjectTest extends ApiTestCase
         [$token] = $this->signUp();
         $templates = $this->json('GET', '/api/project-templates', null, $token);
         self::assertSame(200, $this->httpStatus());
-        self::assertSame(['empty', 'starter-2d', 'bowling', 'platformer', 'golf', 'drift', 'shader-graph-examples'], array_column($templates, 'id'));
+        self::assertSame(['empty', 'starter-2d', 'bowling', 'platformer', 'mini-rpg', 'golf', 'drift', 'shader-graph-examples'], array_column($templates, 'id'));
         self::assertSame(['id', 'name', 'description', 'order', 'category', 'dimension', 'preview'], array_keys($templates[0]));
-        // The empty project starts 2D or 3D games, the 2D starter 2D ones; the examples are 3D.
-        self::assertSame(['both', '2d', '3d', '3d', '3d', '3d', '3d'], array_column($templates, 'dimension'));
-        self::assertSame(['template', 'template', 'example', 'example', 'example', 'example', 'example'], array_column($templates, 'category'));
+        // The empty project starts 2D or 3D games, the 2D starter 2D ones; the examples are 3D but the Mini RPG.
+        self::assertSame(['both', '2d', '3d', '3d', '2d', '3d', '3d', '3d'], array_column($templates, 'dimension'));
+        self::assertSame(['template', 'template', 'example', 'example', 'example', 'example', 'example', 'example'], array_column($templates, 'category'));
         self::assertTrue($templates[2]['preview']);
         $this->client->request('GET', '/api/project-templates/starter-2d/preview', [], [], ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
         self::assertSame(200, $this->httpStatus());
