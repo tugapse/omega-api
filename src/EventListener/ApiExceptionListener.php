@@ -6,6 +6,7 @@ use App\Http\Json;
 use App\Http\ValidationException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Doctrine\DBAL\Exception\ConnectionException;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -48,6 +49,17 @@ final class ApiExceptionListener
             }
             $response = Json::response(['detail' => $detail], $status);
             $response->headers->add($e->getHeaders());
+            $event->setResponse($response);
+
+            return;
+        }
+
+        // The database refused the connection: on shared hosting, too many new connections in one
+        // second. The request did nothing; tell the client to try again in a moment.
+        if ($e instanceof ConnectionException) {
+            $this->logger->warning('Database connection refused: {message}', ['message' => $e->getMessage()]);
+            $response = Json::response(['detail' => 'The service is busy. Try again in a moment.'], 503);
+            $response->headers->set('Retry-After', '1');
             $event->setResponse($response);
 
             return;
