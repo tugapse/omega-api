@@ -6,6 +6,8 @@
 
 - Asset type `project` (`Settings/Project.project`): the project's settings, such as whether it makes a 2D or a 3D game (text JSON).
 - Templates say what they are for: `dimension` in `template.json` and in `GET /api/project-templates` (`2d`, `3d` or `both`; `3d` when left out). The empty template is `both`.
+- Template `starter-2d` (2D Starter): a small platformer to build on, with a character that runs and jumps, a tilemap, a sprite shape hill, a 2D light and a camera that follows.
+- `app:template:export --dimension=2d|3d|both` writes the template's kind into `template.json`.
 
 ## 1.7.0 (2026-12-21)
 

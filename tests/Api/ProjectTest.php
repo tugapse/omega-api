@@ -11,11 +11,11 @@ class ProjectTest extends ApiTestCase
         [$token] = $this->signUp();
         $templates = $this->json('GET', '/api/project-templates', null, $token);
         self::assertSame(200, $this->httpStatus());
-        self::assertSame(['empty', 'sample', 'showcase', 'bowling', 'platformer', 'golf', 'drift', 'shader-graph-examples'], array_column($templates, 'id'));
+        self::assertSame(['empty', 'starter-2d', 'sample', 'showcase', 'bowling', 'platformer', 'golf', 'drift', 'shader-graph-examples'], array_column($templates, 'id'));
         self::assertSame(['id', 'name', 'description', 'order', 'category', 'dimension', 'preview'], array_keys($templates[0]));
-        // The empty project starts 2D or 3D games; the examples are 3D.
-        self::assertSame(['both', '3d', '3d', '3d', '3d', '3d', '3d', '3d'], array_column($templates, 'dimension'));
-        self::assertSame(['template', 'example', 'example', 'example', 'example', 'example', 'example', 'example'], array_column($templates, 'category'));
+        // The empty project starts 2D or 3D games, the 2D starter 2D ones; the examples are 3D.
+        self::assertSame(['both', '2d', '3d', '3d', '3d', '3d', '3d', '3d', '3d'], array_column($templates, 'dimension'));
+        self::assertSame(['template', 'template', 'example', 'example', 'example', 'example', 'example', 'example', 'example'], array_column($templates, 'category'));
         self::assertTrue($templates[2]['preview']);
         $this->client->request('GET', '/api/project-templates/showcase/preview', [], [], ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
         self::assertSame(200, $this->httpStatus());
@@ -37,6 +37,24 @@ class ProjectTest extends ApiTestCase
             self::assertDirectoryExists($this->projectDir($user, $project).'/'.$folder);
         }
         self::assertSame(0, $this->json('GET', "/api/projects/{$project['id']}/assets", null, $token)['totalAssets']);
+    }
+
+    public function testCreateFromStarter2dTemplateKeepsItsProjectSettings(): void
+    {
+        [$token, $user] = $this->signUp();
+        $project = $this->createProject($token, ['name' => 'Starter', 'template' => 'starter-2d']);
+
+        $index = $this->json('GET', "/api/projects/{$project['id']}/assets", null, $token);
+        $byPath = array_column($index['assets'], null, 'virtualPath');
+        self::assertSame('project', $byPath['Settings/Project.project']['assetType']);
+        self::assertSame('scene', $byPath['Scenes/Main.scene']['assetType']);
+        self::assertSame('code', $byPath['Scripts/PlayerController.ts']['assetType']);
+
+        $settings = json_decode(file_get_contents($this->projectDir($user, $project).'/Settings/Project.project'), true);
+        self::assertSame('2d', $settings['data']['dimension']);
+        $scene = file_get_contents($this->projectDir($user, $project).'/Scenes/Main.scene');
+        self::assertStringNotContainsString('project://', $scene);
+        self::assertStringContainsString('asset://'.$byPath['Textures/player.png']['id'], $scene);
     }
 
     public function testCreateFromSampleTemplateRewritesReferences(): void
