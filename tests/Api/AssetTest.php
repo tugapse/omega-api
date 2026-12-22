@@ -34,8 +34,31 @@ class AssetTest extends ApiTestCase
         $response = $this->client->getResponse();
         self::assertSame(200, $response->getStatusCode());
         self::assertSame('image/png', $response->headers->get('Content-Type'));
+        self::assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
+        self::assertSame("default-src 'none'; sandbox", $response->headers->get('Content-Security-Policy'));
         self::assertStringContainsString('wood.png', (string) $response->headers->get('Content-Disposition'));
         self::assertSame('PNGDATA', $this->client->getInternalResponse()->getContent());
+    }
+
+    public function testMimeSpoofingAndInvalidAssetTypeAreHandledSafely(): void
+    {
+        // Client claims text/html for an SVG/HTML file -> server neutralizes to application/octet-stream.
+        $html = $this->upload($this->token, $this->project['id'], 'evil.html', '<script>alert(1)</script>', 'Custom/', 'raw', 'text/html');
+        self::assertSame(201, $this->httpStatus());
+        self::assertSame('application/octet-stream', $html['mimeType']);
+
+        // Client claims text/html for a PNG -> server derives image/png.
+        $png = $this->upload($this->token, $this->project['id'], 'pic.png', 'PNGDATA', 'Textures/', 'image', 'text/html');
+        self::assertSame(201, $this->httpStatus());
+        self::assertSame('image/png', $png['mimeType']);
+
+        // Unknown asset_type is rejected.
+        $this->upload($this->token, $this->project['id'], 'x.png', 'data', 'Textures/', 'invalid_type', 'image/png');
+        self::assertSame(400, $this->httpStatus());
+
+        // Oversized virtual path (> 700 chars) is rejected.
+        $this->upload($this->token, $this->project['id'], 'x.png', 'data', str_repeat('a/', 360).'x.png');
+        self::assertSame(400, $this->httpStatus());
     }
 
     public function testUploadWithFullPathAndReplace(): void

@@ -32,5 +32,13 @@ class UserTest extends ApiTestCase
         self::assertSame($prefs, $saved);
         self::assertSame($prefs, $this->json('GET', '/api/users/me/preferences', null, $token));
         self::assertSame($prefs, $this->json('GET', '/api/users/me', null, $token)['preferences']);
+
+        // Oversized editorSettings is rejected.
+        $huge = [];
+        for ($i = 0; $i < 205; ++$i) {
+            $huge["k$i"] = 'v';
+        }
+        $this->json('PUT', '/api/users/me/preferences', ['theme' => 'dark', 'notificationsEnabled' => true, 'editorSettings' => $huge], $token);
+        self::assertSame(400, $this->httpStatus());
     }
 }

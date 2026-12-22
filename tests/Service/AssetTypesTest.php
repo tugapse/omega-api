@@ -34,6 +34,10 @@ final class AssetTypesTest extends TestCase
         self::assertSame('quality', AssetTypes::assetType('Settings/Quality.quality'));
         self::assertTrue(AssetTypes::isText('Settings/Quality.quality'));
         self::assertSame('application/json', AssetTypes::mimeType('Settings/Quality.quality'));
+        self::assertSame('project', AssetTypes::assetType('Settings/Project.project'));
+        self::assertTrue(AssetTypes::isText('Settings/Project.project'));
+        self::assertSame('application/json', AssetTypes::mimeType('Settings/Project.project'));
+        self::assertTrue(AssetTypes::isValidAssetType('project'));
     }
 
     public function testShaderGraphsAndMaterialsAreTextJsonDocuments(): void

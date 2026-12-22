@@ -5,8 +5,10 @@ namespace App\Controller;
 use App\Entity\User;
 use App\Http\Input;
 use App\Http\Json;
+use App\Security\RateLimitGuard;
 use App\Security\TokenScopes;
 use App\Service\OAuthService;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
@@ -20,6 +22,8 @@ class OAuthController
 {
     public function __construct(
         private readonly OAuthService $oauth,
+        private readonly RateLimitGuard $rateLimits,
+        #[Autowire(env: 'default::OAUTH_PUBLIC_ORIGIN')] private readonly ?string $publicOrigin = null,
     ) {
     }
 
@@ -27,7 +31,9 @@ class OAuthController
     #[Route('/.well-known/oauth-authorization-server', methods: ['GET'])]
     public function metadata(Request $request): JsonResponse
     {
-        $origin = $request->getSchemeAndHttpHost();
+        $origin = $this->publicOrigin !== null && trim($this->publicOrigin) !== ''
+            ? rtrim(trim($this->publicOrigin), '/')
+            : $request->getSchemeAndHttpHost();
 
         return Json::response([
             'issuer' => $origin,
@@ -46,6 +52,8 @@ class OAuthController
     #[Route('/api/oauth/register', methods: ['POST'])]
     public function register(Request $request): JsonResponse
     {
+        $this->rateLimits->consumeOAuthRegister($request);
+
         $in = Input::json($request);
         $name = $in->string('client_name') ?? 'MCP Client';
         $in->length('client_name', $name, 1, 120);
@@ -155,6 +163,8 @@ class OAuthController
     #[Route('/api/oauth/token', methods: ['POST'])]
     public function token(Request $request): JsonResponse
     {
+        $this->rateLimits->consumeOAuthToken($request);
+
         $contentType = strtolower((string) $request->headers->get('Content-Type', ''));
         if (str_contains($contentType, 'application/json')) {
             $data = json_decode($request->getContent(), true);

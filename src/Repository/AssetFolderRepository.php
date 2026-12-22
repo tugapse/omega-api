@@ -28,11 +28,13 @@ class AssetFolderRepository extends ServiceEntityRepository
     /** @return AssetFolder[] the folder itself and every folder below it */
     public function findUnder(string $projectId, string $path): array
     {
+        $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $path);
+
         return $this->createQueryBuilder('f')
-            ->where('f.project = :p AND (f.path = :path OR f.path LIKE :prefix)')
+            ->where("f.project = :p AND (f.path = :path OR f.path LIKE :prefix ESCAPE '!')")
             ->setParameter('p', $projectId)
             ->setParameter('path', $path)
-            ->setParameter('prefix', addcslashes($path, '%_').'/%')
+            ->setParameter('prefix', $escaped.'/%')
             ->getQuery()
             ->getResult();
     }

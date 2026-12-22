@@ -27,7 +27,7 @@ class ProjectTemplateExporter
     }
 
     /**
-     * @param array{name?: string, description?: string, order?: int, category?: string} $meta what to change in template.json
+     * @param array{name?: string, description?: string, order?: int, category?: string, dimension?: string} $meta what to change in template.json
      * @return array{dir: string, files: int, bytes: int, startScene: ?string, preview: bool}
      */
     public function export(Project $project, string $templateId, array $meta = []): array

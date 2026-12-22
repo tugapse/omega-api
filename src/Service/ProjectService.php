@@ -19,6 +19,7 @@ class ProjectService
         private readonly ProjectTemplateService $templates,
         private readonly StoragePaths $paths,
         private readonly ThumbnailService $thumbnails,
+        private readonly QuotaService $quotas,
     ) {
     }
 
@@ -77,6 +78,8 @@ class ProjectService
 
     public function create(User $owner, string $name, ?string $description, string $environment, string $version, ?string $template): Project
     {
+        $this->quotas->assertCanCreateProject($owner);
+
         $templateId = $template === null || trim($template) === '' ? ProjectTemplateService::DEFAULT_TEMPLATE : $template;
         if (!$this->templates->exists($templateId)) {
             throw new BadRequestHttpException("Unknown project template '$templateId'.");

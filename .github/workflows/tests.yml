@@ -15,4 +15,7 @@ jobs:
           php-version: '8.5'
           extensions: pdo_sqlite, intl, mbstring, sodium, zip
       - run: composer install --no-interaction --no-progress
+      - name: Security audit (advisory)
+        run: composer audit --locked
+        continue-on-error: true
       - run: php bin/console cache:clear --env=test -q && vendor/bin/phpunit

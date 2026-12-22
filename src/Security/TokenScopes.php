@@ -10,8 +10,6 @@ final class TokenScopes
     public const PROJECTS_DELETE = 'projects:delete';
     public const ASSETS_READ = 'assets:read';
     public const ASSETS_WRITE = 'assets:write';
-    public const SCENES_WRITE = 'scenes:write';
-    public const SCRIPTS_WRITE = 'scripts:write';
 
     /** @var string[] */
     public const ALL = [
@@ -20,8 +18,6 @@ final class TokenScopes
         self::PROJECTS_DELETE,
         self::ASSETS_READ,
         self::ASSETS_WRITE,
-        self::SCENES_WRITE,
-        self::SCRIPTS_WRITE,
     ];
 
     /** Default scopes granted when none are specified (excludes permanent project deletion). */
@@ -31,8 +27,6 @@ final class TokenScopes
         self::PROJECTS_WRITE,
         self::ASSETS_READ,
         self::ASSETS_WRITE,
-        self::SCENES_WRITE,
-        self::SCRIPTS_WRITE,
     ];
 
     /**

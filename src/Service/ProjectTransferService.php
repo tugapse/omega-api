@@ -20,9 +20,12 @@ class ProjectTransferService
 {
     public const FORMAT = 'omega-project';
     public const VERSION = 1;
-    /** Limits for imported zips (uncompressed). */
-    public const MAX_IMPORT_BYTES = 1024 * 1024 * 1024;
-    public const MAX_IMPORT_FILES = 10000;
+    /** Limits for imported zips (measured on actual decompressed bytes). */
+    public const MAX_IMPORT_BYTES = 250 * 1024 * 1024; // 250 MiB
+    public const MAX_SINGLE_FILE_BYTES = 50 * 1024 * 1024; // 50 MiB
+    public const MAX_MANIFEST_BYTES = 2 * 1024 * 1024; // 2 MiB
+    public const MAX_TEXT_REWRITE_BYTES = 10 * 1024 * 1024; // 10 MiB
+    public const MAX_IMPORT_FILES = 5000;
 
     public function __construct(
         private readonly EntityManagerInterface $em,
@@ -30,6 +33,7 @@ class ProjectTransferService
         private readonly AssetService $assets,
         private readonly ThumbnailService $thumbnails,
         private readonly StoragePaths $paths,
+        private readonly QuotaService $quotas,
     ) {
     }
 
@@ -44,8 +48,26 @@ class ProjectTransferService
                 'id' => $asset->getId(),
                 'path' => $asset->getVirtualPath(),
                 'type' => $asset->getAssetType(),
-                'mime' => $asset->getMimeType(),
-                'read' => fn () => is_file($path) ? (string) file_get_contents($path) : null,
+                'writeTo' => function (string $target, ?callable $rewriteText) use ($path): ?array {
+                    if (!is_file($path)) {
+                        return null;
+                    }
+                    if ($rewriteText !== null && (int) filesize($path) <= self::MAX_TEXT_REWRITE_BYTES) {
+                        $bytes = $rewriteText((string) file_get_contents($path));
+                        Files::ensureDir(dirname($target));
+                        if (file_put_contents($target, $bytes) === false) {
+                            throw new \RuntimeException("Could not write '$target'.");
+                        }
+
+                        return ['size' => strlen($bytes), 'sha256' => hash('sha256', $bytes)];
+                    }
+                    Files::ensureDir(dirname($target));
+                    if (!copy($path, $target)) {
+                        throw new \RuntimeException("Could not write '$target'.");
+                    }
+
+                    return ['size' => (int) filesize($target), 'sha256' => (string) hash_file('sha256', $target)];
+                },
                 'thumbnail' => $thumb === null ? null : fn () => (string) file_get_contents($thumb),
             ];
         }
@@ -106,7 +128,8 @@ class ProjectTransferService
             throw new BadRequestHttpException('The file is not a zip.');
         }
         try {
-            $manifest = json_decode((string) $zip->getFromName('manifest.json'), true);
+            $manifestBytes = self::readZipEntryBounded($zip, 'manifest.json', self::MAX_MANIFEST_BYTES);
+            $manifest = $manifestBytes !== null ? json_decode($manifestBytes, true) : null;
             if (!is_array($manifest) || ($manifest['format'] ?? null) !== self::FORMAT) {
                 throw new BadRequestHttpException('The zip is not an exported Omega project (no manifest.json).');
             }
@@ -117,35 +140,42 @@ class ProjectTransferService
             if (count($entries) > self::MAX_IMPORT_FILES) {
                 throw new BadRequestHttpException('The project has too many files.');
             }
-            $total = 0;
+
+            // Quick header-level pre-check (real byte counting is enforced during streaming below).
+            $declaredTotal = 0;
             for ($i = 0; $i < $zip->numFiles; ++$i) {
-                $total += (int) ($zip->statIndex($i)['size'] ?? 0);
+                $declaredTotal += (int) ($zip->statIndex($i)['size'] ?? 0);
             }
-            if ($total > self::MAX_IMPORT_BYTES) {
+            if ($declaredTotal > self::MAX_IMPORT_BYTES) {
                 throw new BadRequestHttpException('The project is too large to import.');
             }
 
+            $remainingTotal = self::MAX_IMPORT_BYTES;
             $files = [];
             foreach ($entries as $entry) {
                 if (!is_array($entry) || !is_string($entry['path'] ?? null) || !is_string($entry['id'] ?? null)) {
                     throw new BadRequestHttpException('manifest.json lists an invalid file.');
                 }
                 $path = AssetService::validPath($entry['path']);
-                $thumb = is_string($entry['thumbnail'] ?? null) ? $entry['thumbnail'] : null;
+                $thumb = null;
+                if (isset($entry['thumbnail'])) {
+                    if (!is_string($entry['thumbnail']) || !self::isValidThumbnailEntry($entry['thumbnail'])) {
+                        throw new BadRequestHttpException('manifest.json lists an invalid thumbnail path.');
+                    }
+                    $thumb = $entry['thumbnail'];
+                }
+                $rawType = is_string($entry['type'] ?? null) ? $entry['type'] : '';
+                $type = AssetTypes::isValidAssetType($rawType) ? $rawType : AssetTypes::assetType($path);
+
                 $files[] = [
                     'id' => $entry['id'],
                     'path' => $path,
-                    'type' => is_string($entry['type'] ?? null) ? $entry['type'] : AssetTypes::assetType($path),
-                    'mime' => is_string($entry['mime'] ?? null) ? $entry['mime'] : AssetTypes::mimeType($path),
-                    'read' => function () use ($zip, $path) {
-                        $bytes = $zip->getFromName('files/'.$path);
-
-                        return $bytes === false ? null : $bytes;
+                    'type' => $type,
+                    'writeTo' => function (string $target, ?callable $rewriteText) use ($zip, $path, &$remainingTotal): ?array {
+                        return self::extractZipEntry($zip, 'files/'.$path, $target, $rewriteText, $remainingTotal);
                     },
-                    'thumbnail' => $thumb === null ? null : function () use ($zip, $thumb) {
-                        $bytes = $zip->getFromName($thumb);
-
-                        return $bytes === false ? null : $bytes;
+                    'thumbnail' => $thumb === null ? null : function () use ($zip, $thumb): ?string {
+                        return self::readZipEntryBounded($zip, $thumb, ThumbnailService::MAX_BYTES);
                     },
                 ];
             }
@@ -171,7 +201,7 @@ class ProjectTransferService
      * removed again, so a half copy is never left behind.
      *
      * @param array{environment?: string, version?: string, startScene?: ?string} $settings
-     * @param list<array{id: string, path: string, type: string, mime: string, read: callable, thumbnail: ?callable}> $files
+     * @param list<array{id: string, path: string, type: string, writeTo: callable, thumbnail: ?callable}> $files
      * @param string[] $folders
      */
     private function build(User $owner, string $name, ?string $description, array $settings, array $files, array $folders): Project
@@ -187,28 +217,37 @@ class ProjectTransferService
                 $ids[$file['id']] = Uuid::v4()->toRfc4122();
             }
             $seen = [];
+            $importedBytes = 0;
             foreach ($files as $file) {
-                $bytes = ($file['read'])();
                 $key = strtolower($file['path']);
-                if ($bytes === null || isset($seen[$key])) {
+                if (isset($seen[$key])) {
+                    continue;
+                }
+                $target = AssetService::resolveInside($dir, $file['path'], 'Attempted unauthorized directory access.');
+                $rewrite = AssetTypes::isText($file['path'])
+                    ? static fn (string $text): string => AssetUris::replace($text, static fn (string $id, string $slashes) => 'asset:'.$slashes.($ids[$id] ?? $ids[strtolower($id)] ?? $id))
+                    : null;
+
+                $written = ($file['writeTo'])($target, $rewrite);
+                if ($written === null) {
                     continue;
                 }
                 $seen[$key] = true;
-                if (AssetTypes::isText($file['path'])) {
-                    $bytes = AssetUris::replace($bytes, fn (string $id, string $slashes) => 'asset:'.$slashes.($ids[$id] ?? $ids[strtolower($id)] ?? $id));
-                }
-                $target = $dir.'/'.$file['path'];
-                Files::ensureDir(dirname($target));
-                if (file_put_contents($target, $bytes) === false) {
-                    throw new \RuntimeException("Could not write '{$file['path']}'.");
-                }
-                $asset = new Asset($project, $file['path'], $file['type'], $file['mime'], $ids[$file['id']]);
-                $asset->setContentInfo(strlen($bytes), hash('sha256', $bytes));
+                $this->quotas->assertAssetSizeAllowed($written['size']);
+                $importedBytes += $written['size'];
+                $this->quotas->assertCanStoreBytes($owner->getId(), $importedBytes);
+
+                $mime = AssetTypes::safeMimeType($file['path'], $target);
+                $asset = new Asset($project, $file['path'], $file['type'], $mime, $ids[$file['id']]);
+                $asset->setContentInfo($written['size'], $written['sha256']);
                 $this->em->persist($asset);
 
-                if ($file['thumbnail'] !== null && ThumbnailService::supports($asset) && ($picture = ($file['thumbnail'])()) !== null) {
+                if ($file['thumbnail'] !== null && ThumbnailService::supports($asset)) {
                     try {
-                        $this->thumbnails->save($asset, $picture);
+                        $picture = ($file['thumbnail'])();
+                        if ($picture !== null) {
+                            $this->thumbnails->save($asset, $picture);
+                        }
                     } catch (BadRequestHttpException) {
                         // A broken picture is not worth failing the copy for.
                     }
@@ -217,7 +256,7 @@ class ProjectTransferService
             foreach (array_unique($folders) as $folder) {
                 $path = AssetService::validPath($folder);
                 $this->em->persist(new AssetFolder($project, $path));
-                Files::ensureDir($dir.'/'.$path);
+                Files::ensureDir(AssetService::resolveInside($dir, $path, 'Unauthorized directory destination.'));
             }
             $start = $settings['startScene'] ?? null;
             if (is_string($start) && isset($ids[$start])) {
@@ -236,6 +275,124 @@ class ProjectTransferService
         }
 
         return $project;
+    }
+
+    private static function isValidThumbnailEntry(string $entry): bool
+    {
+        return str_starts_with($entry, 'thumbnails/')
+            && !str_contains($entry, '..')
+            && !str_contains($entry, "\0")
+            && !str_contains($entry, '\\');
+    }
+
+    /** Reads a zip entry into memory up to $maxBytes using streaming to defeat zip bombs. */
+    private static function readZipEntryBounded(\ZipArchive $zip, string $entryName, int $maxBytes): ?string
+    {
+        $stream = $zip->getStream($entryName);
+        if ($stream === false) {
+            return null;
+        }
+        try {
+            $buffer = '';
+            $total = 0;
+            while (!feof($stream)) {
+                $chunk = fread($stream, 65536);
+                if ($chunk === false) {
+                    throw new BadRequestHttpException("Failed to read '$entryName' from zip.");
+                }
+                $total += strlen($chunk);
+                if ($total > $maxBytes) {
+                    throw new BadRequestHttpException("Zip entry '$entryName' exceeds the maximum allowed size.");
+                }
+                $buffer .= $chunk;
+            }
+
+            return $buffer;
+        } finally {
+            fclose($stream);
+        }
+    }
+
+    /**
+     * Streams a zip entry to $target while enforcing per-file and total uncompressed byte limits.
+     *
+     * @return array{size: int, sha256: string}|null
+     */
+    private static function extractZipEntry(
+        \ZipArchive $zip,
+        string $entryName,
+        string $target,
+        ?callable $rewriteText,
+        int &$remainingTotal,
+    ): ?array {
+        $stream = $zip->getStream($entryName);
+        if ($stream === false) {
+            return null;
+        }
+
+        Files::ensureDir(dirname($target));
+        $stat = $zip->statName($entryName);
+        $canRewriteInMemory = $rewriteText !== null && is_array($stat) && ((int) ($stat['size'] ?? 0)) <= self::MAX_TEXT_REWRITE_BYTES;
+
+        try {
+            if ($canRewriteInMemory) {
+                $buffer = '';
+                $size = 0;
+                $limit = min(self::MAX_TEXT_REWRITE_BYTES, self::MAX_SINGLE_FILE_BYTES, $remainingTotal);
+                while (!feof($stream)) {
+                    $chunk = fread($stream, 65536);
+                    if ($chunk === false) {
+                        throw new BadRequestHttpException("Failed to read '$entryName' from zip.");
+                    }
+                    $size += strlen($chunk);
+                    if ($size > $limit) {
+                        throw new BadRequestHttpException('The project is too large to import.');
+                    }
+                    $buffer .= $chunk;
+                }
+                $remainingTotal -= $size;
+                $rewritten = $rewriteText($buffer);
+                if (file_put_contents($target, $rewritten) === false) {
+                    throw new \RuntimeException("Could not write '$target'.");
+                }
+
+                return ['size' => strlen($rewritten), 'sha256' => hash('sha256', $rewritten)];
+            }
+
+            $out = fopen($target, 'wb');
+            if ($out === false) {
+                throw new \RuntimeException("Could not write '$target'.");
+            }
+            $hasher = hash_init('sha256');
+            $size = 0;
+            try {
+                while (!feof($stream)) {
+                    $chunk = fread($stream, 65536);
+                    if ($chunk === false) {
+                        throw new BadRequestHttpException("Failed to read '$entryName' from zip.");
+                    }
+                    $len = strlen($chunk);
+                    if ($len === 0) {
+                        continue;
+                    }
+                    $size += $len;
+                    if ($size > self::MAX_SINGLE_FILE_BYTES || $size > $remainingTotal) {
+                        throw new BadRequestHttpException('The project is too large to import.');
+                    }
+                    if (fwrite($out, $chunk) === false) {
+                        throw new \RuntimeException("Could not write '$target'.");
+                    }
+                    hash_update($hasher, $chunk);
+                }
+            } finally {
+                fclose($out);
+            }
+            $remainingTotal -= $size;
+
+            return ['size' => $size, 'sha256' => hash_final($hasher)];
+        } finally {
+            fclose($stream);
+        }
     }
 
     private function owner(Project $project): User

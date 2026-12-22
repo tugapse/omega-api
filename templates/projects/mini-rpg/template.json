@@ -1,0 +1,8 @@
+{
+    "name": "Mini RPG",
+    "description": "A small top-down adventure: talk to the villagers, fight slimes with your sword, gather mushrooms for the Elder and open the treasure chest.",
+    "order": 25,
+    "category": "example",
+    "dimension": "2d",
+    "startScene": "Scenes/Village.scene"
+}

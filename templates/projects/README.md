@@ -6,7 +6,7 @@ Each folder here is a template offered when a project is created
 
 ```
 <id>/
-  template.json   { "name", "description", "order", "category", "startScene" }
+  template.json   { "name", "description", "order", "category", "dimension", "startScene" }
   preview.jpg     optional picture for the New project dialog (480×270; the
                   editor's scene thumbnail of the template's scene)
   Files/          copied into the new project as is (Scenes/, Textures/, ...)
@@ -15,6 +15,8 @@ Each folder here is a template offered when a project is created
 
 - `category` is `template` (the default: a starting point) or `example` (a
   finished game to take apart).
+- `dimension` is the kind of game it starts: `2d`, `3d` (the default) or
+  `both`. The New project dialog shows a template under the kinds it fits.
 - `startScene` is the virtual path of the scene the project opens and starts
   with; needed when there is more than one.
 - Compiled scripts (`Build/scripts.js`) are not part of a template: the editor
@@ -35,7 +37,7 @@ Build it in the editor, then write it here:
 
 ```sh
 OMEGA_STORAGE=$HOME/omega-storage docker compose run --rm app php bin/console app:template:export <project id> bowling \
-  --category=example --description="Ten frames on a physics lane."
+  --category=example --description="Ten frames on a physics lane." --dimension=3d
 ```
 
 The project's id is in the editor's address. The command turns `asset://<id>`

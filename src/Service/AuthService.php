@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\Entity\User;
 use App\Repository\UserRepository;
+use App\Security\ConstantTimePasswordVerifier;
 use Doctrine\ORM\EntityManagerInterface;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -16,6 +17,7 @@ class AuthService
         private readonly EntityManagerInterface $em,
         private readonly UserRepository $users,
         private readonly UserPasswordHasherInterface $hasher,
+        private readonly ConstantTimePasswordVerifier $passwordVerifier,
         private readonly JWTTokenManagerInterface $jwt,
         private readonly StoragePaths $paths,
         #[Autowire(env: 'JWT_ISSUER')] private readonly string $issuer,
@@ -43,7 +45,7 @@ class AuthService
     public function login(string $username, string $password): ?string
     {
         $user = $this->users->findOneBy(['username' => $username]);
-        if ($user === null || $user->getPassword() === '' || !$this->hasher->isPasswordValid($user, $password)) {
+        if (!$this->passwordVerifier->verify($user, $password)) {
             return null;
         }
 
@@ -52,11 +54,18 @@ class AuthService
 
     public function createToken(User $user): string
     {
-        // Claims: sub = user id (set by lexik from user_id_claim), plus the username.
+        // Claims: sub = user id (set by lexik from user_id_claim), plus username and token version.
         return $this->jwt->createFromPayload($user, [
             'unique_name' => $user->getUsername(),
+            'ver' => $user->getTokenVersion(),
             'iss' => $this->issuer,
             'aud' => $this->audience,
         ]);
+    }
+
+    public function logout(User $user): void
+    {
+        $user->incrementTokenVersion();
+        $this->em->flush();
     }
 }

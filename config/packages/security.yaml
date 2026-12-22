@@ -3,6 +3,7 @@ security:
         # bcrypt; $2a$ hashes (e.g. from BCrypt.Net) verify as well as $2y$/$2b$.
         App\Entity\User:
             algorithm: bcrypt
+            cost: 12
 
     providers:
         app_user_provider:

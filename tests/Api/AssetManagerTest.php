@@ -199,4 +199,23 @@ class AssetManagerTest extends ApiTestCase
         $wood = array_values(array_filter($assets, fn ($a) => $a['id'] === $tex['id']))[0];
         self::assertTrue($wood['missing']);
     }
+
+    public function testFolderOperationsEscapeLikeWildcards(): void
+    {
+        $this->put('one.png', '1', 'a_b');
+        $this->put('two.png', '2', 'axb');
+        $this->put('three.png', '3', 'a%b');
+        $this->put('four.png', '4', 'axyzb');
+
+        $moved = $this->json('PATCH', "{$this->base}/folders", ['from' => 'a_b', 'to' => 'renamed_ab'], $this->token);
+        self::assertSame(200, $this->httpStatus(), json_encode($moved));
+        self::assertSame(1, $moved['moved']);
+        self::assertContains('axb/two.png', $this->paths());
+        self::assertContains('renamed_ab/one.png', $this->paths());
+
+        $deleted = $this->json('DELETE', "{$this->base}/folders?path=".urlencode('a%b'), null, $this->token);
+        self::assertSame(200, $this->httpStatus(), json_encode($deleted));
+        self::assertSame(1, $deleted['trashed']);
+        self::assertContains('axyzb/four.png', $this->paths());
+    }
 }

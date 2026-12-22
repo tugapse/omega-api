@@ -1,5 +1,6 @@
 {
   "name": "Empty",
   "description": "An empty project with the standard folders.",
-  "order": 0
+  "order": 0,
+  "dimension": "both"
 }

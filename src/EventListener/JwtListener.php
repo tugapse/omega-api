@@ -3,6 +3,7 @@
 namespace App\EventListener;
 
 use App\Http\Json;
+use App\Repository\UserRepository;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\AuthenticationFailureEvent;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\JWTDecodedEvent;
 use Lexik\Bundle\JWTAuthenticationBundle\Events;
@@ -10,13 +11,14 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 /**
- * Checks the token's issuer and audience and gives
+ * Checks the token's issuer, audience and user tokenVersion, and gives
  * auth failures the API's {detail} error shape. The editor drops its token and
  * goes to the login page on any 401.
  */
 final class JwtListener
 {
     public function __construct(
+        private readonly UserRepository $users,
         #[Autowire(env: 'JWT_ISSUER')] private readonly string $issuer,
         #[Autowire(env: 'JWT_AUDIENCE')] private readonly string $audience,
     ) {
@@ -28,6 +30,20 @@ final class JwtListener
         $payload = $event->getPayload();
         $audiences = (array) ($payload['aud'] ?? []);
         if (($payload['iss'] ?? null) !== $this->issuer || !in_array($this->audience, $audiences, true)) {
+            $event->markAsInvalid();
+
+            return;
+        }
+
+        $sub = $payload['sub'] ?? null;
+        if (!is_string($sub) || $sub === '') {
+            $event->markAsInvalid();
+
+            return;
+        }
+
+        $user = $this->users->find($sub);
+        if ($user === null || (int) ($payload['ver'] ?? 1) !== $user->getTokenVersion()) {
             $event->markAsInvalid();
         }
     }
