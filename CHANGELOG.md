@@ -9,6 +9,10 @@
 - Template `starter-2d` (2D Starter): a small platformer to build on, with a character that runs and jumps, a tilemap, a sprite shape hill, a 2D light and a camera that follows.
 - `app:template:export --dimension=2d|3d|both` writes the template's kind into `template.json`.
 
+### Removed
+
+- Templates `sample` and `showcase`: early 3D demos that no longer show what the editor does (new examples will replace them).
+
 ## 1.7.0 (2026-12-21)
 
 ### Added
