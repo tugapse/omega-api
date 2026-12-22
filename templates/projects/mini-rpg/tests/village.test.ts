@@ -5,7 +5,8 @@ import { readVillage, Thing, TILE_OF } from "./village";
 
 const village = readVillage();
 const things = (letter: string) => village.things.filter((t) => t.letter === letter);
-const solid = (x: number, y: number) => x < 0 || y < 0 || x >= village.width || y >= village.height || SOLID_TILES.has(village.tiles[y * village.width + x]);
+const solid = (x: number, y: number) => x < 0 || y < 0 || x >= village.width || y >= village.height
+    || SOLID_TILES.has(village.tiles[y * village.width + x]) || SOLID_TILES.has(village.blocks[y * village.width + x]);
 
 /** The cells the hero can walk to from the start; `closed` cells block too (the gate, people, chests). */
 function reachable(closed: Thing[]): Set<string> {
@@ -38,11 +39,23 @@ describe("The village map", () => {
         expect(things("S").length).toBeGreaterThan(0);
     });
 
+    it("keeps the ground under the blocks walkable, and the blocks solid", () => {
+        for (let i = 0; i < village.tiles.length; i++) {
+            if (village.blocks[i] < 0) continue;
+            expect(SOLID_TILES.has(village.tiles[i])).toBe(false);
+            expect(SOLID_TILES.has(village.blocks[i])).toBe(true);
+        }
+    });
+
+    it("has a campfire in the village square", () => {
+        expect(things("F")).toHaveLength(1);
+    });
+
     it("puts nothing on a solid tile", () => {
         for (const t of village.things) expect(solid(t.x, t.y)).toBe(false);
     });
 
-    const people = [...things("E"), ...things("V"), ...things("K")];
+    const people = [...things("E"), ...things("V"), ...things("K"), ...things("F")];
 
     it("lets the hero reach everyone, every mushroom, coin and slime with the gate shut", () => {
         const cells = reachable([...things("G"), ...people]);

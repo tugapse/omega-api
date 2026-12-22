@@ -1,7 +1,8 @@
 // The village map, row by row from the top: the builder (build.mjs) makes the scene from it, and the tests check it.
 // Ground:   . grass   , flowers   ; tall grass   = path   ~ water   H bridge   : forest floor
 // Blocks:   T tree   t forest tree   # wall   ^ roof   D door   - fence   R rock   b bush   W well
-// Things:   P hero   E elder   V villager   M mushroom   S slime   C coin   h heart   G gate   K chest
+// Things:   P hero   E elder   V villager   M mushroom   S slime   C coin   h heart   G gate   K chest   F campfire
+// Blocks go in a tilemap of their own over the ground (they cast 2D shadows), with grass or forest floor under them.
 
 export const VILLAGE: string[] = [
     "TTTTTTTTTTTTTTTTTTTTTttttttttttttttttttttttttttt",
@@ -21,7 +22,7 @@ export const VILLAGE: string[] = [
     "T......========.=,,..~~~.::::::::::::::::::::::t",
     "T====================HHH=====::t::::S:::::::C::t",
     "T=====P==============HHH=====:::::::::::S::::::t",
-    "T......========......~~~.:::::::t:t::::::::::::t",
+    "T......====F===......~~~.:::::::t:t::::::::::::t",
     "T...;,.========...b..~~~.::::::tt::::::::::::::t",
     "T..,...========.,.,;.~~~.::::::::::::::::::::::t",
     "T.........=======....~~~.:t::::::::::::::::::t:t",
@@ -44,7 +45,10 @@ export const TILE_OF: Record<string, number> = {
 };
 
 /** What a thing stands on. */
-const GROUND_UNDER: Record<string, string> = { P: "=", E: "=", V: "=", G: "=", K: ",", M: ":", S: ":", h: ":", C: "." };
+const GROUND_UNDER: Record<string, string> = { P: "=", E: "=", V: "=", G: "=", K: ",", M: ":", S: ":", h: ":", C: ".", F: "=" };
+
+/** The letters of the blocks layer, and what ground is under each. */
+const BLOCK_ON: Record<string, string> = { T: ".", t: ":", "#": ".", "^": ".", D: ".", "-": ".", R: ":", b: ".", W: "=" };
 
 export interface Thing {
     letter: string;
@@ -56,21 +60,27 @@ export interface Thing {
 export interface Village {
     width: number;
     height: number;
-    /** tiles[y * width + x], y = 0 the bottom row. */
+    /** The ground: tiles[y * width + x], y = 0 the bottom row. */
     tiles: number[];
+    /** The blocks over it (-1 where there is none), the same way. */
+    blocks: number[];
     things: Thing[];
 }
 
 export function readVillage(rows: string[] = VILLAGE): Village {
     const height = rows.length, width = rows[0].length;
     const tiles: number[] = new Array(width * height).fill(0);
+    const blocks: number[] = new Array(width * height).fill(-1);
     const things: Thing[] = [];
     rows.forEach((row, r) => {
         if (row.length !== width) throw new Error(`Row ${r} is ${row.length} long, not ${width}.`);
         const y = height - 1 - r;
         [...row].forEach((letter, x) => {
             let ground = letter;
-            if (!(letter in TILE_OF)) {
+            if (letter in BLOCK_ON) {
+                blocks[y * width + x] = TILE_OF[letter];
+                ground = BLOCK_ON[letter];
+            } else if (!(letter in TILE_OF)) {
                 if (!(letter in GROUND_UNDER)) throw new Error(`Unknown letter "${letter}" at ${x}, ${y}.`);
                 things.push({ letter, x, y });
                 ground = GROUND_UNDER[letter] === ":" && x < 24 ? "." : GROUND_UNDER[letter];
@@ -78,5 +88,5 @@ export function readVillage(rows: string[] = VILLAGE): Village {
             tiles[y * width + x] = TILE_OF[ground];
         });
     });
-    return { width, height, tiles, things };
+    return { width, height, tiles, blocks, things };
 }
