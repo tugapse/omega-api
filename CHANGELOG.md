@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Asset type `project` (`Settings/Project.project`): the project's settings, such as whether it makes a 2D or a 3D game (text JSON).
+- Templates say what they are for: `dimension` in `template.json` and in `GET /api/project-templates` (`2d`, `3d` or `both`; `3d` when left out). The empty template is `both`.
+
 ## 1.7.0 (2026-12-21)
 
 ### Added

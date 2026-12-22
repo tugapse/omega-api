@@ -12,7 +12,9 @@ class ProjectTest extends ApiTestCase
         $templates = $this->json('GET', '/api/project-templates', null, $token);
         self::assertSame(200, $this->httpStatus());
         self::assertSame(['empty', 'sample', 'showcase', 'bowling', 'platformer', 'golf', 'drift', 'shader-graph-examples'], array_column($templates, 'id'));
-        self::assertSame(['id', 'name', 'description', 'order', 'category', 'preview'], array_keys($templates[0]));
+        self::assertSame(['id', 'name', 'description', 'order', 'category', 'dimension', 'preview'], array_keys($templates[0]));
+        // The empty project starts 2D or 3D games; the examples are 3D.
+        self::assertSame(['both', '3d', '3d', '3d', '3d', '3d', '3d', '3d'], array_column($templates, 'dimension'));
         self::assertSame(['template', 'example', 'example', 'example', 'example', 'example', 'example', 'example'], array_column($templates, 'category'));
         self::assertTrue($templates[2]['preview']);
         $this->client->request('GET', '/api/project-templates/showcase/preview', [], [], ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);

@@ -8,11 +8,11 @@ use Symfony\Component\Mime\MimeTypes;
 final class AssetTypes
 {
     /** Extensions treated as text (project:// references are rewritten in these). */
-    public const TEXT_EXTENSIONS = ['scene', 'mat', 'prefab', 'relief', 'prop', 'quality', 'shadergraph', 'shadernode', 'json', 'ts', 'js', 'txt', 'md', 'glsl', 'vert', 'frag', 'obj', 'mtl'];
+    public const TEXT_EXTENSIONS = ['scene', 'mat', 'prefab', 'relief', 'prop', 'quality', 'project', 'shadergraph', 'shadernode', 'json', 'ts', 'js', 'txt', 'md', 'glsl', 'vert', 'frag', 'obj', 'mtl'];
 
     /** Known assetType values accepted by the API. */
     public const ASSET_TYPES = [
-        'scene', 'prefab', 'relief', 'prop', 'quality', 'shadergraph', 'shadernode',
+        'scene', 'prefab', 'relief', 'prop', 'quality', 'project', 'shadergraph', 'shadernode',
         'material', 'image', 'code', 'audio', 'model', 'font', 'text', 'raw',
     ];
 
@@ -43,7 +43,7 @@ final class AssetTypes
         return in_array(self::extension($path), self::TEXT_EXTENSIONS, true);
     }
 
-    /** code | image | audio | model | font | prefab | relief | prop | quality | text | raw | scene (the editor mirrors this in asset-kinds.ts) */
+    /** code | image | audio | model | font | prefab | relief | prop | quality | project | text | raw | scene (the editor mirrors this in asset-kinds.ts) */
     public static function assetType(string $path): string
     {
         return match ($ext = self::extension($path)) {
@@ -52,6 +52,7 @@ final class AssetTypes
             'relief' => 'relief',
             'prop' => 'prop',
             'quality' => 'quality',
+            'project' => 'project',
             'shadergraph' => 'shadergraph',
             'shadernode' => 'shadernode',
             'mat' => 'material',
@@ -67,7 +68,7 @@ final class AssetTypes
     public static function mimeType(string $path): string
     {
         $ext = self::extension($path);
-        if (in_array($ext, ['scene', 'relief', 'prop', 'quality', 'shadergraph', 'shadernode', 'mat'], true)) {
+        if (in_array($ext, ['scene', 'relief', 'prop', 'quality', 'project', 'shadergraph', 'shadernode', 'mat'], true)) {
             return 'application/json';
         }
 
