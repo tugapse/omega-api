@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.1 (2026-12-22)
+
+### Fixed
+
+- When the database refuses a connection (shared hosting allows only a few new connections per second), the API now answers 503 with `Retry-After: 1`, so clients can try again, instead of a 500.
+
 ## 1.8.0 (2026-12-22)
 
 ### Added
