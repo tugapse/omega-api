@@ -11,11 +11,13 @@ class ProjectTest extends ApiTestCase
         [$token] = $this->signUp();
         $templates = $this->json('GET', '/api/project-templates', null, $token);
         self::assertSame(200, $this->httpStatus());
-        self::assertSame(['empty', 'sample', 'showcase', 'bowling', 'platformer', 'golf', 'drift', 'shader-graph-examples'], array_column($templates, 'id'));
-        self::assertSame(['id', 'name', 'description', 'order', 'category', 'preview'], array_keys($templates[0]));
-        self::assertSame(['template', 'example', 'example', 'example', 'example', 'example', 'example', 'example'], array_column($templates, 'category'));
+        self::assertSame(['empty', 'starter-2d', 'bowling', 'platformer', 'golf', 'drift', 'shader-graph-examples'], array_column($templates, 'id'));
+        self::assertSame(['id', 'name', 'description', 'order', 'category', 'dimension', 'preview'], array_keys($templates[0]));
+        // The empty project starts 2D or 3D games, the 2D starter 2D ones; the examples are 3D.
+        self::assertSame(['both', '2d', '3d', '3d', '3d', '3d', '3d'], array_column($templates, 'dimension'));
+        self::assertSame(['template', 'template', 'example', 'example', 'example', 'example', 'example'], array_column($templates, 'category'));
         self::assertTrue($templates[2]['preview']);
-        $this->client->request('GET', '/api/project-templates/showcase/preview', [], [], ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
+        $this->client->request('GET', '/api/project-templates/starter-2d/preview', [], [], ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
         self::assertSame(200, $this->httpStatus());
         self::assertSame('image/jpeg', $this->client->getResponse()->headers->get('Content-Type'));
         $this->client->request('GET', '/api/project-templates/nope/preview', [], [], ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
@@ -37,23 +39,41 @@ class ProjectTest extends ApiTestCase
         self::assertSame(0, $this->json('GET', "/api/projects/{$project['id']}/assets", null, $token)['totalAssets']);
     }
 
-    public function testCreateFromSampleTemplateRewritesReferences(): void
+    public function testCreateFromStarter2dTemplateKeepsItsProjectSettings(): void
     {
         [$token, $user] = $this->signUp();
-        $project = $this->createProject($token, ['name' => 'Sample', 'template' => 'sample']);
+        $project = $this->createProject($token, ['name' => 'Starter', 'template' => 'starter-2d']);
 
         $index = $this->json('GET', "/api/projects/{$project['id']}/assets", null, $token);
-        self::assertSame(5, $index['totalAssets']);
         $byPath = array_column($index['assets'], null, 'virtualPath');
-        $scene = $byPath['Scenes/Sample Scene.scene'];
+        self::assertSame('project', $byPath['Settings/Project.project']['assetType']);
+        self::assertSame('scene', $byPath['Scenes/Main.scene']['assetType']);
+        self::assertSame('code', $byPath['Scripts/PlayerController.ts']['assetType']);
+
+        $settings = json_decode(file_get_contents($this->projectDir($user, $project).'/Settings/Project.project'), true);
+        self::assertSame('2d', $settings['data']['dimension']);
+        $scene = file_get_contents($this->projectDir($user, $project).'/Scenes/Main.scene');
+        self::assertStringNotContainsString('project://', $scene);
+        self::assertStringContainsString('asset://'.$byPath['Textures/player.png']['id'], $scene);
+    }
+
+    public function testCreateFromTemplateRewritesReferences(): void
+    {
+        [$token, $user] = $this->signUp();
+        $project = $this->createProject($token, ['name' => 'Starter', 'template' => 'starter-2d']);
+
+        $index = $this->json('GET', "/api/projects/{$project['id']}/assets", null, $token);
+        self::assertSame(10, $index['totalAssets']);
+        $byPath = array_column($index['assets'], null, 'virtualPath');
+        $scene = $byPath['Scenes/Main.scene'];
         self::assertSame('scene', $scene['assetType']);
         self::assertSame('application/json', $scene['mimeType']);
-        self::assertSame('image', $byPath['Textures/wood-albedo.jpg']['assetType']);
-        self::assertSame('image/jpeg', $byPath['Textures/wood-albedo.jpg']['mimeType']);
+        self::assertSame('image', $byPath['Textures/tiles.png']['assetType']);
+        self::assertSame('image/png', $byPath['Textures/tiles.png']['mimeType']);
 
-        $text = file_get_contents($this->projectDir($user, $project).'/Scenes/Sample Scene.scene');
+        $text = file_get_contents($this->projectDir($user, $project).'/Scenes/Main.scene');
         self::assertStringNotContainsString('project://', $text);
-        self::assertStringContainsString('asset://'.$byPath['Textures/wood-albedo.jpg']['id'], $text);
+        self::assertStringContainsString('asset://'.$byPath['Textures/tiles.png']['id'], $text);
         self::assertSame(hash('sha256', $text), $scene['sha256']);
         self::assertSame(strlen($text), $scene['sizeBytes']);
     }

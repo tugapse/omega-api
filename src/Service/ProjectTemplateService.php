@@ -18,6 +18,8 @@ class ProjectTemplateService
     public const DEFAULT_TEMPLATE = 'empty';
     /** "example": a finished game to take apart; "template": a starting point. */
     public const CATEGORIES = ['template', 'example'];
+    /** What a template is for: 2D games, 3D games, or both (an empty project). */
+    public const DIMENSIONS = ['2d', '3d', 'both'];
     private const VALID_ID = '/^[a-z0-9-]+$/';
 
     private readonly string $root;
@@ -29,7 +31,7 @@ class ProjectTemplateService
         $this->root = rtrim($root, '/');
     }
 
-    /** @return list<array{id: string, name: string, description: ?string, order: int, category: string, preview: bool}> */
+    /** @return list<array{id: string, name: string, description: ?string, order: int, category: string, dimension: string, preview: bool}> */
     public function list(): array
     {
         if (!is_dir($this->root)) {
@@ -115,7 +117,7 @@ class ProjectTemplateService
             : throw new \RuntimeException("Template file '$file' references missing file 'project://$path'."));
     }
 
-    /** @return array{id: string, name: string, description: ?string, order: int, category: string, preview: bool}|null */
+    /** @return array{id: string, name: string, description: ?string, order: int, category: string, dimension: string, preview: bool}|null */
     private function read(string $id): ?array
     {
         $meta = $this->meta($id);
@@ -129,6 +131,7 @@ class ProjectTemplateService
             'description' => isset($meta['description']) ? (string) $meta['description'] : null,
             'order' => (int) ($meta['order'] ?? 0),
             'category' => in_array($meta['category'] ?? null, self::CATEGORIES, true) ? $meta['category'] : 'template',
+            'dimension' => in_array($meta['dimension'] ?? null, self::DIMENSIONS, true) ? $meta['dimension'] : '3d',
             'preview' => is_file($this->root.'/'.$id.'/preview.jpg'),
         ];
     }

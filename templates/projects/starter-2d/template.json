@@ -1,0 +1,8 @@
+{
+    "name": "2D Starter",
+    "description": "A little platformer to build on: a character that runs and jumps, a tilemap, a sprite shape hill and a 2D light.",
+    "order": 1,
+    "category": "template",
+    "dimension": "2d",
+    "startScene": "Scenes/Main.scene"
+}

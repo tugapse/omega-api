@@ -29,6 +29,7 @@ class TemplateExportCommand
         #[Option('Description shown in the New project dialog')] ?string $description = null,
         #[Option('Where it comes in the list')] ?int $order = null,
         #[Option('"template" or "example"')] ?string $category = null,
+        #[Option('The kind of game it starts: "2d", "3d" or "both"')] ?string $dimension = null,
         #[Option('Replace a template that exists')] bool $force = false,
     ): int {
         $source = $this->projects->find($project);
@@ -42,6 +43,11 @@ class TemplateExportCommand
 
             return Command::INVALID;
         }
+        if ($dimension !== null && !in_array($dimension, ProjectTemplateService::DIMENSIONS, true)) {
+            $io->error('The dimension is one of: '.implode(', ', ProjectTemplateService::DIMENSIONS).'.');
+
+            return Command::INVALID;
+        }
         if (!$force && $this->templates->exists($template)) {
             $io->error("The template '$template' exists. Replace it with --force.");
 
@@ -49,7 +55,7 @@ class TemplateExportCommand
         }
 
         $meta = array_filter(
-            ['name' => $name, 'description' => $description, 'order' => $order, 'category' => $category],
+            ['name' => $name, 'description' => $description, 'order' => $order, 'category' => $category, 'dimension' => $dimension],
             fn ($value) => $value !== null,
         );
         try {
