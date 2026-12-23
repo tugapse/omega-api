@@ -1,11 +1,12 @@
-import { ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
+import { ClassMetadata, ClassType, header, range, tooltip, unit } from "omega-game-engine";
 import { GameBehaviour } from "../core/GameBehaviour";
-import { Racer, RaceField } from "../gameplay/RaceField";
-import { Car, driftAngle, speedOf } from "../rules/car";
-import { isDrifting } from "../rules/driftScore";
+import { RaceField } from "../gameplay/RaceField";
+import { Racer } from "../gameplay/Racer";
+import { CarState } from "../rules/CarState";
 import { SkidMarks } from "./SkidMarks";
 import { TyreSmoke } from "./TyreSmoke";
 
+/** Where a rear wheel is, on the plane of the track. */
 interface WheelSpot {
     x: number;
     y: number;
@@ -18,15 +19,27 @@ export class TyreEffects extends GameBehaviour {
         description: "Leaves marks and smoke behind the sliding cars.",
     };
 
-    /** Puffs a second, when a car slides its most. */
-    puffs = new NumberRange(16, 0, 60, 1);
-    /** Cars further than this from the player make no smoke. Metres. */
-    smokeReach = new NumberRange(60, 0, 300, 5);
-    /** Where the rear wheels are: behind the middle of the car, and to each side. Metres. */
-    axleBack = new NumberRange(1.15, 0, 4, 0.05);
-    axleSide = new NumberRange(0.85, 0, 2, 0.05);
+    @header("Smoke")
+    @tooltip("Puffs a second, when a car slides its most.")
+    @range(0, 60, 1)
+    puffs = 16;
 
+    @tooltip("Cars further than this from the player make no smoke.")
+    @unit("m") @range(0, 300, 5)
+    smokeReach = 60;
+
+    @header("Rear wheels")
+    @tooltip("How far behind the middle of the car the rear wheels are.")
+    @unit("m") @range(0, 4, 0.05)
+    axleBack = 1.15;
+
+    @tooltip("How far each rear wheel is from the middle of the car.")
+    @unit("m") @range(0, 2, 0.05)
+    axleSide = 0.85;
+
+    /** Where each car's wheels last left a mark. */
     private _last = new Map<Racer, (WheelSpot | null)[]>();
+    /** Puffs owed, a part of one at a time. */
     private _owed = 0;
 
     constructor() {
@@ -37,36 +50,38 @@ export class TyreEffects extends GameBehaviour {
         this.own(this.need(RaceField).onGrid.on(() => this.clear()));
     }
 
+    protected override onUpdate(dt: number): void {
+        const field = this.need(RaceField), player = field.player?.car.state;
+        if (!player) return;
+        for (const racer of field.racers) {
+            const car = racer.car.state, slide = TyreEffects.slideOf(car), wheels = this.wheels(car);
+            this.mark(racer, wheels, slide);
+            const near = Math.hypot(car.x - player.x, car.y - player.y) < this.smokeReach;
+            if (near && slide > 0.55) this.smoke(car, wheels, slide * dt);
+        }
+    }
+
     private clear(): void {
         this._last.clear();
         this.need(SkidMarks).clear();
         this.need(TyreSmoke).clear();
     }
 
-    protected override onUpdate(dt: number): void {
-        const { racers, player } = this.need(RaceField);
-        for (const racer of racers) {
-            const car = racer.car.state, slide = TyreEffects.slideOf(car), wheels = this.wheels(car);
-            this.mark(racer, wheels, slide);
-            const near = Math.hypot(car.x - player!.car.state.x, car.y - player!.car.state.y) < this.smokeReach.value;
-            if (near && slide > 0.55) this.smoke(car, wheels, slide * dt);
-        }
-    }
-
     /** How hard the rear tyres slide, 0 to 1. */
-    private static slideOf(car: Car): number {
-        if (isDrifting(car)) return Math.min(1, 0.4 + Math.abs(driftAngle(car)) * 1.5);
-        return car.rearLoad > 1.02 && speedOf(car) > 4 ? 0.45 : 0;
+    private static slideOf(car: CarState): number {
+        if (car.isDrifting) return Math.min(1, 0.4 + Math.abs(car.driftAngle) * 1.5);
+        return car.isSkidding ? 0.45 : 0;
     }
 
-    private wheels({ x, y, heading }: Car): WheelSpot[] {
-        const cos = Math.cos(heading), sin = Math.sin(heading), back = this.axleBack.value;
+    private wheels(car: CarState): WheelSpot[] {
+        const cos = Math.cos(car.heading), sin = Math.sin(car.heading), back = this.axleBack;
         return [1, -1].map((side) => {
-            const out = this.axleSide.value * side;
-            return { x: x - cos * back - sin * out, y: y - sin * back + cos * out };
+            const out = this.axleSide * side;
+            return { x: car.x - cos * back - sin * out, y: car.y - sin * back + cos * out };
         });
     }
 
+    /** A piece of mark from where each wheel was, once it has gone a piece's length. */
     private mark(racer: Racer, wheels: WheelSpot[], slide: number): void {
         const last = this._last.get(racer) ?? [null, null];
         this._last.set(racer, wheels.map((wheel, i) => {
@@ -78,11 +93,13 @@ export class TyreEffects extends GameBehaviour {
         }));
     }
 
-    private smoke(car: Car, wheels: WheelSpot[], slide: number): void {
+    private smoke(car: CarState, wheels: WheelSpot[], slide: number): void {
         const jitter = (size: number) => (Math.random() - 0.5) * size;
-        for (this._owed += slide * this.puffs.value; this._owed >= 1; this._owed--) {
-            const { x, y } = wheels[Math.random() < 0.5 ? 0 : 1];
-            this.need(TyreSmoke).puff([x + jitter(0.4), 0.35, -y + jitter(0.4)], [car.vx * 0.15 + jitter(1), 0.9, -car.vy * 0.15 + jitter(1)]);
+        for (this._owed += slide * this.puffs; this._owed >= 1; this._owed--) {
+            const wheel = wheels[Math.random() < 0.5 ? 0 : 1];
+            const at: [number, number, number] = [wheel.x + jitter(0.4), 0.35, -wheel.y + jitter(0.4)];
+            const drift: [number, number, number] = [car.vx * 0.15 + jitter(1), 0.9, -car.vy * 0.15 + jitter(1)];
+            this.need(TyreSmoke).puff(at, drift);
         }
     }
 }

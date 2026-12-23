@@ -1,6 +1,6 @@
-import { ClassMetadata, ClassType, NumberRange, Scene } from "omega-game-engine";
+import { ClassMetadata, ClassType, header, range, Scene, tooltip, unit } from "omega-game-engine";
 import { GameBehaviour } from "../core/GameBehaviour";
-import { makeTrack, Track } from "../rules/trackLine";
+import { Track } from "../rules/Track";
 import { Waypoint } from "./Waypoint";
 
 /** The track: a closed road through the waypoints of the scene, with kerbs, a strip of open ground and walls. */
@@ -10,14 +10,25 @@ export class RaceTrack extends GameBehaviour {
         description: "The road through the waypoints, and the ground beside it.",
     };
 
-    /** Metres. */
-    width = new NumberRange(14, 8, 30, 0.5);
-    kerb = new NumberRange(1.2, 0.2, 4, 0.1);
-    /** From the kerb to the wall. */
-    runoff = new NumberRange(6, 1, 30, 0.5);
-    /** How the ground past the kerbs holds the tyres (the road is 1), and how much it slows the car. */
-    offGrip = new NumberRange(0.6, 0.1, 1, 0.05);
-    offDrag = new NumberRange(260, 0, 1000, 10);
+    @header("Road")
+    @unit("m") @range(8, 30, 0.5)
+    width = 14;
+
+    @unit("m") @range(0.2, 4, 0.1)
+    kerb = 1.2;
+
+    @tooltip("The open ground from the kerb to the wall.")
+    @unit("m") @range(1, 30, 0.5)
+    runoff = 6;
+
+    @header("Off the road")
+    @tooltip("How the ground past the kerbs holds the tyres: the road is 1.")
+    @range(0.1, 1, 0.05)
+    offGrip = 0.6;
+
+    @tooltip("How much the ground past the kerbs slows the car.")
+    @unit("N·s/m") @range(0, 1000, 10)
+    offDrag = 260;
 
     private _line: Track | null = null;
     private _drawn = "";
@@ -63,7 +74,7 @@ export class RaceTrack extends GameBehaviour {
         if (!this.parent?.scene || (this._line && this.scene.isRunning)) return;
         const points = this.points();
         if (points.length < 3) return;
-        const drawn = JSON.stringify([points, this.width.value, this.kerb.value, this.runoff.value]);
+        const drawn = JSON.stringify([points, this.width, this.kerb, this.runoff]);
         if (drawn === this._drawn) return;
         this._drawn = drawn;
         this._line = this.make(points);
@@ -71,16 +82,16 @@ export class RaceTrack extends GameBehaviour {
     }
 
     private points(): [number, number][] {
-        return this.findAll(Waypoint).sort((a, b) => a.order.value - b.order.value).map(({ transform }) => {
+        return this.findAll(Waypoint).sort((a, b) => a.order - b.order).map(({ transform }) => {
             const [x, , z] = transform.worldPosition;
             return [x, -z];
         });
     }
 
     private make(points: [number, number][]): Track {
-        return makeTrack({
-            points, width: this.width.value, kerb: this.kerb.value, runoff: this.runoff.value,
-            off: { grip: this.offGrip.value, drag: this.offDrag.value },
+        return new Track({
+            points, width: this.width, kerb: this.kerb, runoff: this.runoff,
+            off: { grip: this.offGrip, drag: this.offDrag },
         });
     }
 }

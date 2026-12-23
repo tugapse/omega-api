@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, Color, NumberRange } from "omega-game-engine";
+import { ClassMetadata, ClassType, Color, header, min, tooltip } from "omega-game-engine";
 import { GameBehaviour } from "../core/GameBehaviour";
 
 /** A car in the garage, for the menu. Add an entity with one to offer another car. */
@@ -8,14 +8,25 @@ export class CarOffer extends GameBehaviour {
         description: "Offers a car in the menu.",
     };
 
+    @header("In the menu")
     title = "Car";
+
+    @tooltip("A line under its name.")
     about = "";
-    /** The medals it takes to open it. */
-    medals = new NumberRange(0, 0, 60, 1);
+
+    @tooltip("Where it goes in the list: lower first.")
+    @min(1)
+    order = 1;
+
     paint = new Color(1, 1, 1, 1);
+
+    @header("The car")
+    @tooltip("The prefab of the car that races.")
     carPrefab = "";
-    /** The order in the menu. */
-    order = new NumberRange(1, 1, 20, 1);
+
+    @tooltip("The medals it takes to open it.")
+    @min(0)
+    medals = 0;
 
     constructor() {
         super("CarOffer");

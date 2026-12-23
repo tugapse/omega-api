@@ -1,9 +1,10 @@
-import { CAR, CarSpec } from "../Files/Scripts/rules/carSpec";
+import { CarSpec } from "../Files/Scripts/rules/CarSpec";
 
-/** The four cars of the garage, in the units of the rules. */
+/** The four cars of the garage, in the units of the rules (as `layout.ts` gives them to the `Car` behaviour). */
+const PEBBLE = new CarSpec();
 export const CARS: { name: string; spec: CarSpec }[] = [
-    { name: "Pebble", spec: CAR },
-    { name: "Spark", spec: { ...CAR, mass: 860, power: 140000, drive: 12000, top: 35.5 } },
-    { name: "Thunder", spec: { ...CAR, mass: 1000, inertia: 1250, power: 165000, drive: 13000, top: 38, gripFront: 1.05, gripRear: 1.15, brake: 12500 } },
-    { name: "Comet", spec: { ...CAR, mass: 920, power: 185000, drive: 13500, top: 40, gripFront: 1.12, gripRear: 1.22, brake: 13000, steerHigh: 0.25 } },
+    { name: "Pebble", spec: PEBBLE },
+    { name: "Spark", spec: PEBBLE.with({ mass: 860, acceleration: 9, topSpeed: 35.5 }) },
+    { name: "Thunder", spec: PEBBLE.with({ mass: 1000, acceleration: 9.5, topSpeed: 38, cornering: 1.35, braking: 17 }) },
+    { name: "Comet", spec: PEBBLE.with({ mass: 920, acceleration: 10.5, topSpeed: 40, cornering: 1.45, braking: 18, fastSteering: 0.12 }) },
 ];

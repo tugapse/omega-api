@@ -1,6 +1,6 @@
 import { ClassMetadata, ClassType, INSTANCE_FLOATS, InstancedMeshRendererBehaviour, Instancing } from "omega-game-engine";
 import { Vec, Vec3 } from "../core/Vec";
-import { seeThrough } from "./seeThrough";
+import { SeeThrough } from "./SeeThrough";
 
 const PUFFS = 60;
 /** Seconds a puff lasts. */
@@ -29,7 +29,7 @@ export class TyreSmoke extends InstancedMeshRendererBehaviour {
     }
 
     override initialize(): boolean {
-        seeThrough(this);
+        SeeThrough.apply(this);
         return super.initialize();
     }
 

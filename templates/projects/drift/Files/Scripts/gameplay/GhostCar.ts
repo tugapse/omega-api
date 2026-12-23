@@ -1,8 +1,7 @@
 import { ClassMetadata, ClassType, MeshRendererBehaviour } from "omega-game-engine";
 import { GameBehaviour } from "../core/GameBehaviour";
-import { seeThrough } from "../effects/seeThrough";
-import { ghostAt } from "../rules/ghost";
-import { raceTime } from "../rules/race";
+import { SeeThrough } from "../effects/SeeThrough";
+import { CarSpot } from "../rules/CarState";
 import { PlayerRun } from "./PlayerRun";
 import { RaceField } from "./RaceField";
 import { RaceGame } from "./RaceGame";
@@ -21,20 +20,27 @@ export class GhostCar extends GameBehaviour {
     }
 
     protected override onStart(): void {
-        for (const part of this.family()) for (const renderer of part.getBehaviours(MeshRendererBehaviour)) seeThrough(renderer);
+        for (const part of this.family()) {
+            for (const renderer of part.getBehaviours(MeshRendererBehaviour)) SeeThrough.apply(renderer);
+        }
     }
 
     protected override onUpdate(): void {
-        const at = this.spot();
-        if (this._shown !== !!at) this.setShown(this._shown = !!at);
-        if (!at) return;
-        this.transform.setLocalPosition(at.x, 0, -at.y);
-        this.transform.setLocalRotation(0, (at.heading * 180) / Math.PI, 0);
+        const spot = this.spot();
+        if (this._shown !== !!spot) {
+            this._shown = !!spot;
+            this.setShown(this._shown);
+        }
+        if (!spot) return;
+        this.transform.setLocalPosition(spot.x, 0, -spot.y);
+        this.transform.setLocalRotation(0, (spot.heading * 180) / Math.PI, 0);
     }
 
-    private spot(): ReturnType<typeof ghostAt> {
-        const game = this.need(RaceGame), race = this.need(RaceField).player?.race, { ghost } = this.need(PlayerRun);
-        if (!ghost || !race || race.phase !== "racing" || !game.isDriving || game.session?.mode !== "trial") return null;
-        return ghostAt(ghost, raceTime(race) - race.lapStart);
+    /** Where the ghost is now, or null when there is none to show. */
+    private spot(): CarSpot | null {
+        const game = this.need(RaceGame), race = this.need(RaceField).player?.race, ghost = this.need(PlayerRun).ghost;
+        if (!ghost || !race || race.phase !== "racing") return null;
+        if (!game.isDriving || game.session?.mode !== "trial") return null;
+        return ghost.at(race.lapTime);
     }
 }

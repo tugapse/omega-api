@@ -1,9 +1,7 @@
 import { describe, test } from "node:test";
-import { makeCar, STEP } from "../Files/Scripts/rules/car";
-import { stepCar } from "../Files/Scripts/rules/carPhysics";
-import { drive, makeDriver } from "../Files/Scripts/rules/driver";
-import { makeTrack } from "../Files/Scripts/rules/trackLine";
-import { keepOnTrack, placeOn, surfaceAt } from "../Files/Scripts/rules/trackPlace";
+import { CarSpec } from "../Files/Scripts/rules/CarSpec";
+import { Track } from "../Files/Scripts/rules/Track";
+import { carAt, hold, lap, STEP } from "./drive";
 import { ALL_TRACKS as TRACKS } from "./tracks";
 import { expect } from "./expect";
 
@@ -11,7 +9,7 @@ describe("track", () => {
     // A circle of radius 50 round the origin, driven counter-clockwise from (50, 0).
     const points: [number, number][] = [];
     for (let i = 0; i < 16; i++) points.push([50 * Math.cos((i / 16) * Math.PI * 2), 50 * Math.sin((i / 16) * Math.PI * 2)]);
-    const circle = makeTrack({ off: { grip: 0.6, drag: 260 }, width: 10, kerb: 1, runoff: 4, points });
+    const circle = new Track({ off: { grip: 0.6, drag: 260 }, width: 10, kerb: 1, runoff: 4, points });
 
     test("samples a closed line about a metre apart, with left normals", () => {
         const t = circle;
@@ -27,27 +25,27 @@ describe("track", () => {
 
     test("places a point along and across, and tells the surface", () => {
         // 3 m inside the circle is 3 m to the left.
-        const near = placeOn(circle, 47 * Math.cos(0.5), 47 * Math.sin(0.5));
+        const near = circle.placeOf(47 * Math.cos(0.5), 47 * Math.sin(0.5));
         expect(near.side).toBeGreaterThan(2.5);
         expect(near.side).toBeLessThan(3.5);
-        expect(surfaceAt(circle, near.side)).toBe("road");
-        expect(surfaceAt(circle, 5.5)).toBe("kerb");
-        expect(surfaceAt(circle, -8)).toBe("off");
+        expect(circle.surfaceAt(near.side)).toBe("road");
+        expect(circle.surfaceAt(5.5)).toBe("kerb");
+        expect(circle.surfaceAt(-8)).toBe("off");
         expect(near.along).toBeCloseTo(25, 0);
-        const later = placeOn(circle, 47 * Math.cos(0.52), 47 * Math.sin(0.52), near.index);
+        const later = circle.placeOf(47 * Math.cos(0.52), 47 * Math.sin(0.52), near.index);
         expect(later.along - near.along).toBeCloseTo(1, 0);
     });
 
     test("bounces a car off the wall and keeps it inside", () => {
         // Heading straight out of the circle at 20 m/s.
-        const car = makeCar(52, 0, 0);
+        const { car, physics } = carAt(52, 0, 0);
         car.vx = 20;
-        let place = keepOnTrack(circle, car);
+        let place = circle.keepInside(car);
         let hit = 0;
         for (let t = 0; t < 1; t += STEP) {
-            stepCar(car, { throttle: 0, brake: 0, steer: 0, handbrake: false });
-            place = keepOnTrack(circle, car, place.index);
-            hit = Math.max(hit, place.hit);
+            hold(physics, {}, STEP);
+            place = circle.keepInside(car, place.index);
+            hit = Math.max(hit, place.wallHit);
         }
         expect(hit).toBeGreaterThan(10);
         expect(Math.abs(place.side)).toBeLessThanOrEqual(circle.wall - car.spec.radius + 1e-6);
@@ -56,7 +54,7 @@ describe("track", () => {
 
     for (const spec of TRACKS) {
         describe(spec.name, () => {
-            const t = makeTrack(spec);
+            const t = new Track(spec);
 
             test("never comes back near itself (walls apart) and has no bend tighter than 12 m", () => {
                 const n = t.samples.length;
@@ -71,22 +69,7 @@ describe("track", () => {
             });
 
             test("is lapped by the driver without leaving the road or touching a wall", () => {
-                const p0 = t.samples[0];
-                const car = makeCar(p0.x, p0.y, Math.atan2(p0.ty, p0.tx));
-                const d = makeDriver();
-                let place = keepOnTrack(t, car);
-                let travelled = 0, last = place.along, time = 0, widest = 0, hits = 0;
-                while (travelled < t.length && time < 120) {
-                    stepCar(car, drive(d, car, t, place));
-                    place = keepOnTrack(t, car, place.index);
-                    let step = place.along - last;
-                    if (step < -t.length / 2) step += t.length;
-                    travelled += step;
-                    last = place.along;
-                    time += STEP;
-                    widest = Math.max(widest, Math.abs(place.side));
-                    if (place.hit > 0) hits++;
-                }
+                const { travelled, widest, hits } = lap(t, new CarSpec());
                 expect(travelled).toBeGreaterThanOrEqual(t.length);
                 expect(hits).toBe(0);
                 expect(widest).toBeLessThan(t.kerbEdge);

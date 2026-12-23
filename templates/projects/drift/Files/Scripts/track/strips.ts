@@ -1,5 +1,5 @@
 import { MeshData } from "omega-game-engine";
-import { Sample, Track } from "../rules/trackLine";
+import { Sample, Track } from "../rules/Track";
 
 type Edge = [offset: number, height: number];
 

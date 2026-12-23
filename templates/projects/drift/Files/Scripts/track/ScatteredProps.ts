@@ -1,6 +1,6 @@
 import { ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
-import { Track } from "../rules/trackLine";
-import { Props, PropSpot } from "./Props";
+import { Track } from "../rules/Track";
+import { Props, PropSpot, SeededRandom } from "./Props";
 
 /** Copies of a model scattered over the land round the track, clear of its walls. */
 export class ScatteredProps extends Props {
@@ -19,14 +19,14 @@ export class ScatteredProps extends Props {
     /** How many times higher they get at the far end of the reach: a skyline. */
     rise = new NumberRange(1, 0.1, 5, 0.1);
 
-    protected spots({ samples, wall }: Track, random: () => number): PropSpot[] {
+    protected spots({ samples, wall }: Track, random: SeededRandom): PropSpot[] {
         const step = this.spacing.value, reach = this.reach.value, out: PropSpot[] = [];
         const xs = samples.map((s) => s.x), ys = samples.map((s) => s.y);
         for (let gx = Math.min(...xs) - reach; gx < Math.max(...xs) + reach; gx += step) {
             for (let gy = Math.min(...ys) - reach; gy < Math.max(...ys) + reach; gy += step) {
-                const x = gx + (random() - 0.5) * step * 0.7, y = gy + (random() - 0.5) * step * 0.7;
-                const spot = { x, y, turn: random() * Math.PI * 2, ...this.size(random) };
-                if (random() > this.share.value) continue;
+                const x = gx + (random.next() - 0.5) * step * 0.7, y = gy + (random.next() - 0.5) * step * 0.7;
+                const spot = { x, y, turn: random.next() * Math.PI * 2, ...this.size(random) };
+                if (random.next() > this.share.value) continue;
                 let off = Infinity;
                 for (let i = 0; i < samples.length; i += 3) off = Math.min(off, Math.hypot(samples[i].x - x, samples[i].y - y));
                 if (off < wall + this.clear.value + spot.width / 2 || off > reach) continue;

@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import { Championship } from "../Files/Scripts/rules/Championship";
-import { CUPS, placeOf, POINTS, spreadPace } from "../Files/Scripts/rules/cups";
-import { driftMedal, lapMedal } from "../Files/Scripts/rules/medals";
+import { Cup, CUPS } from "../Files/Scripts/rules/Cup";
+import { Medals } from "../Files/Scripts/rules/Medals";
 import { Progress } from "../Files/Scripts/rules/Progress";
 import { Session } from "../Files/Scripts/rules/Session";
 import { expect } from "./expect";
@@ -17,8 +17,8 @@ function progress(): Progress {
 
 describe("progress", () => {
     test("gives medals for a lap and for drift points by the length of the track", () => {
-        expect([0, 36, 35, 30, 26].map((lap) => lapMedal(780, lap))).toEqual([0, 0, 1, 2, 3]);
-        expect([999, 2000, 4000].map((points) => driftMedal(1000, points))).toEqual([0, 2, 3]);
+        expect([0, 36, 35, 30, 26].map((lap) => Medals.forLap(780, lap))).toEqual([0, 0, 1, 2, 3]);
+        expect([999, 2000, 4000].map((points) => Medals.forDrift(1000, points))).toEqual([0, 2, 3]);
     });
 
     test("keeps the best of each track and tells the new medals", () => {
@@ -48,10 +48,10 @@ describe("championship", () => {
             expect(cup.races).toHaveLength(3);
             for (const race of cup.races) {
                 expect(TRACKS.some((track) => track.name === race.scene)).toBe(true);
-                expect(placeOf(race.scene)).toBe(cup.place);
+                expect(Cup.placeOf(race.scene)).toBe(cup.place);
             }
             expect(cup.cars).toHaveLength(5);
-            expect(spreadPace(cup.pace)[4]).toBeCloseTo(cup.pace[1]);
+            expect(Cup.paces(cup.pace)[4]).toBeCloseTo(cup.pace[1]);
         }
         expect(CUPS[2].pace[0]).toBeGreaterThan(CUPS[0].pace[0]);
     });
@@ -60,7 +60,7 @@ describe("championship", () => {
         const cup = new Championship(0);
         cup.add([1, 0, 2, 3, 4, 5]);
         cup.add([0, 1, 2, 3, 4, 5]);
-        expect(cup.points[0]).toBe(POINTS[1] + POINTS[0]);
+        expect(cup.points[0]).toBe(Cup.POINTS[1] + Cup.POINTS[0]);
         expect(cup.table().slice(0, 2)).toEqual([0, 1]);
         expect(cup.place).toBe(1);
         expect(cup.race).toEqual({ scene: "Neon Avenue", reversed: true });

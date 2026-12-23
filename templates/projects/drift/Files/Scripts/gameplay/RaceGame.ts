@@ -1,15 +1,14 @@
-import { ClassMetadata, ClassType, Scenes } from "omega-game-engine";
+import { ClassMetadata, ClassType, Scenes, tooltip } from "omega-game-engine";
 import { CarOffer } from "../cars/CarOffer";
 import { GameBehaviour } from "../core/GameBehaviour";
 import { Save } from "../core/Save";
 import { Signal } from "../core/Signal";
-import { lineupOf, showLineup } from "../flow/lineups";
-import { NO_INPUT } from "../rules/car";
-import { pending } from "../rules/driftScore";
+import { Lineup } from "../flow/Lineup";
+import { CarInput } from "../rules/CarInput";
+import { ComputerDriver } from "../rules/ComputerDriver";
 import { Progress } from "../rules/Progress";
-import { bestLap, held, standings } from "../rules/race";
+import { Race } from "../rules/Race";
 import type { RaceResult } from "../rules/RaceResult";
-import { makeRival } from "../rules/rival";
 import { Session } from "../rules/Session";
 import { RaceTrack } from "../track/RaceTrack";
 import { DriveControls } from "./DriveControls";
@@ -26,7 +25,7 @@ export class RaceGame extends GameBehaviour {
         description: "Runs the game: the menu, the races and what comes after them.",
     };
 
-    /** The scene with it opens with the menu; the others go straight to a race. */
+    @tooltip("The scene that opens with the menu. The other tracks go straight to a race.")
     opensWithMenu = false;
 
     readonly onStage = new Signal<RaceStage>();
@@ -49,7 +48,7 @@ export class RaceGame extends GameBehaviour {
         this.own(this.need(PlayerRun).onFinish.on(() => this.finish()));
         // Behind the menu the race starts over when everyone has finished.
         this.own(field.onPlayerStep.on(() => {
-            if (!this._session && field.racers.every((racer) => racer.race.phase === "done")) field.restart();
+            if (!this._session && field.racers.every((racer) => racer.race.isDone)) field.restart();
         }));
         const hidden = () => { if (document.hidden) this.pause(); };
         document.addEventListener("visibilitychange", hidden);
@@ -64,7 +63,7 @@ export class RaceGame extends GameBehaviour {
     }
 
     protected override onUpdate(): void {
-        this.need(RaceField).input = this._stage === "race" ? this.need(DriveControls).input : NO_INPUT;
+        this.need(RaceField).input = this._stage === "race" ? this.need(DriveControls).input : CarInput.none();
     }
 
     // --- What the others ask ---
@@ -97,17 +96,7 @@ export class RaceGame extends GameBehaviour {
     }
 
     get garage(): CarOffer[] {
-        return this.findAll(CarOffer).sort((a, b) => a.order.value - b.order.value);
-    }
-
-    /** Whether the player wants help to drift. */
-    get assist(): boolean {
-        return this._save.get("assist", true);
-    }
-
-    set assist(on: boolean) {
-        this._save.set("assist", on);
-        this.applyAssist();
+        return this.findAll(CarOffer).sort((a, b) => a.order - b.order);
     }
 
     // --- What the menus do ---
@@ -118,7 +107,7 @@ export class RaceGame extends GameBehaviour {
         const field = this.need(RaceField), track = this.need(RaceTrack);
         this._session = session;
         this.go("loading");
-        if (await field.line(session.reversed ? track.reversedLine : track.line, lineupOf(session, this.garage))) this.start();
+        if (await field.line(session.reversed ? track.reversedLine : track.line, new Lineup(this.garage).forSession(session))) this.start();
     }
 
     private async travel(session: Session): Promise<void> {
@@ -142,21 +131,15 @@ export class RaceGame extends GameBehaviour {
 
     private start(): void {
         if (!this.scene?.isRunning) return;
-        this.applyAssist();
         this.need(RaceField).running = true;
         this.go("race");
-    }
-
-    private applyAssist(): void {
-        const player = this.need(RaceField).player;
-        if (player) player.car.state.assist = player.driver ? true : this.assist;
     }
 
     async showMenu(): Promise<void> {
         const field = this.need(RaceField);
         this._session = null;
         this.go("menu");
-        if (await field.line(this.need(RaceTrack).line, showLineup(this.garage))) field.running = true;
+        if (await field.line(this.need(RaceTrack).line, new Lineup(this.garage).forShow())) field.running = true;
     }
 
     pause(): void {
@@ -174,23 +157,23 @@ export class RaceGame extends GameBehaviour {
     /** Back on the road after a bad crash. The race goes on. */
     putBack(): void {
         const field = this.need(RaceField), { player } = field;
-        if (this._stage !== "race" || !player || held(player.race)) return;
+        if (this._stage !== "race" || !player || player.race.isHeld) return;
         field.putBack(player);
-        this.applyAssist();
     }
 
     private finish(): void {
-        const field = this.need(RaceField), { score } = this.need(PlayerRun), player = field.player!;
-        const order = standings(field.racers.map((racer) => racer.race)), lap = bestLap(player.race), points = score.total + pending(score);
+        const field = this.need(RaceField), score = this.need(PlayerRun).score, player = field.player!;
+        const order = Race.standings(field.racers.map((racer) => racer.race));
+        const lap = player.race.bestLap, points = score.total + score.pending;
         const won = this._session?.reversed ? { lap: 0, drift: 0 } : this._progress.recordRace(this.sceneName, field.track.length, lap, points);
         const cup = this._session?.championship;
         cup?.add(order);
         if (cup?.isOver) this._progress.recordCup(cup.cup.name, cup.place);
         // Someone must drive the car home.
-        player.driver = makeRival(0.2, 0, false);
+        player.driver = new ComputerDriver(0.2, 0);
         this.onResult.emit({
             order, place: order.indexOf(0) + 1, total: player.race.total, lap, points,
-            bestChain: Math.max(score.best, pending(score)), lapMedal: won.lap, driftMedal: won.drift,
+            bestChain: Math.max(score.best, score.pending), lapMedal: won.lap, driftMedal: won.drift,
         });
         this.go("results");
     }

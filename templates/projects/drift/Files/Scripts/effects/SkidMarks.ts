@@ -1,5 +1,5 @@
 import { ClassMetadata, ClassType, INSTANCE_FLOATS, InstancedMeshRendererBehaviour, Instancing } from "omega-game-engine";
-import { seeThrough } from "./seeThrough";
+import { SeeThrough } from "./SeeThrough";
 
 /** Pieces of mark kept: the oldest is laid again. */
 const PIECES = 1400;
@@ -33,7 +33,7 @@ export class SkidMarks extends InstancedMeshRendererBehaviour {
     }
 
     override initialize(): boolean {
-        seeThrough(this);
+        SeeThrough.apply(this);
         return super.initialize();
     }
 

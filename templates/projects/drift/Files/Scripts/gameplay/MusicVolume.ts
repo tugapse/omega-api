@@ -1,4 +1,4 @@
-import { AudioEmitterBehaviour, ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
+import { AudioEmitterBehaviour, ClassMetadata, ClassType, range, tooltip } from "omega-game-engine";
 import { Ease } from "../core/Ease";
 import { GameBehaviour } from "../core/GameBehaviour";
 import { RaceGame } from "./RaceGame";
@@ -10,16 +10,21 @@ export class MusicVolume extends GameBehaviour {
         description: "Keeps this entity's music under the sounds of the race.",
     };
 
-    volume = new NumberRange(0.4, 0, 1, 0.01);
-    /** The share of it that stays in the pause. */
-    whilePaused = new NumberRange(0.35, 0, 1, 0.01);
+    @range(0, 1, 0.01)
+    volume = 0.4;
+
+    @tooltip("The share of the volume that stays while the game is paused.")
+    @range(0, 1, 0.01)
+    whilePaused = 0.35;
 
     constructor() {
         super("MusicVolume");
     }
 
     protected override onUpdate(dt: number): void {
-        const emitter = this.parent.getBehaviour(AudioEmitterBehaviour)!, paused = this.need(RaceGame).stage === "pause";
-        emitter.volume = Ease.lerp(emitter.volume, this.volume.value * (paused ? this.whilePaused.value : 1), Ease.follow(3, dt));
+        const emitter = this.parent.getBehaviour(AudioEmitterBehaviour)!;
+        const paused = this.need(RaceGame).stage === "pause";
+        const wanted = this.volume * (paused ? this.whilePaused : 1);
+        emitter.volume = Ease.lerp(emitter.volume, wanted, Ease.follow(3, dt));
     }
 }
