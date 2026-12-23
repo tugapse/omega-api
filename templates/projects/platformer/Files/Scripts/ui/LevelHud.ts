@@ -32,10 +32,6 @@ export class LevelHud extends HudBehaviour {
     private _touch: TouchPad | null = null;
     private _startHeld = false;
 
-    constructor() {
-        super("LevelHud");
-    }
-
     protected build({ root }: HudLayer): void {
         const game = this.need(LevelGame), { number, title } = levelTitle(game.sceneName);
         this._bar = new TopBar(root, `${number} ${title}`.trim(), () => game.pause());
@@ -58,8 +54,8 @@ export class LevelHud extends HudBehaviour {
         if (this._touch) this._touch.visible = stage === "play";
     }
 
-    protected override onUpdate(dt: number): void {
-        super.onUpdate(dt);
+    override update(dt: number): void {
+        super.update(dt);
         const game = this.need(LevelGame);
         this._bar.show(this.need(Score), this.find(Boss));
         const start = readPad().start, startPressed = start && !this._startHeld;

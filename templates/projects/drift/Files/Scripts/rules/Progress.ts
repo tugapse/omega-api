@@ -1,7 +1,7 @@
 import type { Save } from "../core/Save";
-import { CUPS } from "./cups";
-import { driftMedal, lapMedal } from "./medals";
-import type { Ghost } from "./ghost";
+import { CUPS } from "./Cup";
+import { Ghost } from "./Ghost";
+import { Medals } from "./Medals";
 
 /** The best of the player on a track. Medals count 1 (bronze) to 3 (gold). */
 export interface TrackRecord {
@@ -29,7 +29,7 @@ export class Progress {
     recordRace(scene: string, length: number, lap: number, points: number): { lap: number; drift: number } {
         const before = this.track(scene), best = lap > 0 && (!before.lap || lap < before.lap) ? lap : before.lap;
         const most = Math.max(before.points, Math.floor(points));
-        const now = { lap: best, points: most, lapMedal: lapMedal(length, best), driftMedal: driftMedal(length, most) };
+        const now = { lap: best, points: most, lapMedal: Medals.forLap(length, best), driftMedal: Medals.forDrift(length, most) };
         this.save.set("tracks", { ...this.tracks, [scene]: now });
         const won = (after: number, was: number) => (after > was ? after : 0);
         return { lap: won(now.lapMedal, before.lapMedal), drift: won(now.driftMedal, before.driftMedal) };
@@ -57,7 +57,7 @@ export class Progress {
     }
 
     ghost(track: string): Ghost | null {
-        return this.save.get<Ghost | null>(`ghost.${track}`, null);
+        return Ghost.from(this.save.get<{ time: number; data: number[] } | null>(`ghost.${track}`, null));
     }
 
     keepGhost(track: string, ghost: Ghost): void {

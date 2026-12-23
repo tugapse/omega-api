@@ -9,10 +9,6 @@ export class Paddle extends Obstacle {
         description: "A paddle that turns in the middle of the lane.",
     };
 
-    constructor() {
-        super("Paddle");
-    }
-
     override moveTo(clock: number): void {
         if (this._spec?.kind !== "spinner") return;
         super.moveTo(clock);

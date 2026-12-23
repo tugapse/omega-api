@@ -1,11 +1,10 @@
-import { AudioEmitterBehaviour, ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { AudioEmitterBehaviour, ClassMetadata, ClassType, NumberRange, ScriptBehaviour } from "omega-game-engine";
 import { BALL } from "../rules/throwing";
 import { Ball } from "./Ball";
 import { Lane } from "./Lane";
 
 /** The rumble of the ball: louder and higher as it goes faster, hollow in a gutter. */
-export class RollSound extends GameBehaviour {
+export class RollSound extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "RollSound", type: ClassType.EntityBehaviour, path: "Bowling/Sound",
         description: "Follows the ball's speed with this entity's looping sound.",
@@ -19,10 +18,6 @@ export class RollSound extends GameBehaviour {
     private _ball!: Ball;
     private _lane!: Lane;
 
-    constructor() {
-        super("RollSound");
-    }
-
     protected override onStart(): void {
         this._emitter = this.parent.getBehaviour(AudioEmitterBehaviour)!;
         this._emitter.volume = 0;
@@ -30,7 +25,7 @@ export class RollSound extends GameBehaviour {
         this._lane = this.need(Lane);
     }
 
-    protected override onUpdate(): void {
+    override update(): void {
         const [x, y, z] = this._ball.position;
         const rolling = this._ball.visible && Math.abs(y - BALL.radius + 0.045) < 0.055 && z > this._lane.deckEnd && z < 0.5;
         const speed = rolling ? this._ball.speed : 0;

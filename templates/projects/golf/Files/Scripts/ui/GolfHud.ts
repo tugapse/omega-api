@@ -33,10 +33,6 @@ export class GolfHud extends HudBehaviour {
     private _bar!: HoleBar;
     private _clubs!: ClubPicker;
 
-    constructor() {
-        super("GolfHud");
-    }
-
     protected build({ root }: HudLayer): void {
         const game = this._game = this.need(GolfGame), { colors, controls } = game.parts;
         this._overlay = new CourseOverlay(root, game);
@@ -89,8 +85,8 @@ export class GolfHud extends HudBehaviour {
         return this._save.get("shots", 0);
     }
 
-    protected override onUpdate(dt: number): void {
-        super.onUpdate(dt);
+    override update(dt: number): void {
+        super.update(dt);
         if (!this._game || this._game.stage === "menu") return;
         this._bar.refresh();
         this._clubs.refresh();

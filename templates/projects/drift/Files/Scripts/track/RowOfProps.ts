@@ -1,6 +1,6 @@
 import { ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
-import { Track } from "../rules/trackLine";
-import { Props, PropSpot } from "./Props";
+import { Track } from "../rules/Track";
+import { Props, PropSpot, SeededRandom } from "./Props";
 
 /** Copies of a model in a row along both walls, facing the road: lamps, fences, flags. */
 export class RowOfProps extends Props {
@@ -14,7 +14,7 @@ export class RowOfProps extends Props {
     /** Metres past the walls. */
     beyond = new NumberRange(1.4, 0, 30, 0.1);
 
-    protected spots({ samples, length, wall }: Track, random: () => number): PropSpot[] {
+    protected spots({ samples, length, wall }: Track, random: SeededRandom): PropSpot[] {
         const count = Math.max(1, Math.round(length / this.every.value)), offset = wall + this.beyond.value;
         return Array.from({ length: count }, (_, i) => samples[Math.floor((i * samples.length) / count)]).flatMap((at) =>
             [1, -1].map((side) => ({

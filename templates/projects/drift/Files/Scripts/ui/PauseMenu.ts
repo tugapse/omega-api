@@ -1,39 +1,40 @@
+import { SceneEntity } from "omega-game-engine";
 import type { RaceGame } from "../gameplay/RaceGame";
-import { element, write } from "./Dom";
-import { addSoundSwitches } from "./soundSwitches";
+import { Looks } from "./Looks";
+import { SoundSwitches } from "./SoundSwitches";
+import { UiKit } from "./UiKit";
 
-const KEYS = "Arrows or WASD drive, Space is the handbrake, R puts you back on the road. To drift, hold Space in a bend: "
-    + "let go of the wheel and the car follows the road, steer in to tighten. Drifts in a row multiply, and they fill the turbo.";
+const KEYS = "Arrows or WASD drive, Space is the handbrake, R puts you back on the road. "
+    + "Flick the handbrake in a bend to drift, then hold it with the throttle and the wheel: "
+    + "more throttle swings the tail wider, too much spins you. "
+    + "Steer the other way and flick the handbrake to swing into a drift the other way. "
+    + "Drifts earn points: drifts in a row multiply, and they fill the turbo.";
 
 /** The pause: how to drive, and the settings. */
 export class PauseMenu {
-    private readonly root: HTMLElement;
+    readonly root: SceneEntity;
 
-    constructor(parent: HTMLElement, game: RaceGame) {
-        this.root = element("div", { class: "screen", parent });
-        const card = element("div", { class: "card", parent: this.root });
-        element("h2", { class: "display", text: "Paused", parent: card });
-        element("p", { class: "about", text: KEYS, parent: card });
-        element("button", { class: "main", text: "Continue", parent: card, onClick: () => game.resume() });
-        element("button", { class: "ghost", text: "Start again", parent: card, onClick: () => game.restart() });
-        element("button", { class: "ghost", text: "Menu", parent: card, onClick: () => void game.showMenu() });
-        const toggles = element("div", { class: "toggles", parent: card });
-        const assist = element("button", {
-            parent: toggles,
-            onClick: () => {
-                game.assist = !game.assist;
-                show();
-            },
+    constructor(kit: UiKit, game: RaceGame) {
+        const ink = Looks.INK;
+        this.root = kit.canvas("Pause", 10, true);
+        kit.veil(this.root, 0.55);
+        const box = kit.box(this.root, "Pause", (rect) => {
+            rect.size.x = 380;
+            rect.fitHeight = true;
+            rect.anchorTo("center");
         });
-        const show = () => {
-            assist.classList.toggle("on", game.assist);
-            write(assist, `Drift help: ${game.assist ? "on" : "off"}`);
-        };
-        show();
-        addSoundSwitches(toggles, game._save);
+        kit.text(box, "Paused", Looks.display(30, ink.gold, Looks.glow(ink.gold, 0.5)));
+        kit.text(box, KEYS, Looks.body(13, ink.fg, { wrap: true }), (rect) => {
+            rect.size.x = 332;
+            rect.fitHeight = true;
+        });
+        kit.button(box, "Continue", () => game.resume(), true);
+        kit.button(box, "Start again", () => game.restart());
+        kit.button(box, "Menu", () => void game.showMenu());
+        new SoundSwitches(kit, box, game._save);
     }
 
     set visible(visible: boolean) {
-        this.root.hidden = !visible;
+        this.root.active = visible;
     }
 }

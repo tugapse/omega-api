@@ -1,69 +1,89 @@
-import { Camera, ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
-import { Ease } from "../core/Ease";
-import { GameBehaviour } from "../core/GameBehaviour";
-import { speedOf } from "../rules/car";
-import { chaseDirection, wrap } from "../rules/chase";
+import { Camera, ClassMetadata, ClassType, header, range, ScriptBehaviour, Smooth, tooltip, unit } from "omega-game-engine";
 import { PlayerRun } from "./PlayerRun";
 import { RaceField } from "./RaceField";
 
-/** Follows the first car from behind. In a slide it looks more where the car goes than where it points. */
-export class ChaseCamera extends GameBehaviour {
+/**
+ * Follows the first car from behind. Only its direction is smoothed: it
+ * swings round after the car's nose, and the camera stays at a set distance
+ * behind it, so the car never jumps on the screen.
+ */
+export class ChaseCamera extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "ChaseCamera", type: ClassType.EntityBehaviour, path: "Drift",
         description: "Makes this camera follow the player's car.",
     };
 
-    /** Metres behind the car, over the road, and ahead of the car where it looks. */
-    back = new NumberRange(7.5, 2, 20, 0.1);
-    up = new NumberRange(3.4, 0.5, 12, 0.1);
-    ahead = new NumberRange(5, 0, 30, 0.5);
-    /** 0 looks along the nose of the car, 1 along its motion. */
-    motion = new NumberRange(0.55, 0, 1, 0.05);
-    /** How fast it swings round after the car. */
-    swing = new NumberRange(4, 0.5, 20, 0.5);
-    /** The field of view standing still and at top speed, and what the turbo adds. Degrees. */
-    view = new NumberRange(58, 30, 100, 1);
-    fastView = new NumberRange(70, 30, 120, 1);
-    turboView = new NumberRange(8, 0, 30, 1);
+    @header("Place")
+    @tooltip("How far behind the car the camera stays.")
+    @unit("m") @range(2, 20, 0.1)
+    distance = 7.5;
 
+    @unit("m") @range(0.5, 12, 0.1)
+    height = 3.2;
+
+    @tooltip("How far ahead of the car it looks.")
+    @unit("m") @range(0, 30, 0.5)
+    lookAhead = 5;
+
+    @header("Smoothing")
+    @tooltip("How quickly the camera swings round after the car's nose. Lower is lazier, and shows more of a slide.")
+    @unit("1/s") @range(0.5, 20, 0.5)
+    swing = 3;
+
+    @header("Lens")
+    @tooltip("The field of view standing still.")
+    @unit("°") @range(30, 100, 1)
+    view = 58;
+
+    @tooltip("The field of view at top speed.")
+    @unit("°") @range(30, 120, 1)
+    fastView = 68;
+
+    @tooltip("What the turbo adds to the field of view.")
+    @unit("°") @range(0, 30, 1)
+    turboView = 8;
+
+    /** The direction the camera looks along (rad, as the car's heading). */
     private _direction = 0;
-    private _x = 0;
-    private _y = 0;
+    /** How hard the last knock shook it (m/s). */
     private _shake = 0;
 
-    constructor() {
-        super("ChaseCamera");
-    }
-
     protected override onStart(): void {
-        this.own(this.need(RaceField).onGrid.on(() => this.jump()));
+        const field = this.need(RaceField);
+        this.own(field.onGrid.on(() => this.snapBehind()));
+        // After the cars have moved, never a frame behind them.
+        this.own(field.onShown.on((dt) => this.follow(dt)));
         this.own(this.need(PlayerRun).onHit.on((speed) => { this._shake = Math.max(this._shake, speed); }));
     }
 
-    /** Straight behind the car. */
-    private jump(): void {
-        const { x, y, heading } = this.need(RaceField).player!.car.state;
-        this._direction = heading;
-        this._x = x - Math.cos(heading) * this.back.value;
-        this._y = y - Math.sin(heading) * this.back.value;
-    }
-
-    protected override onUpdate(dt: number): void {
-        const car = this.need(RaceField).player?.car.state;
+    /** Straight behind the car, at once. */
+    private snapBehind(): void {
+        const car = this.need(RaceField).player?.car;
         if (!car) return;
-        this._direction += wrap(chaseDirection(car, this.motion.value) - this._direction) * Ease.follow(this.swing.value, dt);
-        const cos = Math.cos(this._direction), sin = Math.sin(this._direction), catchUp = Ease.follow(10, dt);
-        this._x = Ease.lerp(this._x, car.x - cos * this.back.value, catchUp);
-        this._y = Ease.lerp(this._y, car.y - sin * this.back.value, catchUp);
-        this._shake = Math.max(0, this._shake - dt * 30);
-        this.transform.setLocalPosition(this._x, this.up.value + (Math.random() - 0.5) * this._shake * 0.01, -this._y);
-        this.transform.lookAt([car.x + cos * this.ahead.value, 0.8, -(car.y + sin * this.ahead.value)]);
-        this.widen(Math.min(1, speedOf(car) / car.spec.top), car.boost > 0, dt);
+        this._direction = car.state.heading;
+        this.follow(0);
     }
 
+    private follow(dt: number): void {
+        const car = this.need(RaceField).player?.car;
+        if (!car) return;
+        const spot = car.shown;
+        const turn = Math.atan2(Math.sin(spot.heading - this._direction), Math.cos(spot.heading - this._direction));
+        this._direction += turn * Smooth.follow(this.swing, dt);
+        const cos = Math.cos(this._direction), sin = Math.sin(this._direction);
+        this._shake = Math.max(0, this._shake - dt * 30);
+        const shake = (Math.random() - 0.5) * this._shake * 0.01;
+        this.transform.setLocalPosition(spot.x - cos * this.distance, this.height + shake, -(spot.y - sin * this.distance));
+        this.transform.lookAt([spot.x + cos * this.lookAhead, 0.8, -(spot.y + sin * this.lookAhead)]);
+        this.widen(car.state.speed / car.state.spec.topSpeed, car.state.boost > 0, dt);
+    }
+
+    /** A wider view at speed, and wider still with the turbo. */
     private widen(speed: number, turbo: boolean, dt: number): void {
-        const camera = this.parent as Camera, wanted = Ease.lerp(this.view.value, this.fastView.value, speed * speed) + (turbo ? this.turboView.value : 0);
-        camera.fieldOfView = Ease.lerp(camera.fieldOfView, wanted, Ease.follow(2, dt));
+        const camera = this.parent as Camera;
+        const share = Math.min(1, speed);
+        const wanted = Smooth.lerp(this.view, this.fastView, share * share) + (turbo ? this.turboView : 0);
+        camera.fieldOfView = Smooth.lerp(camera.fieldOfView, wanted, Smooth.follow(2, dt));
         camera.updateProjectionMatrix();
     }
 }

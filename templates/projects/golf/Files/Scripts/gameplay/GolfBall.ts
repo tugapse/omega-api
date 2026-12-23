@@ -1,6 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
-import { Signal } from "../core/Signal";
+import { ClassMetadata, ClassType, NumberRange, ScriptBehaviour, Signal } from "omega-game-engine";
 import { BALL, BallState, hit, isMoving, Playfield, restingBall, Shot, stepBall } from "../rules/ballFlight";
 import { Spot, Surface } from "../rules/surfaces";
 
@@ -10,7 +8,7 @@ const MAX_STEPS = 60;
 const TRAIL_STEPS = 4;
 
 /** The ball: it flies, bounces and rolls by the rules in `rules/ballFlight`, with no physics engine. */
-export class GolfBall extends GameBehaviour {
+export class GolfBall extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "GolfBall", type: ClassType.EntityBehaviour, path: "Golf",
         description: "Flies, bounces and rolls over the course.",
@@ -33,10 +31,6 @@ export class GolfBall extends GameBehaviour {
     private _field: Playfield | null = null;
     private _pending = 0;
     private _trail: number[][] = [];
-
-    constructor() {
-        super("GolfBall");
-    }
 
     get state(): Readonly<BallState> {
         return this._state;
@@ -68,7 +62,7 @@ export class GolfBall extends GameBehaviour {
         this._trail = [[...this._state.pos]];
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         if (!this._field || !this.moving) return;
         this._pending += dt * (this._state.phase === "flying" ? this.flySpeed : this.rollSpeed).value;
         for (let steps = 0; this._pending >= BALL.step && steps < MAX_STEPS && this.moving; steps++) {

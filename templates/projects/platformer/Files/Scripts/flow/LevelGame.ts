@@ -1,6 +1,4 @@
-import { ClassMetadata, ClassType, Scenes } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
-import { Signal } from "../core/Signal";
+import { ClassMetadata, ClassType, Scenes, ScriptBehaviour, Signal } from "omega-game-engine";
 import { Hero } from "../hero/Hero";
 import { HeroLook } from "../hero/HeroLook";
 import { Score } from "../hero/Score";
@@ -18,7 +16,7 @@ const DEATH_TIME = 2;
 const BANNER_WAIT = 1.2;
 
 /** The run of a level: the tries, the pause, and what comes after the flag. */
-export class LevelGame extends GameBehaviour {
+export class LevelGame extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "LevelGame", type: ClassType.EntityBehaviour, path: "Platformer/Level",
         description: "The run of a level: the tries, the pause and the end.",
@@ -29,10 +27,6 @@ export class LevelGame extends GameBehaviour {
     private _time = 0;
     /** Seconds the hero has waved beside the flag. */
     private _waved = 0;
-
-    constructor() {
-        super("LevelGame");
-    }
 
     get stage(): LevelStage {
         return this._stage;
@@ -87,7 +81,7 @@ export class LevelGame extends GameBehaviour {
         else this.begin(true);
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         const moving = this._stage === "pause" ? 0 : dt;
         this._time += dt;
         if (this._stage === "play") this.play(dt);

@@ -1,83 +1,95 @@
+import { SceneEntity, UiText } from "omega-game-engine";
 import type { RaceField } from "../gameplay/RaceField";
 import type { RaceGame } from "../gameplay/RaceGame";
 import type { Championship } from "../rules/Championship";
-import { CUPS, RIVALS } from "../rules/cups";
-import { MEDALS } from "../rules/medals";
+import { Cup, CUPS } from "../rules/Cup";
+import { Medals } from "../rules/Medals";
 import type { RaceResult } from "../rules/RaceResult";
-import { formatTime } from "../rules/times";
-import { element, write } from "./Dom";
+import { TimeText } from "../rules/TimeText";
+import { Looks } from "./Looks";
+import { sides, UiKit } from "./UiKit";
 
 const ORDINALS = ["", "1st", "2nd", "3rd", "4th", "5th", "6th"];
 
 /** The end of a race: the order, the laps, the drift points, the medals and the table of the cup. */
 export class ResultsScreen {
-    private readonly root: HTMLElement;
-    private readonly card: HTMLElement;
-    private readonly title: HTMLElement;
-    private readonly body: HTMLElement;
-    private readonly next: HTMLElement;
-    private readonly again: HTMLElement;
+    readonly root: SceneEntity;
+    private readonly title: UiText;
+    private readonly body: SceneEntity;
+    private readonly next: SceneEntity;
+    private readonly again: SceneEntity;
 
-    constructor(parent: HTMLElement, private readonly game: RaceGame, private readonly field: RaceField) {
-        this.root = element("div", { class: "screen", parent });
-        const card = this.card = element("div", { class: "card", parent: this.root });
-        this.title = element("h2", { class: "display", parent: card });
-        this.body = element("div", { class: "results", parent: card });
-        this.next = element("button", { class: "main", text: "Next race", parent: card, onClick: () => void game.play(game.session!.next()) });
-        this.again = element("button", { class: "main", text: "Race again", parent: card, onClick: () => game.restart() });
-        element("button", { class: "ghost", text: "Menu", parent: card, onClick: () => void game.showMenu() });
-        this.root.hidden = true;
+    constructor(private readonly kit: UiKit, private readonly game: RaceGame, private readonly field: RaceField) {
+        const ink = Looks.INK;
+        this.root = kit.canvas("Results", 10, true);
+        kit.veil(this.root, 0.5);
+        const box = kit.box(this.root, "Results", (rect) => {
+            rect.fitWidth = rect.fitHeight = true;
+            rect.anchorTo("center");
+        });
+        this.title = UiKit.textOf(kit.text(box, "", Looks.display(32, ink.gold, Looks.glow(ink.gold, 0.5))));
+        this.body = kit.stack(box, "Body", { gap: 6 });
+        const buttons = kit.stack(box, "Buttons", { direction: "row", gap: 10 });
+        this.next = kit.button(buttons, "Next race", () => void game.play(game.session!.next()), true);
+        this.again = kit.button(buttons, "Race again", () => game.restart(), true);
+        kit.button(buttons, "Menu", () => void game.showMenu());
     }
 
     set visible(visible: boolean) {
-        this.root.hidden = !visible;
+        this.root.active = visible;
     }
 
     show(result: RaceResult): void {
         const cup = this.game.session?.championship ?? null, alone = this.field.racers.length === 1;
-        write(this.title, cup?.isOver ? this.cupTitle(cup) : alone ? "Finish" : result.place === 1 ? "Victory!" : `${ORDINALS[result.place]} place`);
-        this.body.replaceChildren();
-        this.card.classList.toggle("wide", !!cup);
+        this.title.text = cup?.isOver ? this.cupTitle(cup) : alone ? "Finish" : result.place === 1 ? "Victory!" : `${ORDINALS[result.place]} place`;
+        this.kit.clear(this.body);
         // With a cup, its table goes beside the race.
-        const tables = element("div", { class: "tables", parent: this.body });
-        if (alone) element("p", { class: "total display", text: formatTime(result.total), parent: this.body });
+        const tables = this.kit.stack(this.body, "Tables", { direction: "row", gap: 24, align: "start" });
+        if (alone) this.kit.text(this.body, TimeText.of(result.total), Looks.display(34, Looks.INK.cyan));
         else this.table(tables, result.order, (racer) => {
-            const { name, race } = this.field.racers[racer];
-            return [name, race.phase === "done" ? formatTime(race.total) : "—"];
+            const other = this.field.racers[racer];
+            return [other.name, other.race.isDone ? TimeText.of(other.race.total) : "—"];
         });
-        this.line(`Best lap ${formatTime(result.lap)}`);
+        this.line(`Best lap ${TimeText.of(result.lap)}`);
         this.line(`${result.points} drift points · best chain ${result.bestChain}`);
-        for (const [won, what] of [[result.lapMedal, "lap"], [result.driftMedal, "drift"]] as const) {
-            if (won) this.line(`A ${MEDALS[won]} medal for the ${what}!`, "won");
-        }
+        if (result.lapMedal) this.line(`A ${Medals.NAMES[result.lapMedal]} medal for the lap!`, true);
+        if (result.driftMedal) this.line(`A ${Medals.NAMES[result.driftMedal]} medal for the drift!`, true);
         if (cup) this.showCup(cup, tables);
-        this.next.hidden = !cup || cup.isOver;
-        this.again.hidden = !!cup;
+        this.next.active = !!cup && !cup.isOver;
+        this.again.active = !cup;
     }
 
-    private cupTitle({ place, cup }: Championship): string {
-        return place === 1 ? `${cup.name} won!` : `${ORDINALS[place]} in the ${cup.name}`;
+    private cupTitle(championship: Championship): string {
+        const place = championship.place, name = championship.cup.name;
+        return place === 1 ? `${name} won!` : `${ORDINALS[place]} in the ${name}`;
     }
 
-    private showCup(championship: Championship, tables: HTMLElement): void {
-        const { cup, done, points, place, isOver, index } = championship, names = ["You", ...RIVALS];
-        this.table(tables, championship.table(), (racer) => [names[racer], String(points[racer])]);
-        if (!isOver) return this.line(`${cup.name}: race ${done} of ${cup.races.length}`);
-        const next = CUPS[index + 1]?.name;
-        if (next) this.line(place > 3 ? "Finish on the podium to open the next cup." : `The ${next} is open!`, place > 3 ? "" : "won");
-        else if (place === 1) this.line("You won the last cup!", "won");
+    private showCup(championship: Championship, tables: SceneEntity): void {
+        const names = ["You", ...Cup.RIVALS], cup = championship.cup;
+        this.table(tables, championship.table(), (racer) => [names[racer], String(championship.points[racer])]);
+        if (!championship.isOver) {
+            this.line(`${cup.name}: race ${championship.done} of ${cup.races.length}`);
+            return;
+        }
+        const next = CUPS[championship.index + 1]?.name, podium = championship.place <= 3;
+        if (next) this.line(podium ? `The ${next} is open!` : "Finish on the podium to open the next cup.", podium);
+        else if (championship.place === 1) this.line("You won the last cup!", true);
     }
 
-    private table(parent: HTMLElement, order: number[], cells: (racer: number) => [string, string]): void {
-        const list = element("div", { parent });
+    /** A list of racers by place: a name and a value each; the player's row is lit. */
+    private table(parent: SceneEntity, order: number[], cells: (racer: number) => [string, string]): void {
+        const ink = Looks.INK, list = this.kit.stack(parent, "Table", { gap: 2, align: "stretch" });
         order.forEach((racer, i) => {
-            const [name, value] = cells(racer), line = element("div", { class: racer ? "rank" : "rank mine", parent: list });
-            element("span", { text: `${i + 1}. ${name}`, parent: line });
-            element("b", { text: value, parent: line });
+            const [name, value] = cells(racer), mine = racer === 0;
+            const row = this.kit.stack(list, name, { direction: "row", gap: 16, padding: sides(8, 2), justify: "between" }, (rect) => {
+                rect.size = { x: 220, y: 24 };
+            });
+            this.kit.text(row, `${i + 1}. ${name}`, Looks.body(14, mine ? ink.orange : ink.fg, { weight: mine ? 700 : 400 }));
+            this.kit.text(row, value, Looks.display(14, mine ? ink.orange : ink.cyan));
         });
     }
 
-    private line(text: string, name = ""): void {
-        element("p", { class: name, text, parent: this.body });
+    private line(text: string, won = false): void {
+        this.kit.text(this.body, text, Looks.body(14, won ? Looks.INK.gold : Looks.INK.fg, won ? { weight: 700 } : {}));
     }
 }

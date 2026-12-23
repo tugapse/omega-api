@@ -21,10 +21,6 @@ export class GoalFlag extends Actor {
     private _hop = -1;
     private _from = { x: 0, y: 0 };
 
-    constructor() {
-        super("GoalFlag");
-    }
-
     override reset(fresh: boolean): void {
         super.reset(fresh);
         this._hop = -1;

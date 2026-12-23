@@ -1,8 +1,8 @@
-import { Cup, CUPS, CupRace, POINTS, RIVALS } from "./cups";
+import { Cup, CupRace, CUPS } from "./Cup";
 
 /** A cup being played. Racer 0 is the player and the others are the rivals, in their order. */
 export class Championship {
-    readonly points = [0, ...RIVALS.map(() => 0)];
+    readonly points = [0, ...Cup.RIVALS.map(() => 0)];
     private readonly results: number[][] = [];
 
     constructor(readonly index: number) { }
@@ -27,7 +27,7 @@ export class Championship {
 
     /** Adds the order in which the racers finished. */
     add(order: number[]): void {
-        order.forEach((racer, place) => { this.points[racer] += POINTS[place] ?? 0; });
+        order.forEach((racer, place) => { this.points[racer] += Cup.POINTS[place] ?? 0; });
         this.results.push([...order]);
     }
 

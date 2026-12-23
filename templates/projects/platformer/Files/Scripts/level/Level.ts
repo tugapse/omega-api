@@ -1,7 +1,4 @@
-import { ClassMetadata, ClassType, SceneEntity } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
-import { Signal } from "../core/Signal";
-import { Spawner } from "../core/Spawner";
+import { ClassMetadata, ClassType, Prefabs, SceneEntity, ScriptBehaviour, Signal } from "omega-game-engine";
 import { Vec3 } from "../core/Vec";
 import { STEP } from "../rules/body";
 import { TileGrid } from "../rules/TileGrid";
@@ -15,7 +12,7 @@ const MARGIN = 2;
 const MAX_STEPS = 24;
 
 /** Runs the level: it keeps the grid of solid tiles and moves every actor of the scene in fixed steps. */
-export class Level extends GameBehaviour {
+export class Level extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "Level", type: ClassType.EntityBehaviour, path: "Platformer/Level",
         description: "Runs the level: the solid tiles, and every actor of the scene, in fixed steps.",
@@ -31,15 +28,10 @@ export class Level extends GameBehaviour {
     private _actors: Actor[] = [];
     private readonly _blocks = new Map<string, HitBlock>();
     private readonly _spawned = new Map<Actor, SceneEntity>();
-    private _spawner: Spawner | null = null;
     private _elapsed = 0;
     private _owed = 0;
     private _halted = false;
     private _try = 0;
-
-    constructor() {
-        super("Level");
-    }
 
     /** Seconds since this try began. */
     get elapsed(): number {
@@ -47,13 +39,12 @@ export class Level extends GameBehaviour {
     }
 
     protected override onStart(): void {
-        this._spawner = new Spawner(this.scene);
     }
 
     /** Everything back in place. `fresh`: a new run, from the start of the level. */
     restart(fresh: boolean): void {
         this._try++;
-        for (const entity of this._spawned.values()) this._spawner?.remove(entity);
+        for (const entity of this._spawned.values()) this.scene.removeTree(entity);
         this._spawned.clear();
         this._actors = this.findAll(Actor).sort((a, b) => a._order - b._order);
         this._grid.clear();
@@ -113,16 +104,16 @@ export class Level extends GameBehaviour {
 
     /** Reads a prefab ahead, so that it appears at once when it is needed. */
     preload(prefab: string): void {
-        if (prefab) void this._spawner?.load(prefab);
+        if (prefab) void Prefabs.preload(this.scene, prefab);
     }
 
     /** Adds an actor from a prefab. It is gone again when the level restarts. */
     async spawn(prefab: string, position: Vec3): Promise<void> {
-        if (!prefab || !this._spawner) return;
+        if (!prefab) return;
         const attempt = this._try;
-        const entity = await this._spawner.spawn(prefab, { position });
+        const entity = await Prefabs.spawn(this.scene, prefab, { position });
         const actor = entity.getBehaviour(Actor as unknown as new () => Actor);
-        if (!actor || attempt !== this._try) return this._spawner.remove(entity);
+        if (!actor || attempt !== this._try) return this.scene.removeTree(entity);
         this._spawned.set(actor, entity);
         actor.begin(position);
         this._actors.push(actor);

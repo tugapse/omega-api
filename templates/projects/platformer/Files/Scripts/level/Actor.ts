@@ -1,5 +1,4 @@
-import { SceneEntity } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { SceneEntity, ScriptBehaviour } from "omega-game-engine";
 import { Vec3 } from "../core/Vec";
 import { Level } from "./Level";
 
@@ -8,7 +7,7 @@ import { Level } from "./Level";
  * steps, in order, so that a run depends only on what the player does, and
  * then asks each one to show itself where it is, once per frame.
  */
-export abstract class Actor extends GameBehaviour {
+export abstract class Actor extends ScriptBehaviour {
     /** Lower goes first in a step. */
     readonly _order: number = 50;
     /** Where the entity stood in the scene. */
@@ -61,7 +60,7 @@ export abstract class Actor extends GameBehaviour {
     }
 
     protected onShown(shown: boolean): void {
-        this.setShown(shown);
+        this.parent.setShown(shown);
     }
 
     protected get shown(): boolean {
@@ -75,7 +74,7 @@ export abstract class Actor extends GameBehaviour {
 
     /** The part of the model with this name. */
     protected needPart(name: string): SceneEntity {
-        const found = this.part(name);
+        const found = this.parent.findChild(name);
         if (!found) throw new Error(`${this.className} on "${this.parent.name}" needs a part called "${name}".`);
         return found;
     }

@@ -1,5 +1,4 @@
-import { Animator, ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { Animator, ClassMetadata, ClassType, NumberRange, ScriptBehaviour } from "omega-game-engine";
 import { Vec3 } from "../core/Vec";
 import { Level } from "../level/Level";
 import { LevelEvent } from "../level/LevelEvent";
@@ -16,7 +15,7 @@ const DEATH = { wait: 0.35, speed: 13, gravity: 40 };
 const TEAL: Vec3 = [0.15, 0.85, 0.75], ORANGE: Vec3 = [1, 0.5, 0.12], WHITE: Vec3 = [0.95, 0.96, 1];
 
 /** Bit's looks: where it faces, its clip, the squash of a jump, its size and its colours. */
-export class HeroLook extends GameBehaviour {
+export class HeroLook extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "HeroLook", type: ClassType.EntityBehaviour, path: "Platformer/Hero",
         description: "Animates the hero's model: the clips, the squash, the size and the colours.",
@@ -35,12 +34,8 @@ export class HeroLook extends GameBehaviour {
     private _fall = { height: 0, speed: DEATH.speed, time: 0 };
     private _materials: Materials | null = null;
 
-    constructor() {
-        super("HeroLook");
-    }
-
     protected override onReady(): void {
-        this._materials = new Materials(this.family());
+        this._materials = new Materials(this.parent.tree());
         this.own(this.need(Level)._happened.on((event) => this.react(event)));
     }
 
@@ -74,7 +69,7 @@ export class HeroLook extends GameBehaviour {
         const { _hurt: hurt } = hero._power;
         const blinks = hero._mood === "play" && hurt > 0 && Math.floor(hurt / 0.07) % 2 === 0;
         const shown = !blinks && b.y + this._fall.height > -4;
-        if (shown !== this.parent.show) this.setShown(shown);
+        if (shown !== this.parent.show) this.parent.setShown(shown);
     }
 
     private facing(hero: Hero): number {
@@ -104,7 +99,7 @@ export class HeroLook extends GameBehaviour {
     }
 
     private animate(hero: Hero, dt: number): void {
-        const animator = this.family().map((e) => e.getBehaviour(Animator)).find(Boolean);
+        const animator = this.parent.tree().map((e) => e.getBehaviour(Animator)).find(Boolean);
         if (!animator?.clipList.length) return;
         const b = hero._body, speed = Math.abs(b.vx);
         let clip = Clip.Idle;

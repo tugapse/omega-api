@@ -1,6 +1,4 @@
-import { ClassMetadata, ClassType } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
-import { Signal } from "../core/Signal";
+import { ClassMetadata, ClassType, ScriptBehaviour, Signal } from "omega-game-engine";
 import { Dialogue } from "../rules/Dialogue";
 import { Health } from "../rules/Health";
 import { Inventory, ItemKind } from "../rules/Inventory";
@@ -11,7 +9,7 @@ import { Quest } from "../rules/Quest";
  * who is talking. The other behaviours find it in the scene and change it;
  * the HUD shows it.
  */
-export class RpgGame extends GameBehaviour {
+export class RpgGame extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "RpgGame", type: ClassType.EntityBehaviour, path: "Mini RPG",
         description: "The game's state: inventory, hearts, the quest and the dialogue on show.",
@@ -32,10 +30,6 @@ export class RpgGame extends GameBehaviour {
     private _quest = new Quest(3);
     private _dialogue = new Dialogue();
 
-    constructor() {
-        super("RpgGame");
-    }
-
     get inventory(): Inventory { return this._inventory; }
     get health(): Health { return this._health; }
     get quest(): Quest { return this._quest; }
@@ -50,7 +44,7 @@ export class RpgGame extends GameBehaviour {
         this._dialogue = new Dialogue();
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         if (!this.paused) this._health.step(dt);
     }
 

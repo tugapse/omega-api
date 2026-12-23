@@ -1,22 +1,18 @@
-import { ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, range, ScriptBehaviour, tooltip, unit } from "omega-game-engine";
 import { RaceTrack } from "./RaceTrack";
 
 /** Keeps the line and its gantry at the start of the road, as wide as it is. */
-export class StartLine extends GameBehaviour {
+export class StartLine extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "StartLine", type: ClassType.EntityBehaviour, path: "Drift/Track",
         description: "Stays across the start of the track.",
     };
 
-    /** The width of the model. Metres. */
-    modelWidth = new NumberRange(18, 1, 60, 0.1);
+    @tooltip("The width of the model: it is stretched to the width of the road.")
+    @unit("m") @range(1, 60, 0.1)
+    modelWidth = 18;
 
     private _version = 0;
-
-    constructor() {
-        super("StartLine");
-    }
 
     override update(elapsed: number): void {
         super.update(elapsed);
@@ -26,6 +22,6 @@ export class StartLine extends GameBehaviour {
         const { samples: [at], kerbEdge } = track.line;
         this.transform.setLocalPosition(at.x, 0, -at.y);
         this.transform.setLocalRotation(0, (Math.atan2(at.ty, at.tx) * 180) / Math.PI, 0);
-        this.transform.setLocalScale(1, 1, (kerbEdge * 2) / this.modelWidth.value);
+        this.transform.setLocalScale(1, 1, (kerbEdge * 2) / this.modelWidth);
     }
 }

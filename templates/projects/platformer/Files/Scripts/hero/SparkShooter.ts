@@ -1,19 +1,14 @@
-import { ClassMetadata, ClassType } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, ScriptBehaviour } from "omega-game-engine";
 import { Level } from "../level/Level";
 import { Hero } from "./Hero";
 import { Spark } from "./Spark";
 
 /** Shoots the sparks of the scene: as many at once as there are. */
-export class SparkShooter extends GameBehaviour {
+export class SparkShooter extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "SparkShooter", type: ClassType.EntityBehaviour, path: "Platformer/Hero",
         description: "Shoots the Spark entities of the scene: as many at once as there are.",
     };
-
-    constructor() {
-        super("SparkShooter");
-    }
 
     shoot(): void {
         const level = this.need(Level), { body, facing } = this.need(Hero)._motion;

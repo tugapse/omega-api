@@ -1,6 +1,6 @@
 import { ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
-import { Track } from "../rules/trackLine";
-import { Props, PropSpot } from "./Props";
+import { Track } from "../rules/Track";
+import { Props, PropSpot, SeededRandom } from "./Props";
 
 /** Copies of a model in a ring far round the track, such as mountains. */
 export class RingOfProps extends Props {
@@ -16,13 +16,13 @@ export class RingOfProps extends Props {
     /** They are too far for their shadows to be seen. */
     override castShadows = false;
 
-    protected spots({ samples }: Track, random: () => number): PropSpot[] {
+    protected spots({ samples }: Track, random: SeededRandom): PropSpot[] {
         const middle = (values: number[]) => (Math.min(...values) + Math.max(...values)) / 2;
         const cx = middle(samples.map((s) => s.x)), cy = middle(samples.map((s) => s.y));
         const radius = Math.max(...samples.map((s) => Math.hypot(s.x - cx, s.y - cy))) + this.beyond.value;
         return Array.from({ length: this.count.value }, (_, i) => {
-            const angle = ((i + random() * 0.4) / this.count.value) * Math.PI * 2;
-            return { x: cx + Math.cos(angle) * radius, y: cy + Math.sin(angle) * radius, turn: random() * Math.PI * 2, ...this.size(random) };
+            const angle = ((i + random.next() * 0.4) / this.count.value) * Math.PI * 2;
+            return { x: cx + Math.cos(angle) * radius, y: cy + Math.sin(angle) * radius, turn: random.next() * Math.PI * 2, ...this.size(random) };
         });
     }
 }

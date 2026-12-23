@@ -39,10 +39,6 @@ export class Hero extends Actor {
     private _tuning: HeroTuning = HERO_TUNING;
     private _platforms: Platform[] = [];
 
-    constructor() {
-        super("Hero");
-    }
-
     get _body(): Body {
         return this._motion.body;
     }

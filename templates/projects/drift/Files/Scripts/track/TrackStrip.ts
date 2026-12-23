@@ -1,5 +1,5 @@
 import { ClassMetadata, ClassType, JsonSerializedData, MeshData, MeshRendererBehaviour } from "omega-game-engine";
-import { Track } from "../rules/trackLine";
+import { Track } from "../rules/Track";
 import { RaceTrack } from "./RaceTrack";
 import { StripMesh } from "./strips";
 

@@ -11,10 +11,6 @@ export class Checkpoint extends Actor {
 
     override readonly _order = 70;
 
-    constructor() {
-        super("Checkpoint");
-    }
-
     override reset(fresh: boolean): void {
         super.reset(fresh);
         this.onShown(this.shown);
@@ -32,8 +28,8 @@ export class Checkpoint extends Actor {
     }
 
     protected override onShown(shown: boolean): void {
-        this.setShown(shown);
-        this.setShown(shown && this.reached, this.needPart("Flag on"));
-        this.setShown(shown && !this.reached, this.needPart("Flag off"));
+        this.parent.setShown(shown);
+        this.needPart("Flag on").setShown(shown && this.reached);
+        this.needPart("Flag off").setShown(shown && !this.reached);
     }
 }

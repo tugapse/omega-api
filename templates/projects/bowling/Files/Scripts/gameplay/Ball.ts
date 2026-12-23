@@ -1,5 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange, PhysicsWorld, RigidBodyBehaviour } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, NumberRange, PhysicsWorld, RigidBodyBehaviour, ScriptBehaviour } from "omega-game-engine";
 import { Quats, Vec, Vec3 } from "../core/Vec";
 import { BALL, ThrowParams } from "../rules/throwing";
 import { Lane } from "./Lane";
@@ -9,7 +8,7 @@ const GRAVITY = 9.81;
 const SLIP_PER_IMPULSE = 3.5;
 
 /** The bowling ball: thrown with a speed, an angle and a spin, and dragged by the lane as it slides. */
-export class Ball extends GameBehaviour {
+export class Ball extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "Ball", type: ClassType.EntityBehaviour, path: "Bowling",
         description: "Throws the ball and makes the lane's oil slow, roll and hook it.",
@@ -20,10 +19,6 @@ export class Ball extends GameBehaviour {
 
     private _body!: RigidBodyBehaviour;
     private _lane!: Lane;
-
-    constructor() {
-        super("Ball");
-    }
 
     protected override onStart(): void {
         this._body = this.parent.getBehaviour(RigidBodyBehaviour)!;
@@ -48,7 +43,7 @@ export class Ball extends GameBehaviour {
     }
 
     set visible(visible: boolean) {
-        this.setShown(visible);
+        this.parent.setShown(visible);
     }
 
     /** Waits at the foul line, `x` metres from the centre and `height` above its rest. */

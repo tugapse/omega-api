@@ -11,7 +11,4 @@ export class FairwayPoint extends CourseMark {
     /** The order from the tee: 1 is the first. */
     order = new NumberRange(1, 1, 20, 1);
 
-    constructor() {
-        super("FairwayPoint");
-    }
 }
