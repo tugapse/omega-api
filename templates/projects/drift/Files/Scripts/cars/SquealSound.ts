@@ -1,10 +1,8 @@
-import { AudioEmitterBehaviour, ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
+import { AudioEmitterBehaviour, ClassMetadata, ClassType, range } from "omega-game-engine";
 import { Ease } from "../core/Ease";
 import { GameBehaviour } from "../core/GameBehaviour";
 import { RaceField } from "../gameplay/RaceField";
 import { RaceGame } from "../gameplay/RaceGame";
-import { driftAngle } from "../rules/car";
-import { isDrifting } from "../rules/driftScore";
 
 /** The player's tyres: the loop of the emitter beside it, louder the more the car slides. */
 export class SquealSound extends GameBehaviour {
@@ -13,16 +11,19 @@ export class SquealSound extends GameBehaviour {
         description: "Plays this entity's squeal loop while the player slides.",
     };
 
-    volume = new NumberRange(0.35, 0, 1, 0.01);
+    @range(0, 1, 0.01)
+    volume = 0.35;
 
     constructor() {
         super("SquealSound");
     }
 
     protected override onUpdate(dt: number): void {
-        const emitter = this.parent.getBehaviour(AudioEmitterBehaviour)!, car = this.need(RaceField).player?.car.state;
-        const slide = car && this.need(RaceGame).isDriving && isDrifting(car) ? Math.min(1, Math.abs(driftAngle(car)) * 2) : 0;
-        emitter.volume = Ease.lerp(emitter.volume, slide * this.volume.value, Ease.follow(14, dt));
+        const emitter = this.parent.getBehaviour(AudioEmitterBehaviour)!;
+        const car = this.need(RaceField).player?.car.state;
+        const sliding = !!car && this.need(RaceGame).isDriving && car.isDrifting;
+        const slide = sliding ? Math.min(1, Math.abs(car.driftAngle) * 2) : 0;
+        emitter.volume = Ease.lerp(emitter.volume, slide * this.volume, Ease.follow(14, dt));
         emitter.pitch = 0.9 + slide * 0.3;
     }
 }

@@ -1,4 +1,4 @@
-import { TrackSpec } from "../Files/Scripts/rules/trackLine";
+import { TrackSpec } from "../Files/Scripts/rules/Track";
 
 export type Theme = "city" | "desert" | "snow";
 export interface TestTrack extends TrackSpec { name: string; theme: Theme }
