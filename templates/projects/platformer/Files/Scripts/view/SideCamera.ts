@@ -32,10 +32,6 @@ export class SideCamera extends Actor {
     private _wobble = 0;
     private _time = 0;
 
-    constructor() {
-        super("SideCamera");
-    }
-
     protected override onReady(): void {
         this.own(this.level._happened.on((event) => this.react(event)));
     }

@@ -1,4 +1,4 @@
-import { Signal } from "../core/Signal";
+import { Signal } from "omega-game-engine";
 import { ClubId, clubOf, CLUBS, lieFactor, MIN_POWER, REACH, shotFor, suggestClub } from "../rules/clubs";
 import type { Shot } from "../rules/ballFlight";
 import { directionTo, distance, Spot } from "../rules/surfaces";

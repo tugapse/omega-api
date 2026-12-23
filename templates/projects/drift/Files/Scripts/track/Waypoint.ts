@@ -1,8 +1,7 @@
-import { ClassMetadata, ClassType, min, tooltip } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, min, ScriptBehaviour, tooltip } from "omega-game-engine";
 
 /** A point the road goes through. Move it in the editor and the road follows. */
-export class Waypoint extends GameBehaviour {
+export class Waypoint extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "Waypoint", type: ClassType.EntityBehaviour, path: "Drift/Track",
         description: "The road goes through this entity, in the order of the numbers.",
@@ -12,7 +11,4 @@ export class Waypoint extends GameBehaviour {
     @min(1)
     order = 1;
 
-    constructor() {
-        super("Waypoint");
-    }
 }

@@ -1,5 +1,4 @@
-import { AudioEmitterBehaviour, ClassMetadata, ClassType } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { AudioEmitterBehaviour, ClassMetadata, ClassType, ScriptBehaviour } from "omega-game-engine";
 import { ClubId } from "../rules/clubs";
 import { GolfBall } from "./GolfBall";
 import { GolfGame } from "./GolfGame";
@@ -9,15 +8,11 @@ const STRIKES: Record<ClubId, string> = { driver: "wood", wood: "wood", iron: "i
 const JOYS = ["", "", "good", "great", "best"];
 
 /** Plays the swings, the ball and the jingles on the emitter beside it. */
-export class GolfSounds extends GameBehaviour {
+export class GolfSounds extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "GolfSounds", type: ClassType.EntityBehaviour, path: "Golf/Sound",
         description: "Plays this entity's sounds for the swings, the ball and the results.",
     };
-
-    constructor() {
-        super("GolfSounds");
-    }
 
     protected override onStart(): void {
         const game = this.need(GolfGame), ball = this.need(GolfBall);

@@ -1,6 +1,7 @@
-import { Ease } from "../core/Ease";
+import { Smooth } from "omega-game-engine";
 import { CarInput } from "./CarInput";
 import { CarState } from "./CarState";
+import { DriftHandling } from "./DriftHandling";
 
 /**
  * Moves a car, one short step at a time. An arcade model, made to be easy to
@@ -11,12 +12,16 @@ import { CarState } from "./CarState";
  * 3. the engine and the brakes push along the nose;
  * 4. the tyres take away the sideways slide, quickly on the road and slowly
  *    with the handbrake on, which lets the tail swing out.
+ *
+ * Once the tail is far enough out, `DriftHandling` takes over until the
+ * tyres hold again. The engine's pull follows the accelerator a little
+ * behind, in both cases.
  */
 export class CarPhysics {
     /** Seconds of each step: the race always moves the cars by this much. */
     static readonly STEP = 1 / 120;
     /** The turbo: pull and top speed times this. */
-    static readonly BOOST = 1.3;
+    static readonly BOOST = CarState.BOOST;
     static readonly GRAVITY = 9.81;
     /** How quickly (1/s) the car's turn follows what the wheels ask. */
     static readonly TURN_RESPONSE = 12;
@@ -24,12 +29,27 @@ export class CarPhysics {
     static readonly HANDBRAKE_TURN = 1.5;
     static readonly HANDBRAKE_LIMIT = 1.8;
 
-    constructor(readonly car: CarState) { }
+    private readonly drifting: DriftHandling;
+
+    constructor(readonly car: CarState) {
+        this.drifting = new DriftHandling(car);
+    }
 
     step(input: CarInput, dt = CarPhysics.STEP): void {
         const car = this.car;
         car.boost = Math.max(0, car.boost - dt);
+        this.revEngine(input, dt);
         this.turnWheels(input, dt);
+        if (car.handling === "drift") this.drifting.drift(input, dt);
+        else if (car.handling === "spin") this.drifting.spinning(input, dt);
+        else this.grip(input, dt);
+        car.x += car.vx * dt;
+        car.y += car.vy * dt;
+    }
+
+    /** On the tyres: the car goes where its wheels point, until the handbrake swings the tail into a drift. */
+    private grip(input: CarInput, dt: number): void {
+        const car = this.car;
         this.chooseDirection(input);
         this.turnBody(input, dt);
         // Measured after the turn: the velocity still points the old way.
@@ -38,18 +58,28 @@ export class CarPhysics {
         forward = this.pushAlong(forward, input, dt);
         side = this.holdSideways(side, input, dt);
         car.setVelocity(forward, side);
-        car.x += car.vx * dt;
-        car.y += car.vy * dt;
+        this.drifting.tryStart(input);
+    }
+
+    /**
+     * The engine's pull goes up quickly with the accelerator (slowly in a
+     * drift), and down slowly when it is let go; the brake cuts it.
+     */
+    private revEngine(input: CarInput, dt: number): void {
+        const car = this.car, spec = car.spec;
+        const target = car.reversing || input.brake > 0.05 ? 0 : Smooth.clamp(input.throttle);
+        const rise = car.handling === "drift" ? spec.driftPowerRise : spec.powerRise;
+        const rate = input.brake > 0.05 ? spec.powerRise : target > car.power ? rise : spec.powerFall;
+        car.power = Smooth.towards(car.power, target, rate * dt);
     }
 
     /** The front wheels turn less at speed, at a set rate. */
     private turnWheels(input: CarInput, dt: number): void {
         const car = this.car, spec = car.spec;
-        const fast = Ease.clamp(Math.abs(car.forwardSpeed) / spec.topSpeed);
-        const lock = Ease.lerp(spec.steering, spec.fastSteering, fast);
+        const lock = spec.lockAt(car.forwardSpeed);
         // Steering right (+) turns the wheels to the right (-).
-        const wanted = -Ease.clamp(input.steer, -1, 1) * lock;
-        car.wheel = Ease.towards(car.wheel, wanted, spec.steerRate * dt);
+        const wanted = -Smooth.clamp(input.steer, -1, 1) * lock;
+        car.wheel = Smooth.towards(car.wheel, wanted, spec.steerRate * dt);
     }
 
     /** The brake held at a standstill drives backwards; the throttle ends that. */
@@ -69,30 +99,24 @@ export class CarPhysics {
             wanted *= CarPhysics.HANDBRAKE_TURN;
             most *= CarPhysics.HANDBRAKE_LIMIT;
         }
-        wanted = Ease.clamp(wanted, -most, most);
-        car.spin += (wanted - car.spin) * Ease.follow(CarPhysics.TURN_RESPONSE, dt);
+        wanted = Smooth.clamp(wanted, -most, most);
+        car.spin += (wanted - car.spin) * Smooth.follow(CarPhysics.TURN_RESPONSE, dt);
         car.heading += car.spin * dt;
     }
 
     /** The engine, the brakes and the drag, along the nose. */
     private pushAlong(forward: number, input: CarInput, dt: number): number {
         const car = this.car, spec = car.spec;
-        const boost = car.boost > 0 ? CarPhysics.BOOST : 1;
         if (car.reversing) {
-            forward = Ease.towards(forward, -spec.reverseSpeed * input.brake, spec.acceleration * 0.6 * dt);
+            forward = Smooth.towards(forward, -spec.reverseSpeed * input.brake, spec.acceleration * 0.6 * dt);
         } else {
-            const top = spec.topSpeed * boost;
-            if (input.throttle > 0 && forward < top) {
-                // Full pull from a standstill, fading out on the way to the top speed.
-                const pull = spec.acceleration * boost * Math.min(1, 1.6 * (1 - forward / top));
-                forward += pull * input.throttle * dt;
-            }
-            if (input.brake > 0) forward = Ease.towards(forward, 0, spec.braking * input.brake * dt);
+            forward += car.pullAt(Math.max(0, forward)) * car.power * dt;
+            if (input.brake > 0) forward = Smooth.towards(forward, 0, spec.braking * input.brake * dt);
         }
-        if (input.handbrake) forward = Ease.towards(forward, 0, spec.braking * 0.25 * dt);
-        if (input.throttle < 0.05 && !car.reversing) forward = Ease.towards(forward, 0, spec.coasting * dt);
+        if (input.handbrake) forward = Smooth.towards(forward, 0, spec.braking * 0.25 * dt);
+        if (car.power < 0.05 && !car.reversing) forward = Smooth.towards(forward, 0, spec.coasting * dt);
         // The ground off the road holds the car back.
-        return Ease.towards(forward, 0, (car.surfaceDrag / spec.mass) * Math.abs(forward) * dt);
+        return Smooth.towards(forward, 0, (car.surfaceDrag / spec.mass) * Math.abs(forward) * dt);
     }
 
     /** The tyres take the sideways slide away; on worse ground, and with the handbrake, more slowly. */

@@ -13,12 +13,8 @@ export class Gate extends Actor {
     entrance = false;
     height = 6;
 
-    constructor() {
-        super("Gate");
-    }
-
     override update(elapsed: number): void {
-        this.part("Bars")?.transform.setLocalScale(1, this.height, 1);
+        this.parent.findChild("Bars")?.transform.setLocalScale(1, this.height, 1);
         super.update(elapsed);
     }
 

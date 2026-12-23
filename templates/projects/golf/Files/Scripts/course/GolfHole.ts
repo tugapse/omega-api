@@ -1,5 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange, TerrainBehaviour, TerrainVegetationBehaviour } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, NumberRange, ScriptBehaviour, TerrainBehaviour, TerrainVegetationBehaviour } from "omega-game-engine";
 import { NO_CUP } from "../rules/ballFlight";
 import { HoleMap } from "../rules/HoleMap";
 import { distance, distanceToLine, Spot } from "../rules/surfaces";
@@ -20,7 +19,7 @@ export interface Wind {
 }
 
 /** The hole of this scene: its name and par, and the course as the ball knows it. */
-export class GolfHole extends GameBehaviour {
+export class GolfHole extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "GolfHole", type: ClassType.EntityBehaviour, path: "Golf/Course",
         description: "The hole of this scene: name, par, wind and bounds.",
@@ -37,10 +36,6 @@ export class GolfHole extends GameBehaviour {
     private _map!: HoleMap;
     private _wind: Wind = { speed: 0, direction: 0 };
     private _targets: Spot[] = [];
-
-    constructor() {
-        super("GolfHole");
-    }
 
     get map(): HoleMap {
         return this._map;

@@ -29,10 +29,6 @@ export class MapHud extends HudBehaviour {
     private _picked = 0;
     private _opening = false;
 
-    constructor() {
-        super("MapHud");
-    }
-
     protected build({ root }: HudLayer): void {
         const progress = loadProgress(), map = element("div", { class: "map", parent: root });
         this._levels = levelNames(Scenes.names);
@@ -91,8 +87,8 @@ export class MapHud extends HudBehaviour {
         });
     }
 
-    protected override onUpdate(dt: number): void {
-        super.onUpdate(dt);
+    override update(dt: number): void {
+        super.update(dt);
         if (this._keys.pressed("ArrowDown", "s")) this.pick(this._picked + 1);
         if (this._keys.pressed("ArrowUp", "w")) this.pick(this._picked - 1);
         if (this._keys.pressed("ArrowRight", "d")) this.pick(this._picked + 3);

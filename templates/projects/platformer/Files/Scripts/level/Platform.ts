@@ -40,7 +40,7 @@ export abstract class Platform extends Actor {
     private fit(): void {
         if (this._built === this.width || !(this.width > 0)) return;
         this._built = this.width;
-        const plank = this.part("Plank"), left = this.part("Left end"), right = this.part("Right end");
+        const plank = this.parent.findChild("Plank"), left = this.parent.findChild("Left end"), right = this.parent.findChild("Right end");
         const y = -PLATFORM_THICKNESS / 2;
         plank?.transform.setLocalPosition(this.width / 2, y, 0);
         plank?.transform.setLocalScale(this.width - 2 * GAP, PLATFORM_THICKNESS, 1.3);

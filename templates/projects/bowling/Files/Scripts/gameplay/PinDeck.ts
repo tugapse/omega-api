@@ -1,19 +1,14 @@
-import { ClassMetadata, ClassType } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, ScriptBehaviour } from "omega-game-engine";
 import { Pin } from "./Pin";
 
 /** The ten pins, as one. */
-export class PinDeck extends GameBehaviour {
+export class PinDeck extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "PinDeck", type: ClassType.EntityBehaviour, path: "Bowling",
         description: "Racks the pins under it and tells which ones are standing.",
     };
 
     private _pins: Pin[] = [];
-
-    constructor() {
-        super("PinDeck");
-    }
 
     protected override onStart(): void {
         this._pins = this.findAll(Pin).sort((a, b) => a.number - b.number);

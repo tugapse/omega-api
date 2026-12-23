@@ -1,5 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, NumberRange, ScriptBehaviour } from "omega-game-engine";
 import { Level } from "../level/Level";
 import { Hero } from "./Hero";
 import { SparkShooter } from "./SparkShooter";
@@ -7,7 +6,7 @@ import { SparkShooter } from "./SparkShooter";
 export type Power = "small" | "big" | "spark";
 
 /** What the hero can take: its size, the sparks, the star, and the moment without harm after a hit. */
-export class HeroPower extends GameBehaviour {
+export class HeroPower extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "HeroPower", type: ClassType.EntityBehaviour, path: "Platformer/Hero",
         description: "The hero's power-ups: big, with sparks, and the star.",
@@ -25,10 +24,6 @@ export class HeroPower extends GameBehaviour {
     /** Waiting for room above to grow. */
     private _growing = false;
     private _runHeld = false;
-
-    constructor() {
-        super("HeroPower");
-    }
 
     get isBig(): boolean {
         return this._power !== "small";

@@ -1,5 +1,4 @@
-import { ClassMetadata, ClassType, PointLight, SceneEntity, SpriteRendererBehaviour } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, PointLight, SceneEntity, ScriptBehaviour, SpriteRendererBehaviour } from "omega-game-engine";
 import { Depth } from "../view/Depth";
 import { World } from "./World";
 
@@ -8,7 +7,7 @@ import { World } from "./World";
  * under it (a point light that casts 2D shadows) flickers with them. Nobody
  * walks through it.
  */
-export class Campfire extends GameBehaviour {
+export class Campfire extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "Campfire", type: ClassType.EntityBehaviour, path: "Mini RPG",
         description: "Animated flames and a flickering light that casts 2D shadows.",
@@ -24,12 +23,8 @@ export class Campfire extends GameBehaviour {
     private _color: [number, number, number] = [1, 1, 1];
     private _range = 0;
 
-    constructor() {
-        super("Campfire");
-    }
-
     protected override onStart(): void {
-        this._light = this.family().find((e: SceneEntity): e is PointLight => e instanceof PointLight) ?? null;
+        this._light = this.parent.tree().find((e: SceneEntity): e is PointLight => e instanceof PointLight) ?? null;
         if (this._light) {
             const c = this._light.color;
             this._color = [c.r, c.g, c.b];
@@ -50,7 +45,7 @@ export class Campfire extends GameBehaviour {
         }
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         this._time += dt;
         const sprite = this.parent.getBehaviour(SpriteRendererBehaviour);
         if (sprite) sprite.frame = Math.floor(this._time * this.fps) % Math.max(1, sprite.frameCount);

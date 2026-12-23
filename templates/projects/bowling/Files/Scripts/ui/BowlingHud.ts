@@ -29,10 +29,6 @@ export class BowlingHud extends HudBehaviour {
     private _game!: BowlingGame;
     private _trail!: SwipeTrail;
 
-    constructor() {
-        super("BowlingHud");
-    }
-
     protected build({ root }: HudLayer): void {
         const game = this._game = this.need(BowlingGame);
         this._trail = new SwipeTrail(root, this.need(PlayerControls));
@@ -76,8 +72,8 @@ export class BowlingHud extends HudBehaviour {
         return this._save.get("throws", 0);
     }
 
-    protected override onUpdate(dt: number): void {
-        super.onUpdate(dt);
+    override update(dt: number): void {
+        super.update(dt);
         this._trail?.draw(["aim", "approach"].includes(this._game.stage) && !this._game.player.cpu);
     }
 }

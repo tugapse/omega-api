@@ -1,5 +1,4 @@
-import { Camera, ClassMetadata, ClassType } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { Camera, ClassMetadata, ClassType, ScriptBehaviour } from "omega-game-engine";
 import { Hero } from "../hero/Hero";
 import { World } from "../world/World";
 import { CameraBounds } from "../rules/CameraBounds";
@@ -8,7 +7,7 @@ import { CameraBounds } from "../rules/CameraBounds";
  * The camera above the map: it goes on an orthographic camera, eases after
  * the hero and never shows what is past the map's edge.
  */
-export class TopDownCamera extends GameBehaviour {
+export class TopDownCamera extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "TopDownCamera", type: ClassType.EntityBehaviour, path: "Mini RPG",
         description: "Follows the hero from above, inside the map.",
@@ -17,15 +16,11 @@ export class TopDownCamera extends GameBehaviour {
     /** How fast it catches up: higher is tighter. */
     follow = 6;
 
-    constructor() {
-        super("TopDownCamera");
-    }
-
     protected override onReady(): void {
         this.aim(1);
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         this.aim(1 - Math.exp(-this.follow * dt));
     }
 

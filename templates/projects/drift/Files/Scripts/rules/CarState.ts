@@ -11,11 +11,19 @@ export interface CarSpot {
     heading: number;
 }
 
+/**
+ * How the car is holding the road: on its tyres, in a drift the driver holds
+ * with the wheel and the throttle, or spinning after the tail got away.
+ */
+export type Handling = "grip" | "drift" | "spin";
+
 /** Where a car is and how it moves. `CarPhysics` moves it, step by step. */
 export class CarState implements CarSpot {
     /** A slide counts as a drift past this angle (rad) and this speed (m/s). */
     static readonly DRIFT_ANGLE = 0.21;
     static readonly DRIFT_SPEED = 10;
+    /** The turbo: pull and top speed times this. */
+    static readonly BOOST = 1.3;
 
     x: number;
     y: number;
@@ -34,6 +42,14 @@ export class CarState implements CarSpot {
     reversing = false;
     /** Turbo time left (s): more pull and a higher top speed while it lasts. */
     boost = 0;
+    /** The engine's pull, 0 to 1: it follows the accelerator, a little behind. */
+    power = 0;
+    handling: Handling = "grip";
+    /** Which way the drift goes round: 1 to the left, -1 to the right; and how long it has lasted (s). */
+    driftSide = 0;
+    driftTime = 0;
+    /** Seconds of the spin left, before the tyres take hold again. */
+    spinTime = 0;
 
     constructor(readonly spec: CarSpec = new CarSpec(), spot: CarSpot = { x: 0, y: 0, heading: 0 }) {
         this.x = spot.x;
@@ -73,6 +89,18 @@ export class CarState implements CarSpot {
         return Math.abs(this.sideSpeed) > 2.5 && this.speed > 4;
     }
 
+    /** The tail got away: the car spins and the driver has lost it for a moment. */
+    get isSpinning(): boolean {
+        return this.handling === "spin";
+    }
+
+    /** How hard (m/s²) the engine can pull at this speed, at full power: it fades out on the way to the top speed. */
+    pullAt(speed: number): number {
+        const boost = this.boost > 0 ? CarState.BOOST : 1, top = this.spec.topSpeed * boost;
+        if (speed >= top) return 0;
+        return this.spec.acceleration * boost * Math.min(1, 1.6 * (1 - speed / top));
+    }
+
     /** Sets the velocity from its parts along and across the nose. */
     setVelocity(forward: number, side: number): void {
         const cos = Math.cos(this.heading), sin = Math.sin(this.heading);
@@ -85,7 +113,9 @@ export class CarState implements CarSpot {
         this.x = spot.x;
         this.y = spot.y;
         this.heading = spot.heading;
-        this.vx = this.vy = this.spin = this.wheel = this.boost = 0;
+        this.vx = this.vy = this.spin = this.wheel = this.boost = this.power = 0;
         this.reversing = false;
+        this.handling = "grip";
+        this.driftSide = this.driftTime = this.spinTime = 0;
     }
 }

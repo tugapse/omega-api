@@ -10,7 +10,7 @@ export class Battery extends Item {
     };
 
     constructor() {
-        super("Battery");
+        super();
         this.speed.value = 3;
     }
 

@@ -10,7 +10,7 @@ export class BigCoin extends Coin {
     };
 
     constructor() {
-        super("BigCoin");
+        super();
         this.reach = 0.5;
         this.turn = 120;
     }

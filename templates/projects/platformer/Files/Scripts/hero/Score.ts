@@ -26,10 +26,6 @@ export class Score extends Actor {
     _big: boolean[] = [];
     private _chain = 0;
 
-    constructor() {
-        super("Score");
-    }
-
     get lives(): number {
         return this._lives;
     }

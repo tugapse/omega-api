@@ -10,7 +10,7 @@ export class Elder extends Npc {
     };
 
     constructor() {
-        super("Elder");
+        super();
         this.speaker = "Elder";
     }
 

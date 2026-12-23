@@ -1,6 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
-import { Ease } from "../core/Ease";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, NumberRange, ScriptBehaviour, Smooth } from "omega-game-engine";
 import { Vec, Vec3 } from "../core/Vec";
 import { distance, Spot, spotAlong } from "../rules/surfaces";
 import { GolfGame } from "./GolfGame";
@@ -11,7 +9,7 @@ interface View {
 }
 
 /** Frames the game: over the hole, behind the ball, then after it. In the menu it stays where it was put in the editor. */
-export class GolfCamera extends GameBehaviour {
+export class GolfCamera extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "GolfCamera", type: ClassType.EntityBehaviour, path: "Golf",
         description: "Moves this camera to the best view of each moment.",
@@ -36,10 +34,6 @@ export class GolfCamera extends GameBehaviour {
     private _fog = 0;
     private _cut = false;
 
-    constructor() {
-        super("GolfCamera");
-    }
-
     protected override onStart(): void {
         this._game = this.need(GolfGame);
         this._home = Vec.of(this.transform.worldPosition);
@@ -50,15 +44,15 @@ export class GolfCamera extends GameBehaviour {
         this.own(this._game.onMap.on((shown) => { this.scene.sceneFog.density = this._fog * (shown ? this.mapFog.value : 1); }));
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         // The course is read in the first frames.
         if (!this._game.target) return;
         const { stage } = this._game;
         if (stage === "menu") this._cut = true;
         const view = stage === "menu" ? this.fromHome() : this.view();
         const inFlight = stage === "flight";
-        this._eye = Vec.lerp(this._eye, view.eye, this._cut ? 1 : Ease.follow(inFlight ? 3 : 4, dt));
-        this._look = Vec.lerp(this._look, view.look, this._cut ? 1 : Ease.follow(inFlight ? 10 : 5, dt));
+        this._eye = Vec.lerp(this._eye, view.eye, this._cut ? 1 : Smooth.follow(inFlight ? 3 : 4, dt));
+        this._look = Vec.lerp(this._look, view.look, this._cut ? 1 : Smooth.follow(inFlight ? 10 : 5, dt));
         this._cut = false;
         this.transform.setLocalPosition(...this._eye);
         this.transform.lookAt(this._look);
@@ -88,7 +82,7 @@ export class GolfCamera extends GameBehaviour {
     private overTheHole(): View {
         const tee = this._game.parts.ball.spot, { cup } = this._game.target.field;
         const length = distance(tee, cup), line = Math.atan2(cup.x - tee.x, tee.z - cup.z);
-        const t = Ease.smooth(this._intro), middle = this.at(spotAlong(tee, line, length / 2));
+        const t = Smooth.step(0, 1, this._intro), middle = this.at(spotAlong(tee, line, length / 2));
         return {
             eye: Vec.lerp(this.at(spotAlong(tee, line, length + 40), 45), this.at(spotAlong(tee, line, -6), 3), t),
             look: Vec.lerp(middle, [cup.x, middle[1], cup.z], (1 - t) * 0.6),

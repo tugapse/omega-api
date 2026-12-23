@@ -15,10 +15,6 @@ export class Blob extends Enemy {
     protected readonly _size = { w: 0.8, h: 0.75 };
     private _flat = 0;
 
-    constructor() {
-        super("Blob");
-    }
-
     override get inPlay(): boolean {
         return super.inPlay && this._flat === 0;
     }

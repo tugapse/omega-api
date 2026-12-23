@@ -16,10 +16,6 @@ export class Coin extends Actor {
     turn = 180;
     private _time = 0;
 
-    constructor(className = "Coin") {
-        super(className);
-    }
-
     override step(_dt: number): void {
         if (!this._present) return;
         const hero = this.need(Hero), b = hero._body, { x, y } = this._home;

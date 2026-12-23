@@ -1,5 +1,4 @@
-import { SceneEntity } from "omega-game-engine";
-import { Spawner } from "../core/Spawner";
+import { Prefabs, SceneEntity } from "omega-game-engine";
 import { Hero } from "../hero/Hero";
 import { Actor } from "../level/Actor";
 import { Gate } from "../level/Gate";
@@ -38,13 +37,13 @@ export abstract class Boss extends Actor {
     }
 
     protected override onReady(): void {
-        if (this.shotPrefab) void this.makeShots(new Spawner(this.scene));
+        if (this.shotPrefab) void this.makeShots();
     }
 
-    private async makeShots(spawner: Spawner): Promise<void> {
+    private async makeShots(): Promise<void> {
         for (let i = 0; i < SHOTS; i++) {
-            const shot = await spawner.spawn(this.shotPrefab, { name: `Shot ${i + 1}` });
-            this.setShown(false, shot);
+            const shot = await Prefabs.spawn(this.scene, this.shotPrefab, { name: `Shot ${i + 1}` });
+            shot.setShown(false);
             this._shots.push(shot);
         }
     }
@@ -96,7 +95,7 @@ export abstract class Boss extends Actor {
 
     private drawShot(entity: SceneEntity, index: number): void {
         const shot = this._state.shots[index];
-        if (entity.show !== !!shot) this.setShown(!!shot, entity);
+        if (entity.show !== !!shot) entity.setShown(!!shot);
         if (!shot) return;
         entity.transform.setLocalPosition(shot.body.x, shot.body.y + shot.body.h / 2, 0);
         entity.transform.setLocalRotation(shot.time * this.shotTurn, 0, 0);

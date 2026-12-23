@@ -12,7 +12,7 @@ export class Geode extends Boss {
     protected readonly _pattern = geode;
 
     constructor() {
-        super("Geode");
+        super();
         this.title = "Geode";
     }
 

@@ -1,7 +1,5 @@
-import { Camera, ClassMetadata, ClassType, NumberRange, Pointer, PointerState, Resources } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { Camera, ClassMetadata, ClassType, NumberRange, Pointer, PointerState, Resources, ScriptBehaviour, Signal } from "omega-game-engine";
 import { Keys } from "../core/Keys";
-import { Signal } from "../core/Signal";
 import { gestureToThrow, Point, swipeTurn } from "../rules/swipe";
 import { ThrowParams } from "../rules/throwing";
 
@@ -21,7 +19,7 @@ export interface Swipe {
  * bowl and curve the swipe for spin. With the keyboard: arrows move, A and D
  * aim, Space bowls, Q and E bowl with spin, P pauses.
  */
-export class PlayerControls extends GameBehaviour {
+export class PlayerControls extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "PlayerControls", type: ClassType.EntityBehaviour, path: "Bowling",
         description: "Turns swipes, taps and keys into moves, aims and throws.",
@@ -47,10 +45,6 @@ export class PlayerControls extends GameBehaviour {
     private readonly _swipes = new Map<number, Swipe>();
     private _last: Swipe | null = null;
     private _canvas!: HTMLCanvasElement;
-
-    constructor() {
-        super("PlayerControls");
-    }
 
     /** The last swipe, to draw its trail. */
     get lastSwipe(): Swipe | null {
@@ -103,7 +97,7 @@ export class PlayerControls extends GameBehaviour {
         this.onAimAt.emit({ x: ray.origin[0] + ray.direction[0] * distance, z: ray.origin[2] + ray.direction[2] * distance });
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         const keys = this._keys;
         const side = Number(keys.held("arrowright")) - Number(keys.held("arrowleft"));
         const turn = Number(keys.held("d")) - Number(keys.held("a"));

@@ -1,9 +1,6 @@
-import { ClassMetadata, ClassType, header, range, unit } from "omega-game-engine";
+import { ClassMetadata, ClassType, header, Prefabs, range, ScriptBehaviour, Signal, unit } from "omega-game-engine";
 import { Car } from "../cars/Car";
 import { CarBody } from "../cars/CarBody";
-import { GameBehaviour } from "../core/GameBehaviour";
-import { Signal } from "../core/Signal";
-import { Spawner } from "../core/Spawner";
 import { CarCollisions } from "../rules/CarCollisions";
 import { CarInput } from "../rules/CarInput";
 import { CarPhysics } from "../rules/CarPhysics";
@@ -37,7 +34,7 @@ export interface PlayerStep {
  * (`CarPhysics.STEP`), so the race is the same at any frame rate, and shows
  * them between their last two steps.
  */
-export class RaceField extends GameBehaviour {
+export class RaceField extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "RaceField", type: ClassType.EntityBehaviour, path: "Drift",
         description: "Puts the cars on the grid and runs the race.",
@@ -68,18 +65,12 @@ export class RaceField extends GameBehaviour {
 
     private _track!: Track;
     private _racers: Racer[] = [];
-    private _spawner!: Spawner;
     /** Time not yet stepped (s). */
     private _pending = 0;
     /** The latest call for cars: an older one still loading gives up. */
     private _request = 0;
 
-    constructor() {
-        super("RaceField");
-    }
-
     protected override onStart(): void {
-        this._spawner = new Spawner(this.scene);
     }
 
     get track(): Track {
@@ -104,10 +95,10 @@ export class RaceField extends GameBehaviour {
         this.removeCars();
         const racers: Racer[] = [];
         for (const entry of entries) {
-            const entity = await this._spawner.spawn(entry.carPrefab, { name: entry.name });
+            const entity = await Prefabs.spawn(this.scene, entry.carPrefab, { name: entry.name });
             racers.push(new Racer(entry.name, entity.getBehaviour(Car)!, entry.driver, track, this.laps));
             if (request !== this._request) {
-                for (const racer of racers) this._spawner.remove(racer.car.parent);
+                for (const racer of racers) this.scene.removeTree(racer.car.parent);
                 return false;
             }
             if (entry.paint) entity.getBehaviour(CarBody)?.paint(...entry.paint);
@@ -132,7 +123,7 @@ export class RaceField extends GameBehaviour {
         racer.place = this._track.keepInside(racer.car.state, racer.place.index);
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         if (!this.running || !this._racers.length) return;
         this._pending = Math.min(this._pending + dt, CarPhysics.STEP * MOST_STEPS);
         // A step may end the race and stop it.
@@ -171,7 +162,7 @@ export class RaceField extends GameBehaviour {
     }
 
     private removeCars(): void {
-        for (const racer of this._racers) this._spawner.remove(racer.car.parent);
+        for (const racer of this._racers) this.scene.removeTree(racer.car.parent);
         this._racers = [];
     }
 }

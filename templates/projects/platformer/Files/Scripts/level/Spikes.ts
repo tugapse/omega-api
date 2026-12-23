@@ -10,10 +10,6 @@ export class Spikes extends Actor {
 
     override readonly _order = 2;
 
-    constructor() {
-        super("Spikes");
-    }
-
     override reset(fresh: boolean): void {
         super.reset(fresh);
         this.level._grid.set(Math.floor(this._home.x), Math.round(this._home.y), "spikes");

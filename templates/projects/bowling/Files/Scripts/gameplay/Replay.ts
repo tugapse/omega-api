@@ -1,6 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange, PhysicsWorld, SceneEntity } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
-import { Signal } from "../core/Signal";
+import { ClassMetadata, ClassType, NumberRange, PhysicsWorld, SceneEntity, ScriptBehaviour, Signal } from "omega-game-engine";
 import { Quat, Quats, Vec, Vec3 } from "../core/Vec";
 import { Impact, Impacts } from "./Impacts";
 
@@ -10,7 +8,7 @@ interface Moment {
 }
 
 /** Records where things were during a roll, and plays it back in slow motion. */
-export class Replay extends GameBehaviour {
+export class Replay extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "Replay", type: ClassType.EntityBehaviour, path: "Bowling",
         description: "Shows the best rolls again, slowly.",
@@ -32,10 +30,6 @@ export class Replay extends GameBehaviour {
     private _impactTime = -1;
     private _playing = -1;
     private _next = 0;
-
-    constructor() {
-        super("Replay");
-    }
 
     protected override onStart(): void {
         this.own(this.need(Impacts).onImpact.on((impact) => {
@@ -89,7 +83,7 @@ export class Replay extends GameBehaviour {
         PhysicsWorld.main!.step(0); // puts every entity back where its body is
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         if (this._recording) this.capture(dt);
         if (!this.isPlaying) return;
         this._playing += dt * this.speed.value;

@@ -1,13 +1,10 @@
-import { ClassMetadata, ClassType, NumberRange, PhysicsWorld, SceneEntity } from "omega-game-engine";
-import { Ease } from "../../core/Ease";
-import { GameBehaviour } from "../../core/GameBehaviour";
-import { Spawner } from "../../core/Spawner";
+import { ClassMetadata, ClassType, NumberRange, PhysicsWorld, Prefabs, SceneEntity, ScriptBehaviour, Smooth } from "omega-game-engine";
 import { ObstacleKind, ObstacleSpec } from "../../rules/obstacleLanes";
 import { Ball } from "../Ball";
 import { Obstacle } from "./Obstacle";
 
 /** Puts the obstacles of a level on the lane, from prefabs, and moves them in step with the physics. */
-export class ObstacleCourse extends GameBehaviour {
+export class ObstacleCourse extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "ObstacleCourse", type: ClassType.EntityBehaviour, path: "Bowling/Obstacles",
         description: "Builds the lanes of the obstacle mode from these prefabs.",
@@ -21,7 +18,6 @@ export class ObstacleCourse extends GameBehaviour {
     /** Seconds to rise from under the lane, or sink. */
     riseTime = new NumberRange(0.9, 0.1, 3, 0.05);
 
-    private _spawner!: Spawner;
     private _ball!: Ball;
     private _layout: readonly ObstacleSpec[] = [];
     private _obstacles: Obstacle[] = [];
@@ -29,12 +25,7 @@ export class ObstacleCourse extends GameBehaviour {
     private _raised = 0;
     private _target = 1;
 
-    constructor() {
-        super("ObstacleCourse");
-    }
-
     protected override onStart(): void {
-        this._spawner = new Spawner(this.scene);
         this._ball = this.need(Ball);
         this.own(PhysicsWorld.main!.onBeforeStep((dt) => this.step(dt)));
     }
@@ -63,27 +54,27 @@ export class ObstacleCourse extends GameBehaviour {
     /** Changes what stands on the lane. It comes in sunk: `rise()` brings it up. */
     async build(layout: readonly ObstacleSpec[]): Promise<void> {
         this._layout = layout;
-        for (const obstacle of this._obstacles) this._spawner.remove(obstacle.parent);
+        for (const obstacle of this._obstacles) this.scene.removeTree(obstacle.parent);
         this._obstacles = [];
         this._clock = 0;
         this._raised = this._target = 0;
         const built = await Promise.all(layout.map((spec) => this.make(spec)));
         // Another lane was asked for while this one loaded, or the game stopped.
         if (this._layout !== layout || !this.scene?.isRunning) {
-            for (const obstacle of built) this._spawner.remove(obstacle.parent);
+            for (const obstacle of built) this.scene.removeTree(obstacle.parent);
             return;
         }
         this._obstacles = built;
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         if (this._raised === this._target) return;
-        this._raised = Ease.towards(this._raised, this._target, dt / this.riseTime.value);
-        for (const obstacle of this._obstacles) obstacle.raised = Ease.smooth(this._raised);
+        this._raised = Smooth.towards(this._raised, this._target, dt / this.riseTime.value);
+        for (const obstacle of this._obstacles) obstacle.raised = Smooth.step(0, 1, this._raised);
     }
 
     private async make(spec: ObstacleSpec): Promise<Obstacle> {
-        const root = await this._spawner.spawn(this.prefabOf(spec.kind), { position: [0, -1, 5] });
+        const root = await Prefabs.spawn(this.scene, this.prefabOf(spec.kind), { position: [0, -1, 5] });
         const obstacle = root.behaviours.find((b): b is Obstacle => b instanceof Obstacle)!;
         obstacle.setUp(spec);
         return obstacle;

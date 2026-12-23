@@ -1,5 +1,4 @@
-import { ClassMetadata, ClassType } from "omega-game-engine";
-import { GameBehaviour } from "../../core/GameBehaviour";
+import { ClassMetadata, ClassType, ScriptBehaviour } from "omega-game-engine";
 import { ObstacleSpec } from "../../rules/obstacleLanes";
 import { Ball } from "../Ball";
 
@@ -7,7 +6,7 @@ import { Ball } from "../Ball";
 const SINK = 0.5;
 
 /** Something that stands on the lane: this one just stands there. The ones that move build on it. */
-export class Obstacle extends GameBehaviour {
+export class Obstacle extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "Obstacle", type: ClassType.EntityBehaviour, path: "Bowling/Obstacles",
         description: "A post or bumper that stands on the lane.",
@@ -15,10 +14,6 @@ export class Obstacle extends GameBehaviour {
 
     protected _spec: ObstacleSpec | null = null;
     private _raised = 0;
-
-    constructor(className = "Obstacle") {
-        super(className);
-    }
 
     /** Takes its place, from what the lane's level says. */
     setUp(spec: ObstacleSpec): void {

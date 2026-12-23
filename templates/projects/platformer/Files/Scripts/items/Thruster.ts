@@ -9,16 +9,12 @@ export class Thruster extends Item {
         description: "Lets the hero shoot sparks.",
     };
 
-    constructor() {
-        super("Thruster");
-    }
-
     protected give(hero: Hero): void {
         hero._power.takeThruster();
     }
 
     override refresh(dt: number): void {
         super.refresh(dt);
-        this.part("Flame")?.transform.setLocalScale(1, 1 + 0.3 * Math.sin(this._time * 40), 1);
+        this.parent.findChild("Flame")?.transform.setLocalScale(1, 1 + 0.3 * Math.sin(this._time * 40), 1);
     }
 }

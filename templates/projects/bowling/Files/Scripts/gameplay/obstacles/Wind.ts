@@ -14,10 +14,6 @@ export class Wind extends Obstacle {
     /** The length of the arrows' model, stretched to the length of the zone. Metres. */
     modelLength = 2;
 
-    constructor() {
-        super("Wind");
-    }
-
     override moveTo(): void {
         if (this._spec?.kind !== "wind") return;
         const { z0, z1, accel } = this._spec;

@@ -67,13 +67,27 @@ describe("car", () => {
         expect(car.speed / Math.abs(car.spin)).toBeLessThan(8);
     });
 
-    test("swings the tail out with the handbrake, and lines up again after it", () => {
+    test("swings the tail out with the handbrake into a drift, and lines up again off the throttle", () => {
         const { car, physics } = moving(22);
         hold(physics, { throttle: 0.5, steer: -1, handbrake: true }, 0.8);
         expect(degrees(Math.abs(car.driftAngle))).toBeGreaterThan(15);
-        expect(car.isDrifting).toBe(true);
-        hold(physics, { throttle: 0.5 }, 1);
+        expect(car.handling).toBe("drift");
+        hold(physics, {}, 1.5);
+        expect(car.handling).toBe("grip");
         expect(degrees(Math.abs(car.driftAngle))).toBeLessThan(3);
+    });
+
+    test("keeps pulling for a moment after the accelerator is let go", () => {
+        const { car, physics } = moving(20);
+        hold(physics, { throttle: 1 }, 1);
+        hold(physics, {}, 0.2);
+        expect(car.power).toBeGreaterThan(0.6);
+        hold(physics, {}, 0.6);
+        expect(car.power).toBeLessThan(0.05);
+        // The brake cuts it at once.
+        hold(physics, { throttle: 1 }, 1);
+        hold(physics, { brake: 1 }, 0.2);
+        expect(car.power).toBeLessThan(0.05);
     });
 
     test("brakes to a stop, then reverses with the brake held", () => {

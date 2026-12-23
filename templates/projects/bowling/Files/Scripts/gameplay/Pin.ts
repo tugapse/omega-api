@@ -1,5 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange, RigidBodyBehaviour } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, NumberRange, RigidBodyBehaviour, ScriptBehaviour } from "omega-game-engine";
 import { Quats, Vec, Vec3 } from "../core/Vec";
 import { Lane } from "./Lane";
 
@@ -7,7 +6,7 @@ import { Lane } from "./Lane";
 const STORAGE: Vec3 = [-1.4, -2.9, -10];
 
 /** One pin. It stands where it was placed in the scene, and knows when it has fallen. */
-export class Pin extends GameBehaviour {
+export class Pin extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "Pin", type: ClassType.EntityBehaviour, path: "Bowling",
         description: "A pin: its number on the scoreboard and whether it is down.",
@@ -21,10 +20,6 @@ export class Pin extends GameBehaviour {
     private _body!: RigidBodyBehaviour;
     private _lane!: Lane;
     private _spot: Vec3 = [0, 0, 0];
-
-    constructor() {
-        super("Pin");
-    }
 
     protected override onStart(): void {
         this._body = this.parent.getBehaviour(RigidBodyBehaviour)!;

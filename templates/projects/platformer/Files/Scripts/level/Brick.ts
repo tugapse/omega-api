@@ -10,10 +10,6 @@ export class Brick extends HitBlock {
         description: "A brick that breaks when the hero hits it while big.",
     };
 
-    constructor() {
-        super("Brick");
-    }
-
     protected onHit(hero: Hero): void {
         if (!hero._power.isBig) return;
         this._present = false;

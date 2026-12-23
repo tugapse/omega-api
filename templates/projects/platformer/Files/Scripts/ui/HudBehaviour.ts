@@ -1,8 +1,8 @@
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ScriptBehaviour } from "omega-game-engine";
 import { HudLayer } from "./HudLayer";
 
 /** A behaviour that draws a HUD over the game view, and takes it away when the game stops. */
-export abstract class HudBehaviour extends GameBehaviour {
+export abstract class HudBehaviour extends ScriptBehaviour {
     private _layer: HudLayer | null = null;
 
     /** The HUD's CSS. */
@@ -24,7 +24,7 @@ export abstract class HudBehaviour extends GameBehaviour {
         this.build(this._layer);
     }
 
-    protected override onUpdate(_dt: number): void {
+    override update(_dt: number): void {
         this._layer?.place();
     }
 }
