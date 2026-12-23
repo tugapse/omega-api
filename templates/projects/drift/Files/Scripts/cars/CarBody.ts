@@ -1,5 +1,4 @@
-import { ClassMetadata, ClassType, header, range, RendererBehaviour, SceneEntity, tooltip, unit } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, header, range, RendererBehaviour, SceneEntity, ScriptBehaviour, tooltip, unit } from "omega-game-engine";
 import { Car } from "./Car";
 
 const DEGREES = 180 / Math.PI;
@@ -14,7 +13,7 @@ class Wheel {
  * bends, and "Front left", "Front right", "Rear left" and "Rear right" hold
  * the wheels, each with a "Roller" inside.
  */
-export class CarBody extends GameBehaviour {
+export class CarBody extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "CarBody", type: ClassType.EntityBehaviour, path: "Drift/Cars",
         description: "Turns the wheels, leans the body and wears the paint.",
@@ -32,20 +31,16 @@ export class CarBody extends GameBehaviour {
     private _wheels: Wheel[] = [];
     private _roll = 0;
 
-    constructor() {
-        super("CarBody");
-    }
-
     protected override onStart(): void {
-        this._body = this.part("Body");
+        this._body = this.parent.findChild("Body");
         for (const name of ["Front left", "Front right", "Rear left", "Rear right"]) {
-            const pivot = this.part(name);
-            const roller = pivot && this.family(pivot).find((entity) => entity.name === "Roller");
+            const pivot = this.parent.findChild(name);
+            const roller = pivot && pivot.tree().find((entity) => entity.name === "Roller");
             if (pivot && roller) this._wheels.push(new Wheel(pivot, roller, name.startsWith("Front")));
         }
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         const car = this.parent.getBehaviour(Car)!.state;
         const speed = car.forwardSpeed;
         this._roll = (this._roll + (speed / this.wheelRadius) * dt * DEGREES) % 360;
@@ -59,7 +54,7 @@ export class CarBody extends GameBehaviour {
 
     /** Paints the parts whose material is called "Paint". */
     paint(r: number, g: number, b: number): void {
-        for (const entity of this.family()) {
+        for (const entity of this.parent.tree()) {
             for (const renderer of entity.getBehaviours(RendererBehaviour)) {
                 const material = renderer.shader?.material;
                 if (material?.name === "Paint") material.color.set(r, g, b, 1);

@@ -1,5 +1,4 @@
-import { ClassMetadata, ClassType, SceneEntity, UiButton, UiPanel } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, SceneEntity, ScriptBehaviour, UiButton, UiPanel } from "omega-game-engine";
 import { DriveControls } from "../gameplay/DriveControls";
 import { PlayerRun } from "../gameplay/PlayerRun";
 import { RaceField } from "../gameplay/RaceField";
@@ -22,7 +21,7 @@ import { fit, UiKit } from "./UiKit";
  * part is a class of its own in this folder. It follows the game's signals,
  * and changes the game only through its methods.
  */
-export class RaceHud extends GameBehaviour {
+export class RaceHud extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "RaceHud", type: ClassType.EntityBehaviour, path: "Drift",
         description: "The menu, the numbers and the messages of the race.",
@@ -40,10 +39,6 @@ export class RaceHud extends GameBehaviour {
     private _pause!: PauseMenu;
     private _results!: ResultsScreen;
     private _touch: TouchControls | null = null;
-
-    constructor() {
-        super("RaceHud");
-    }
 
     /** Built once every behaviour has started. */
     protected override onReady(): void {
@@ -64,7 +59,7 @@ export class RaceHud extends GameBehaviour {
         this.showStage(game.stage);
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         const racers = this.need(RaceField).racers;
         if (!this._hud || !racers.length || !this.need(RaceGame).isDriving) return;
         const player = racers[0];

@@ -1,5 +1,4 @@
-import { ClassMetadata, ClassType, header, range, tooltip, unit } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, header, range, ScriptBehaviour, tooltip, unit } from "omega-game-engine";
 import { CarInput } from "../rules/CarInput";
 import { CarPhysics } from "../rules/CarPhysics";
 import { CarSpec } from "../rules/CarSpec";
@@ -13,7 +12,7 @@ const KMH = 1 / 3.6;
  * fixed step at a time, and `show` puts the entity where the car is, between
  * its last two steps, so it moves smoothly whatever the frame rate.
  */
-export class Car extends GameBehaviour {
+export class Car extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "Car", type: ClassType.EntityBehaviour, path: "Drift/Cars",
         description: "How this car drives. The race puts it on the track.",
@@ -30,6 +29,10 @@ export class Car extends GameBehaviour {
 
     @unit("km/h") @range(60, 300, 1)
     topSpeed = 122;
+
+    @tooltip("How long the engine keeps pulling after the accelerator is let go, so a drift does not die at once.")
+    @unit("s") @range(0.1, 2, 0.05)
+    throttleFade = 0.6;
 
     @header("Brakes")
     @unit("m/s²") @range(4, 40, 0.5)
@@ -65,15 +68,36 @@ export class Car extends GameBehaviour {
     @unit("1/s") @range(0.2, 10, 0.1)
     handbrakeGrip = 1.2;
 
+    @header("Drift")
+    @tooltip("How long the throttle takes to open fully in a drift. Holding the key feeds it in; letting go takes it away.")
+    @unit("s") @range(0.1, 3, 0.05)
+    throttleBuild = 0.8;
+
+    @tooltip("The slide angle full throttle adds in a drift: more throttle, more angle.")
+    @unit("°") @range(5, 80, 1)
+    throttleAngle = 50;
+
+    @tooltip("The slide angle the wheel adds steering into the bend, or takes away steering out of it.")
+    @unit("°") @range(0, 45, 1)
+    steerAngle = 22;
+
+    @tooltip("Past this slide angle the tail gets away and the car spins.")
+    @unit("°") @range(30, 90, 1)
+    spinAngle = 65;
+
+    @tooltip("How hard the tyres pull the car round the bend in a drift, off the throttle.")
+    @unit("g") @range(0.3, 3, 0.05)
+    driftCornering = 1.35;
+
+    @tooltip("The same at full throttle: lower than the one above, so more throttle is a wider line.")
+    @unit("g") @range(0.3, 3, 0.05)
+    poweredCornering = 0.85;
+
     private _state = new CarState();
     private _physics = new CarPhysics(this._state);
     /** Where it was before its last step, to show it between the two. */
     private _before: CarSpot = { x: 0, y: 0, heading: 0 };
     private _shown: CarSpot = { x: 0, y: 0, heading: 0 };
-
-    constructor() {
-        super("Car");
-    }
 
     get state(): CarState {
         return this._state;
@@ -126,6 +150,13 @@ export class Car extends GameBehaviour {
             cornering: this.cornering,
             sideGrip: this.sideGrip,
             handbrakeGrip: this.handbrakeGrip,
+            powerFall: 1 / this.throttleFade,
+            driftPowerRise: 1 / this.throttleBuild,
+            throttleAngle: this.throttleAngle * RADIANS,
+            steerAngle: this.steerAngle * RADIANS,
+            spinAngle: this.spinAngle * RADIANS,
+            driftCornering: this.driftCornering,
+            poweredCornering: this.poweredCornering,
         });
     }
 }

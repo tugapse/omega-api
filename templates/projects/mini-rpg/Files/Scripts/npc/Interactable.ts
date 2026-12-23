@@ -1,4 +1,4 @@
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ScriptBehaviour } from "omega-game-engine";
 import { RpgGame } from "../game/RpgGame";
 import { World } from "../world/World";
 import { Depth } from "../view/Depth";
@@ -7,7 +7,7 @@ import { Depth } from "../view/Depth";
  * Something the hero uses with E when standing close: a person to talk to,
  * a gate, a chest. It blocks the cell it stands on while `blocks` is true.
  */
-export abstract class Interactable extends GameBehaviour {
+export abstract class Interactable extends ScriptBehaviour {
     /** How close the hero must be, in units. */
     reach = 1.3;
 

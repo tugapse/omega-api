@@ -32,10 +32,6 @@ export class RpgHud extends HudBehaviour {
     private _faintFor = 0;
     private _helpFor = 8;
 
-    constructor() {
-        super("RpgHud");
-    }
-
     protected build({ root }: HudLayer): void {
         const game = this.need(RpgGame);
         const bar = element("div", { class: "bar", parent: root });
@@ -63,8 +59,8 @@ export class RpgHud extends HudBehaviour {
         this.own(game._fainted.on(() => (this._faintFor = 1.5)));
     }
 
-    protected override onUpdate(dt: number): void {
-        super.onUpdate(dt);
+    override update(dt: number): void {
+        super.update(dt);
         if (!this._hearts) return;
         const game = this.need(RpgGame), inv = game.inventory, health = game.health;
         this.hearts(health.hearts, health.maxHearts);

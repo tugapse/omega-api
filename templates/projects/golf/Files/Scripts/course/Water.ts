@@ -1,8 +1,7 @@
-import { ClassMetadata, ClassType } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, ScriptBehaviour } from "omega-game-engine";
 
 /** Still water: a ball is lost where this surface lies over the ground. Scale the entity to make it larger. */
-export class Water extends GameBehaviour {
+export class Water extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "Water", type: ClassType.EntityBehaviour, path: "Golf/Course",
         description: "A lake or a stretch of stream. A ball that goes in costs a stroke.",
@@ -10,10 +9,6 @@ export class Water extends GameBehaviour {
 
     /** An ellipse; otherwise a rectangle. */
     round = true;
-
-    constructor() {
-        super("Water");
-    }
 
     /** Whether there is water over ground of this height. */
     covers(x: number, ground: number, z: number): boolean {

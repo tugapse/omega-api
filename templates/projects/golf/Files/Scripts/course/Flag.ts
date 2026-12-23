@@ -11,12 +11,8 @@ export class Flag extends CourseMark {
     /** The entity with the pole and the cloth. */
     poleName = "Pole";
 
-    constructor() {
-        super("Flag");
-    }
-
     set poleIn(visible: boolean) {
-        const pole = this.part(this.poleName);
-        if (pole && pole.show !== visible) this.setShown(visible, pole);
+        const pole = this.parent.findChild(this.poleName);
+        if (pole && pole.show !== visible) pole.setShown(visible);
     }
 }

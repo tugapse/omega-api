@@ -8,7 +8,4 @@ export class Approach extends CourseMark {
         description: "Where the nearest-the-flag challenge starts on this hole.",
     };
 
-    constructor() {
-        super("Approach");
-    }
 }

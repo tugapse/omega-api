@@ -1,5 +1,4 @@
-import { AudioEmitterBehaviour, ClassMetadata, ClassType } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { AudioEmitterBehaviour, ClassMetadata, ClassType, ScriptBehaviour } from "omega-game-engine";
 import { LevelGame } from "../flow/LevelGame";
 import { Level } from "../level/Level";
 
@@ -8,15 +7,11 @@ import { Level } from "../level/Level";
  * are named after the events (see LevelEvent): "jump", "coin", "bossHit"…
  * "gameOver" is for when no lives are left.
  */
-export class LevelSounds extends GameBehaviour {
+export class LevelSounds extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "LevelSounds", type: ClassType.EntityBehaviour, path: "Platformer/View",
         description: "Plays the clip of the Audio Emitter named after each thing that happens.",
     };
-
-    constructor() {
-        super("LevelSounds");
-    }
 
     protected override onReady(): void {
         this.own(this.need(Level)._happened.on(({ type }) => this.play(type)));

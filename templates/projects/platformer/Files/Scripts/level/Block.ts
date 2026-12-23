@@ -26,10 +26,6 @@ export class Block extends Actor {
     below = 0;
     private _built = "";
 
-    constructor() {
-        super("Block");
-    }
-
     override update(elapsed: number): void {
         this.fit();
         super.update(elapsed);
@@ -57,7 +53,7 @@ export class Block extends Actor {
     }
 
     private renderer(part: string): MeshRendererBehaviour | null {
-        return this.part(part)?.getBehaviour(MeshRendererBehaviour) ?? null;
+        return this.parent.findChild(part)?.getBehaviour(MeshRendererBehaviour) ?? null;
     }
 }
 

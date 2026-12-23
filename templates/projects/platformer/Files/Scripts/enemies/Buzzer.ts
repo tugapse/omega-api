@@ -14,10 +14,6 @@ export class Buzzer extends Enemy {
     period = new NumberRange(2.6, 0.5, 10, 0.1);
     protected readonly _size = { w: 0.8, h: 0.7 };
 
-    constructor() {
-        super("Buzzer");
-    }
-
     protected act(_dt: number): void {
         const b = this._body;
         b.y = this._home.y + 1 + Math.sin(this._time / this.period.value * Math.PI * 2) * this.bob.value;

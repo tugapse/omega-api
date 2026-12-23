@@ -1,6 +1,4 @@
-import { Camera, ClassMetadata, ClassType, header, range, tooltip, unit } from "omega-game-engine";
-import { Ease } from "../core/Ease";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { Camera, ClassMetadata, ClassType, header, range, ScriptBehaviour, Smooth, tooltip, unit } from "omega-game-engine";
 import { PlayerRun } from "./PlayerRun";
 import { RaceField } from "./RaceField";
 
@@ -9,7 +7,7 @@ import { RaceField } from "./RaceField";
  * swings round after the car's nose, and the camera stays at a set distance
  * behind it, so the car never jumps on the screen.
  */
-export class ChaseCamera extends GameBehaviour {
+export class ChaseCamera extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "ChaseCamera", type: ClassType.EntityBehaviour, path: "Drift",
         description: "Makes this camera follow the player's car.",
@@ -50,10 +48,6 @@ export class ChaseCamera extends GameBehaviour {
     /** How hard the last knock shook it (m/s). */
     private _shake = 0;
 
-    constructor() {
-        super("ChaseCamera");
-    }
-
     protected override onStart(): void {
         const field = this.need(RaceField);
         this.own(field.onGrid.on(() => this.snapBehind()));
@@ -75,7 +69,7 @@ export class ChaseCamera extends GameBehaviour {
         if (!car) return;
         const spot = car.shown;
         const turn = Math.atan2(Math.sin(spot.heading - this._direction), Math.cos(spot.heading - this._direction));
-        this._direction += turn * Ease.follow(this.swing, dt);
+        this._direction += turn * Smooth.follow(this.swing, dt);
         const cos = Math.cos(this._direction), sin = Math.sin(this._direction);
         this._shake = Math.max(0, this._shake - dt * 30);
         const shake = (Math.random() - 0.5) * this._shake * 0.01;
@@ -88,8 +82,8 @@ export class ChaseCamera extends GameBehaviour {
     private widen(speed: number, turbo: boolean, dt: number): void {
         const camera = this.parent as Camera;
         const share = Math.min(1, speed);
-        const wanted = Ease.lerp(this.view, this.fastView, share * share) + (turbo ? this.turboView : 0);
-        camera.fieldOfView = Ease.lerp(camera.fieldOfView, wanted, Ease.follow(2, dt));
+        const wanted = Smooth.lerp(this.view, this.fastView, share * share) + (turbo ? this.turboView : 0);
+        camera.fieldOfView = Smooth.lerp(camera.fieldOfView, wanted, Smooth.follow(2, dt));
         camera.updateProjectionMatrix();
     }
 }

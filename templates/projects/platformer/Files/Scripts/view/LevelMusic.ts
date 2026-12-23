@@ -1,10 +1,9 @@
-import { AudioEmitterBehaviour, ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { AudioEmitterBehaviour, ClassMetadata, ClassType, NumberRange, ScriptBehaviour } from "omega-game-engine";
 import { Boss } from "../enemies/Boss";
 import { LevelGame } from "../flow/LevelGame";
 
 /** Plays the clip "level" of the Audio Emitter beside it, and "boss" during a fight. */
-export class LevelMusic extends GameBehaviour {
+export class LevelMusic extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "LevelMusic", type: ClassType.EntityBehaviour, path: "Platformer/View",
         description: "The music: the clip called \"level\", and the one called \"boss\" in a fight.",
@@ -14,11 +13,7 @@ export class LevelMusic extends GameBehaviour {
     fade = new NumberRange(0.6, 0, 3, 0.1);
     private _playing = "";
 
-    constructor() {
-        super("LevelMusic");
-    }
-
-    protected override onUpdate(_dt: number): void {
+    override update(_dt: number): void {
         const game = this.need(LevelGame);
         const wanted = game.stage === "over" || game.stage === "clear" ? "" : this.find(Boss)?.fighting ? "boss" : "level";
         if (wanted === this._playing) return;

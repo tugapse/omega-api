@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.0 (2026-12-23)
+
+### Changed
+
+- The examples' and the 2D Starter's scripts extend the engine's `ScriptBehaviour` (engine 9.5, editor 0.27) and use its `Signal`, `Smooth`, `Prefabs.spawn` and scene lookups, instead of copies of their own (`GameBehaviour`, `Signal`, `Ease`, `Spawner` are gone from `Scripts/core`).
+- Drift: cars are classes with their own handling, a chase camera, easier driving, and menus and HUD made with the engine's UI. Drifting is held with the wheel and the throttle: more throttle opens the angle and widens the line, too much spins the car; the engine keeps pulling a moment after the throttle is let go; countersteer, the brake or a handbrake flick bring the car back or swing it to the other side.
+- Drift: the menu's car prefab is a prefab slot in the inspector.
+
 ## 1.8.1 (2026-12-22)
 
 ### Fixed

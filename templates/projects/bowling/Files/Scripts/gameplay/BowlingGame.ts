@@ -1,6 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange, PhysicsWorld } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
-import { Signal } from "../core/Signal";
+import { ClassMetadata, ClassType, NumberRange, PhysicsWorld, ScriptBehaviour, Signal } from "omega-game-engine";
 import { createStages } from "../flow/createStages";
 import { Stage, StageName } from "../flow/Stage";
 import { ArcadeGame, multiplierFor } from "../rules/arcade";
@@ -34,7 +32,7 @@ export interface MatchSetup {
  * in. Each stage (aiming, rolling, sweeping…) is a class of its own in
  * `flow/`; everyone else follows the signals.
  */
-export class BowlingGame extends GameBehaviour {
+export class BowlingGame extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "BowlingGame", type: ClassType.EntityBehaviour, path: "Bowling",
         description: "Runs the match: turns, scores and what happens in each turn.",
@@ -66,10 +64,6 @@ export class BowlingGame extends GameBehaviour {
     private _shown = 0;
     private _paused = false;
 
-    constructor() {
-        super("BowlingGame");
-    }
-
     protected override onStart(): void {
         this._parts = {
             lane: this.need(Lane), ball: this.need(Ball), deck: this.need(PinDeck), bowler: this.need(Bowler),
@@ -100,7 +94,7 @@ export class BowlingGame extends GameBehaviour {
         this.onStage.emit("menu");
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         if (!this._paused) this._stage.tick(dt);
     }
 

@@ -1,9 +1,8 @@
-import { ClassMetadata, ClassType, range, tooltip, unit } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, range, ScriptBehaviour, tooltip, unit } from "omega-game-engine";
 import { RaceTrack } from "./RaceTrack";
 
 /** Keeps the line and its gantry at the start of the road, as wide as it is. */
-export class StartLine extends GameBehaviour {
+export class StartLine extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "StartLine", type: ClassType.EntityBehaviour, path: "Drift/Track",
         description: "Stays across the start of the track.",
@@ -14,10 +13,6 @@ export class StartLine extends GameBehaviour {
     modelWidth = 18;
 
     private _version = 0;
-
-    constructor() {
-        super("StartLine");
-    }
 
     override update(elapsed: number): void {
         super.update(elapsed);

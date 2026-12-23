@@ -1,5 +1,4 @@
-import { AudioEmitterBehaviour, ClassMetadata, ClassType } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { AudioEmitterBehaviour, ClassMetadata, ClassType, ScriptBehaviour } from "omega-game-engine";
 import { BowlingGame } from "./BowlingGame";
 import { Impact, Impacts } from "./Impacts";
 
@@ -7,7 +6,7 @@ import { Impact, Impacts } from "./Impacts";
 const HITS_AT_ONCE = 4;
 
 /** Plays the hits, the pinsetter and the jingles on the emitter beside it. */
-export class BowlingSounds extends GameBehaviour {
+export class BowlingSounds extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "BowlingSounds", type: ClassType.EntityBehaviour, path: "Bowling/Sound",
         description: "Plays this entity's sounds when the ball and pins hit, and at strikes and spares.",
@@ -15,10 +14,6 @@ export class BowlingSounds extends GameBehaviour {
 
     private _emitter!: AudioEmitterBehaviour;
     private _hits = 0;
-
-    constructor() {
-        super("BowlingSounds");
-    }
 
     protected override onStart(): void {
         this._emitter = this.parent.getBehaviour(AudioEmitterBehaviour)!;
@@ -31,7 +26,7 @@ export class BowlingSounds extends GameBehaviour {
         }));
     }
 
-    protected override onUpdate(): void {
+    override update(): void {
         this._hits = 0;
     }
 

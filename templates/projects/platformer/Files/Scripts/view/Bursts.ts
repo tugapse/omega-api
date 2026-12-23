@@ -1,6 +1,4 @@
-import { ClassMetadata, ClassType, SceneEntity } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
-import { Spawner } from "../core/Spawner";
+import { ClassMetadata, ClassType, Prefabs, SceneEntity, ScriptBehaviour } from "omega-game-engine";
 import { Level } from "../level/Level";
 import { LevelEvent, LevelEventType } from "../level/LevelEvent";
 import { Burst, BURSTS, BitKind } from "./burstTable";
@@ -16,7 +14,7 @@ interface Bit {
 }
 
 /** Little bits that fly out where something happens, and shrink away. */
-export class Bursts extends GameBehaviour {
+export class Bursts extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "Bursts", type: ClassType.EntityBehaviour, path: "Platformer/View",
         description: "Throws little bits where something happens. Each kind is a small prefab.",
@@ -30,21 +28,16 @@ export class Bursts extends GameBehaviour {
     brickPrefab = "";
     private readonly _bits: Record<BitKind, Bit[]> = { dust: [], gold: [], star: [], pink: [], teal: [], brick: [] };
 
-    constructor() {
-        super("Bursts");
-    }
-
     protected override onReady(): void {
         this.own(this.need(Level)._happened.on((event) => this.react(event)));
-        const spawner = new Spawner(this.scene);
-        for (const kind of Object.keys(this._bits) as BitKind[]) void this.fill(spawner, kind, this[`${kind}Prefab`]);
+        for (const kind of Object.keys(this._bits) as BitKind[]) void this.fill(kind, this[`${kind}Prefab`]);
     }
 
-    private async fill(spawner: Spawner, kind: BitKind, prefab: string): Promise<void> {
+    private async fill(kind: BitKind, prefab: string): Promise<void> {
         if (!prefab) return;
         for (let i = 0; i < POOL; i++) {
-            const entity = await spawner.spawn(prefab, { name: `${kind} bit`, parent: this.parent });
-            this.setShown(false, entity);
+            const entity = await Prefabs.spawn(this.scene, prefab, { name: `${kind} bit`, parent: this.parent });
+            entity.setShown(false);
             this._bits[kind].push({ entity, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, time: 1, life: 0, size: 0, gravity: 0, spin: 0 });
         }
     }
@@ -67,7 +60,7 @@ export class Bursts extends GameBehaviour {
                 time: 0, life: life * (0.7 + Math.random() * 0.6), size: size * (0.7 + Math.random() * 0.6), gravity,
                 spin: (Math.random() - 0.5) * 900,
             });
-            this.setShown(true, bit.entity);
+            bit.entity.setShown(true);
         }
     }
 
@@ -78,7 +71,7 @@ export class Bursts extends GameBehaviour {
 
     private move(bit: Bit, dt: number): void {
         bit.time += dt;
-        if (bit.time >= bit.life) return this.setShown(false, bit.entity);
+        if (bit.time >= bit.life) return bit.entity.setShown(false);
         bit.vy -= bit.gravity * dt;
         bit.vx *= 1 - Math.min(1, dt * 1.5);
         bit.x += bit.vx * dt;

@@ -1,7 +1,5 @@
-import { ClassMetadata, ClassType } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, ScriptBehaviour, Signal } from "omega-game-engine";
 import { Keys } from "../core/Keys";
-import { Signal } from "../core/Signal";
 import { CarInput } from "../rules/CarInput";
 import { Gamepads } from "./Gamepads";
 
@@ -12,7 +10,7 @@ import { Gamepads } from "./Gamepads";
  * Keys: arrows or WASD drive, Space or Shift is the handbrake, R puts the car
  * back on the road, P or Escape pauses.
  */
-export class DriveControls extends GameBehaviour {
+export class DriveControls extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "DriveControls", type: ClassType.EntityBehaviour, path: "Drift",
         description: "The player's hands on the wheel.",
@@ -27,11 +25,7 @@ export class DriveControls extends GameBehaviour {
     private readonly _keys = new Keys();
     private _startHeld = false;
 
-    constructor() {
-        super("DriveControls");
-    }
-
-    protected override onUpdate(): void {
+    override update(): void {
         if (this._keys.pressed("p", "escape")) this.onPause.emit();
         if (this._keys.pressed("r")) this.onReset.emit();
         const pad = Gamepads.first(), start = !!pad && Gamepads.isStartPressed(pad);

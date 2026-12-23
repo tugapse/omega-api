@@ -1,11 +1,10 @@
-import { ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, NumberRange, ScriptBehaviour } from "omega-game-engine";
 import { NO_CUP, simulate } from "../rules/ballFlight";
 import { ClubId, clubOf, MAX_PUTT, shotFor } from "../rules/clubs";
 import { distance, Ground, Spot, spotAlong } from "../rules/surfaces";
 
 /** Shows where the ball should come down. It knows nothing of the wind, nor of where the ball lies. */
-export class LandingMarker extends GameBehaviour {
+export class LandingMarker extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "LandingMarker", type: ClassType.EntityBehaviour, path: "Golf",
         description: "Marks where the shot should land.",
@@ -16,10 +15,6 @@ export class LandingMarker extends GameBehaviour {
     puttSize = new NumberRange(0.15, 0.05, 1, 0.01);
 
     private _spot: Spot = { x: 0, z: 0 };
-
-    constructor() {
-        super("LandingMarker");
-    }
 
     get spot(): Spot {
         return this._spot;
@@ -40,6 +35,6 @@ export class LandingMarker extends GameBehaviour {
     }
 
     set visible(visible: boolean) {
-        this.setShown(visible);
+        this.parent.setShown(visible);
     }
 }

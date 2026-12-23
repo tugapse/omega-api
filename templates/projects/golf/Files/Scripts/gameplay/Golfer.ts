@@ -1,6 +1,4 @@
-import { Animator, ClassMetadata, ClassType, Color, MeshRendererBehaviour, NumberRange, SceneEntity } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
-import { Signal } from "../core/Signal";
+import { Animator, ClassMetadata, ClassType, Color, MeshRendererBehaviour, NumberRange, SceneEntity, ScriptBehaviour, Signal } from "omega-game-engine";
 import { ClubId } from "../rules/clubs";
 import { Ground, Spot } from "../rules/surfaces";
 
@@ -14,7 +12,7 @@ const CLUB_LOOKS: Record<ClubId, { shaft: number; head: string }> = {
 };
 
 /** The figure that stands at the ball and swings. Its backswing follows the power, and the ball goes when the club gets to it. */
-export class Golfer extends GameBehaviour {
+export class Golfer extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "Golfer", type: ClassType.EntityBehaviour, path: "Golf",
         description: "Stands at the ball, swings the club and wears the player's colour.",
@@ -39,10 +37,6 @@ export class Golfer extends GameBehaviour {
     private _club: ClubId = "iron";
     /** The downswing: the clip's time at its start, and the seconds since. */
     private _down: { from: number; time: number } | null = null;
-
-    constructor() {
-        super("Golfer");
-    }
 
     protected override onStart(): void {
         this._animator = this.parent.getBehaviour(Animator)!;
@@ -71,7 +65,7 @@ export class Golfer extends GameBehaviour {
         this.transform.setLocalRotation(0, -90 - (aim * 180) / Math.PI, 0);
         // Acts the impact once, to see where the club's head is.
         this.pose(this.impact);
-        const [hx, , hz] = this.part(this.headName)!.transform.worldPosition, [px, , pz] = this.transform.worldPosition;
+        const [hx, , hz] = this.parent.findChild(this.headName)!.transform.worldPosition, [px, , pz] = this.transform.worldPosition;
         const x = ball.x + px - hx, z = ball.z + pz - hz;
         this.transform.setLocalPosition(x, ground.height(x, z), z);
         this.rest();
@@ -100,18 +94,18 @@ export class Golfer extends GameBehaviour {
     }
 
     wear(color: ArrayLike<number>): void {
-        for (const entity of this.family()) {
+        for (const entity of this.parent.tree()) {
             const material = entity.getBehaviour(MeshRendererBehaviour)?.shader?.material as { name: string; color: Color } | undefined;
             if (material?.name === this.shirtMaterial) material.color = new Color(color[0], color[1], color[2], 1);
         }
     }
 
     set visible(visible: boolean) {
-        this.setShown(visible);
+        this.parent.setShown(visible);
         if (visible) this.hold(this._club);
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         const down = this._down;
         if (!down || !this._animator.active) return;
         down.time += dt;
@@ -134,13 +128,13 @@ export class Golfer extends GameBehaviour {
 
     private hold(club: ClubId): void {
         this._club = club;
-        const look = CLUB_LOOKS[club], head = this.part(this.headName)!;
-        this.part(this.shaftName)!.transform.setLocalScale(1, look.shaft, 1);
+        const look = CLUB_LOOKS[club], head = this.parent.findChild(this.headName)!;
+        this.parent.findChild(this.shaftName)!.transform.setLocalScale(1, look.shaft, 1);
         head.transform.setLocalPosition(0, -look.shaft, 0);
         for (const part of this.children(head)) part.show = part.name === look.head;
     }
 
     private children(entity: SceneEntity): SceneEntity[] {
-        return this.family(entity).filter((part) => part !== entity);
+        return entity.tree().filter((part) => part !== entity);
     }
 }

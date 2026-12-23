@@ -1,11 +1,10 @@
-import { AudioEmitterBehaviour, ClassMetadata, ClassType } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { AudioEmitterBehaviour, ClassMetadata, ClassType, ScriptBehaviour } from "omega-game-engine";
 import { PlayerRun } from "./PlayerRun";
 import { RaceField } from "./RaceField";
 import { RaceGame } from "./RaceGame";
 
 /** Plays the lights, the knocks, the drifts and the laps on the emitter beside it. */
-export class RaceSounds extends GameBehaviour {
+export class RaceSounds extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "RaceSounds", type: ClassType.EntityBehaviour, path: "Drift/Sound",
         description: "Plays this entity's sounds for what happens in the race.",
@@ -14,10 +13,6 @@ export class RaceSounds extends GameBehaviour {
     private _reds = 0;
     /** Seconds until a knock can sound again: leaning on a wall is one knock. */
     private _quiet = 0;
-
-    constructor() {
-        super("RaceSounds");
-    }
 
     protected override onStart(): void {
         const run = this.need(PlayerRun), game = this.need(RaceGame);
@@ -30,7 +25,7 @@ export class RaceSounds extends GameBehaviour {
         this.own(game.onResult.on(({ place }) => this.play(place === 1 ? "win" : "finish")));
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         this._quiet -= dt;
         const race = this.need(RaceField).player?.race;
         const reds = race && this.need(RaceGame).isDriving ? race.lights.red : 0;

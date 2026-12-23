@@ -25,7 +25,7 @@ export class Beetle extends Enemy {
     private _grace = 0;
 
     constructor() {
-        super("Beetle");
+        super();
         this.speed.value = 1.6;
     }
 
@@ -77,8 +77,8 @@ export class Beetle extends Enemy {
     }
 
     protected override onShown(shown: boolean): void {
-        this.setShown(shown);
-        this.setShown(shown && this._shell === "none", this.needPart("Outside"));
+        this.parent.setShown(shown);
+        this.needPart("Outside").setShown(shown && this._shell === "none");
     }
 
     protected override get yaw(): number {

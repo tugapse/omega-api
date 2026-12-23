@@ -1,5 +1,4 @@
-import { ClassMetadata, ClassType, SceneEntity, TilemapBehaviour } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, SceneEntity, ScriptBehaviour, TilemapBehaviour } from "omega-game-engine";
 import { SOLID_TILES } from "../rules/Tiles";
 import { Box, WalkGrid } from "../rules/WalkGrid";
 
@@ -9,7 +8,7 @@ import { Box, WalkGrid } from "../rules/WalkGrid";
  * while they stand there (a closed gate, a chest, a villager). Cell (0, 0) is
  * the bottom-left one of the tilemaps, which sit at this entity's position.
  */
-export class World extends GameBehaviour {
+export class World extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "World", type: ClassType.EntityBehaviour, path: "Mini RPG",
         description: "Walls, water and blockers: how characters move through the map.",
@@ -19,12 +18,8 @@ export class World extends GameBehaviour {
     private readonly _blocked = new Map<string, number>();
     private readonly _grid = new WalkGrid((x, y) => this.solidCell(x, y));
 
-    constructor() {
-        super("World");
-    }
-
     protected override onStart(): void {
-        this._maps = this.family().slice(1).flatMap((entity: SceneEntity) => entity.getBehaviours(TilemapBehaviour));
+        this._maps = this.parent.tree().slice(1).flatMap((entity: SceneEntity) => entity.getBehaviours(TilemapBehaviour));
     }
 
     /** The map's size in cells. */

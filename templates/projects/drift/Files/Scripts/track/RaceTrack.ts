@@ -1,10 +1,9 @@
-import { ClassMetadata, ClassType, header, range, Scene, tooltip, unit } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, header, range, Scene, ScriptBehaviour, tooltip, unit } from "omega-game-engine";
 import { Track } from "../rules/Track";
 import { Waypoint } from "./Waypoint";
 
 /** The track: a closed road through the waypoints of the scene, with kerbs, a strip of open ground and walls. */
-export class RaceTrack extends GameBehaviour {
+export class RaceTrack extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "RaceTrack", type: ClassType.EntityBehaviour, path: "Drift/Track",
         description: "The road through the waypoints, and the ground beside it.",
@@ -33,10 +32,6 @@ export class RaceTrack extends GameBehaviour {
     private _line: Track | null = null;
     private _drawn = "";
     private _version = 0;
-
-    constructor() {
-        super("RaceTrack");
-    }
 
     /** The track of a scene. */
     static of(scene: Scene): RaceTrack | undefined {

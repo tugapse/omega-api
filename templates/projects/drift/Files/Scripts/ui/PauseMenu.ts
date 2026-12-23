@@ -5,7 +5,10 @@ import { SoundSwitches } from "./SoundSwitches";
 import { UiKit } from "./UiKit";
 
 const KEYS = "Arrows or WASD drive, Space is the handbrake, R puts you back on the road. "
-    + "Slides earn points: drifts in a row multiply, and they fill the turbo.";
+    + "Flick the handbrake in a bend to drift, then hold it with the throttle and the wheel: "
+    + "more throttle swings the tail wider, too much spins you. "
+    + "Steer the other way and flick the handbrake to swing into a drift the other way. "
+    + "Drifts earn points: drifts in a row multiply, and they fill the turbo.";
 
 /** The pause: how to drive, and the settings. */
 export class PauseMenu {

@@ -17,10 +17,6 @@ export class FallingPlatform extends Platform {
     private _time = 0;
     private _speed = 0;
 
-    constructor() {
-        super("FallingPlatform");
-    }
-
     override reset(fresh: boolean): void {
         super.reset(fresh);
         this._mood = "still";

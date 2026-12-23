@@ -1,6 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange, Scenes } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
-import { Signal } from "../core/Signal";
+import { ClassMetadata, ClassType, NumberRange, Scenes, ScriptBehaviour, Signal } from "omega-game-engine";
 import { GolfHole } from "../course/GolfHole";
 import { createStages } from "../flow/createStages";
 import { Stage, StageName } from "../flow/Stage";
@@ -25,7 +23,7 @@ import { Stance } from "./Stance";
  * (aiming, the flight, the result…) is a class of its own in `flow/`; everyone
  * else follows the signals. The round itself goes from scene to scene.
  */
-export class GolfGame extends GameBehaviour {
+export class GolfGame extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "GolfGame", type: ClassType.EntityBehaviour, path: "Golf",
         description: "Runs the game on this hole: turns, strokes and what happens after each shot.",
@@ -63,10 +61,6 @@ export class GolfGame extends GameBehaviour {
     private _map = false;
     private _menuFirst = false;
     private _travelling = false;
-
-    constructor() {
-        super("GolfGame");
-    }
 
     protected override onStart(): void {
         this._parts = {
@@ -116,7 +110,7 @@ export class GolfGame extends GameBehaviour {
         else this.startTurn(true);
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         if (!this._paused) this._stage.tick(dt);
     }
 

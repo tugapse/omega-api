@@ -14,10 +14,6 @@ export class Chest extends Interactable {
 
     private _opened = false;
 
-    constructor() {
-        super("Chest");
-    }
-
     protected override onStart(): void {
         this._opened = false;
         this.frame();

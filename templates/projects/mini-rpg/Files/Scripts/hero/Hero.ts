@@ -1,5 +1,4 @@
-import { ClassMetadata, ClassType, SceneEntity, SpriteRendererBehaviour } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, SceneEntity, ScriptBehaviour, SpriteRendererBehaviour } from "omega-game-engine";
 import { Slime } from "../enemies/Slime";
 import { RpgGame } from "../game/RpgGame";
 import { Pickup } from "../items/Pickup";
@@ -16,7 +15,7 @@ import { HeroInput } from "./HeroInput";
  * stand, left foot, right foot; a row per facing: down, up, left, right).
  * A child entity named "Slash" is the sword's swing.
  */
-export class Hero extends GameBehaviour {
+export class Hero extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "Hero", type: ClassType.EntityBehaviour, path: "Mini RPG",
         description: "The player: walks, swings a sword, talks and picks things up.",
@@ -39,10 +38,6 @@ export class Hero extends GameBehaviour {
     /** The feet: what collides with walls, under the middle of the sprite. */
     private readonly _feet = { halfWidth: 0.28, halfHeight: 0.18, below: 0.3 };
 
-    constructor() {
-        super("Hero");
-    }
-
     get x(): number { return this.parent.transform.worldPosition[0]; }
     get y(): number { return this.parent.transform.worldPosition[1]; }
     get facing(): Facing { return this._facing; }
@@ -56,7 +51,7 @@ export class Hero extends GameBehaviour {
         slash.getBehaviour(SpriteRendererBehaviour)?.sync();
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         const game = this.need(RpgGame);
         if (game.paused) {
             if (this._input.use() || this._input.attack()) game.dialogue.next();
@@ -130,7 +125,7 @@ export class Hero extends GameBehaviour {
     }
 
     private slash(): SceneEntity | undefined {
-        return this.part("Slash");
+        return this.parent.findChild("Slash");
     }
 
     private swingSword(): void {

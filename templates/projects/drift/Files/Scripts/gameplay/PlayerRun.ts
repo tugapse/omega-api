@@ -1,6 +1,4 @@
-import { ClassMetadata, ClassType } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
-import { Signal } from "../core/Signal";
+import { ClassMetadata, ClassType, ScriptBehaviour, Signal } from "omega-game-engine";
 import { CarPhysics } from "../rules/CarPhysics";
 import { DriftScore, ScoreEvent } from "../rules/DriftScore";
 import { Ghost, GhostRecorder } from "../rules/Ghost";
@@ -18,7 +16,7 @@ export interface LapDone {
 }
 
 /** What the player does in a race: the drift points, the laps and the ghost of the best one. */
-export class PlayerRun extends GameBehaviour {
+export class PlayerRun extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "PlayerRun", type: ClassType.EntityBehaviour, path: "Drift",
         description: "Counts the player's drifts, laps and best times.",
@@ -34,10 +32,6 @@ export class PlayerRun extends GameBehaviour {
     private _score = new DriftScore();
     private _ghost: Ghost | null = null;
     private readonly _recorder = new GhostRecorder();
-
-    constructor() {
-        super("PlayerRun");
-    }
 
     get score(): DriftScore {
         return this._score;

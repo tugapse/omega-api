@@ -1,8 +1,7 @@
-import { ClassMetadata, ClassType, Color, header, min, tooltip } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, Color, header, min, prefab, ScriptBehaviour, tooltip } from "omega-game-engine";
 
 /** A car in the garage, for the menu. Add an entity with one to offer another car. */
-export class CarOffer extends GameBehaviour {
+export class CarOffer extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "CarOffer", type: ClassType.EntityBehaviour, path: "Drift/Cars",
         description: "Offers a car in the menu.",
@@ -22,13 +21,11 @@ export class CarOffer extends GameBehaviour {
 
     @header("The car")
     @tooltip("The prefab of the car that races.")
+    @prefab
     carPrefab = "";
 
     @tooltip("The medals it takes to open it.")
     @min(0)
     medals = 0;
 
-    constructor() {
-        super("CarOffer");
-    }
 }

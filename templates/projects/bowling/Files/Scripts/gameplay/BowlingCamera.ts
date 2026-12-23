@@ -1,6 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
-import { Ease } from "../core/Ease";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, NumberRange, ScriptBehaviour, Smooth } from "omega-game-engine";
 import { Vec, Vec3 } from "../core/Vec";
 import { BowlingGame } from "./BowlingGame";
 
@@ -12,7 +10,7 @@ interface Shot {
 }
 
 /** Frames the turn: behind the bowler, down the lane with the ball, then on the pins. */
-export class BowlingCamera extends GameBehaviour {
+export class BowlingCamera extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "BowlingCamera", type: ClassType.EntityBehaviour, path: "Bowling",
         description: "Moves this camera to the best view of each moment of the turn.",
@@ -28,18 +26,14 @@ export class BowlingCamera extends GameBehaviour {
     private _eye: Vec3 = [0, 0, 0];
     private _look: Vec3 = [0, 0.1, -11];
 
-    constructor() {
-        super("BowlingCamera");
-    }
-
     protected override onStart(): void {
         this._game = this.need(BowlingGame);
         this._eye = Vec.of(this.transform.worldPosition);
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         const shot = this.shot();
-        const t = Ease.follow(shot.rate, dt);
+        const t = Smooth.follow(shot.rate, dt);
         this._eye = Vec.lerp(this._eye, shot.eye, t);
         this._look = Vec.lerp(this._look, shot.look, t);
         this.transform.setLocalPosition(...this._eye);
@@ -79,7 +73,7 @@ export class BowlingCamera extends GameBehaviour {
         if (replay.clock < 0.5) return this.walkingUp();
         // High over the bowler at first, down behind the ball as it goes.
         const [x, , z] = ball.position;
-        const near = Ease.clamp((z + 5) / 4.75);
+        const near = Smooth.clamp((z + 5) / 4.75);
         return {
             eye: [x * 0.5 + 0.3 * near, 0.9 + near, Math.max(z + 2.8, -14.8)],
             look: [x * 0.3, 0.1, Math.max(z - 5, lane.headPin - 0.5)], rate: 8,

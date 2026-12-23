@@ -20,10 +20,6 @@ export class Npc extends Interactable {
 
     private _idle = 0;
 
-    constructor(className = "Npc") {
-        super(className);
-    }
-
     prompt(_game: RpgGame): string {
         return `Talk to ${this.speaker}`;
     }
@@ -44,7 +40,7 @@ export class Npc extends Interactable {
         this._idle = 4;
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         // After a while it looks back down the street.
         if (this._idle > 0 && (this._idle -= dt) <= 0) this.face(Facing.Down);
     }

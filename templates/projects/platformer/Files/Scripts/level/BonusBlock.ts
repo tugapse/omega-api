@@ -21,10 +21,6 @@ export class BonusBlock extends HitBlock {
     private _used = false;
     private _pop = 1;
 
-    constructor() {
-        super("BonusBlock");
-    }
-
     override reset(fresh: boolean): void {
         super.reset(fresh);
         this._used = false;
@@ -55,12 +51,12 @@ export class BonusBlock extends HitBlock {
         const coin = this.needPart("Coin");
         coin.transform.setLocalPosition(0, 0.5 + Math.sin(Math.min(1, this._pop) * Math.PI) * POP.height, 0.1);
         coin.transform.setLocalRotation(0, this._pop * POP.time * POP.turn, 0);
-        if (this._pop >= 1) this.setShown(false, coin);
+        if (this._pop >= 1) coin.setShown(false);
     }
 
     protected override onShown(shown: boolean): void {
-        this.setShown(shown && !this._used, this.needPart("Full"));
-        this.setShown(shown && this._used, this.needPart("Empty"));
-        this.setShown(shown && this._pop < 1, this.needPart("Coin"));
+        this.needPart("Full").setShown(shown && !this._used);
+        this.needPart("Empty").setShown(shown && this._used);
+        this.needPart("Coin").setShown(shown && this._pop < 1);
     }
 }

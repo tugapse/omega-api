@@ -1,5 +1,4 @@
-import { ClassMetadata, ClassType } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, ScriptBehaviour } from "omega-game-engine";
 import { Keys } from "../core/Keys";
 import { HeroInput } from "../rules/heroMotion";
 import { NO_PAD, readPad } from "./gamepad";
@@ -14,7 +13,7 @@ const KEYS: Record<TouchButton, string[]> = {
 };
 
 /** Keyboard, gamepad and touch, as one answer per step. A tap shorter than a frame still counts. */
-export class HeroControls extends GameBehaviour {
+export class HeroControls extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "HeroControls", type: ClassType.EntityBehaviour, path: "Platformer/Hero",
         description: "Reads the keyboard, the gamepad and the buttons on screen.",
@@ -29,16 +28,12 @@ export class HeroControls extends GameBehaviour {
     private _pressed = false;
     private _last: HeroInput | null = null;
 
-    constructor() {
-        super("HeroControls");
-    }
-
     /** The jump button is down. */
     get jumping(): boolean {
         return this._last?.jump ?? false;
     }
 
-    protected override onUpdate(_dt: number): void {
+    override update(_dt: number): void {
         const pad = readPad();
         if (this._keys.pressed(...KEYS.jump) || (pad.jump && !this._pad.jump)) this._pressed = true;
         this._pad = pad;

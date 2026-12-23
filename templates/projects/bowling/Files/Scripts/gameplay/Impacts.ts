@@ -1,6 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange, PhysicsWorld, SceneEntity } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
-import { Signal } from "../core/Signal";
+import { ClassMetadata, ClassType, NumberRange, PhysicsWorld, SceneEntity, ScriptBehaviour, Signal } from "omega-game-engine";
 import { Ball } from "./Ball";
 import { Pin } from "./Pin";
 
@@ -17,7 +15,7 @@ export interface Impact {
 const RESTING_FORCE = 400;
 
 /** Turns contact forces into single hits: the physics reports a contact on every step it lasts. */
-export class Impacts extends GameBehaviour {
+export class Impacts extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "Impacts", type: ClassType.EntityBehaviour, path: "Bowling",
         description: "Tells when the ball and the pins hit something, and how hard.",
@@ -31,15 +29,11 @@ export class Impacts extends GameBehaviour {
     private readonly _lastTouch = new Map<string, number>();
     private _clock = 0;
 
-    constructor() {
-        super("Impacts");
-    }
-
     protected override onStart(): void {
         this.own(PhysicsWorld.main!.onContactForce((e) => this.touch(e.a.parent, e.b.parent, e.force)));
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         this._clock += dt;
     }
 

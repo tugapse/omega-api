@@ -1,8 +1,7 @@
-import { ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, NumberRange, ScriptBehaviour } from "omega-game-engine";
 
 /** The measures of the lane, in metres. The foul line is at z = 0 and the lane runs towards -Z. */
-export class Lane extends GameBehaviour {
+export class Lane extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "Lane", type: ClassType.EntityBehaviour, path: "Bowling",
         description: "The measures of the lane and how its oil makes the ball slide.",
@@ -17,10 +16,6 @@ export class Lane extends GameBehaviour {
     oilEnd = -12.2;
     oilFriction = new NumberRange(0.008, 0, 0.3, 0.001);
     dryFriction = new NumberRange(0.12, 0, 0.3, 0.001);
-
-    constructor() {
-        super("Lane");
-    }
 
     /** Sliding friction at `z`: oil, a metre of blend, then dry. */
     frictionAt(z: number): number {

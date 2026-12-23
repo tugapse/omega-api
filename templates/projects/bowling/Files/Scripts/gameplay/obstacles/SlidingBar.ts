@@ -8,10 +8,6 @@ export class SlidingBar extends Obstacle {
         description: "A bar that slides across the lane and back.",
     };
 
-    constructor() {
-        super("SlidingBar");
-    }
-
     override moveTo(clock: number): void {
         if (this._spec?.kind !== "slider") return;
         const { range, period, phase, z } = this._spec;

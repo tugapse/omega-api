@@ -1,5 +1,4 @@
-import { ClassMetadata, ClassType, SpriteRendererBehaviour } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, ScriptBehaviour, SpriteRendererBehaviour } from "omega-game-engine";
 import { RpgGame } from "../game/RpgGame";
 import { ItemKind } from "../rules/Inventory";
 import { Depth } from "../view/Depth";
@@ -11,7 +10,7 @@ const KINDS: ItemKind[] = ["coin", "mushroom", "heart", "key"];
  * pickup that starts `dropped` stays hidden until something drops it (a
  * slime, when it is beaten). A sprite with several frames spins through them.
  */
-export class Pickup extends GameBehaviour {
+export class Pickup extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "Pickup", type: ClassType.EntityBehaviour, path: "Mini RPG",
         description: "A coin, mushroom, heart or key that the hero takes by walking over it.",
@@ -27,10 +26,6 @@ export class Pickup extends GameBehaviour {
     private _waiting = false;
     private _time = 0;
     private _baseY = 0;
-
-    constructor() {
-        super("Pickup");
-    }
 
     /** Whether the hero can take it now. */
     get available(): boolean {
@@ -67,7 +62,7 @@ export class Pickup extends GameBehaviour {
         game.collect(kind, this.amount);
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         if (!this.available) return;
         this._time += dt;
         // A little bob, and a spin through the frames.

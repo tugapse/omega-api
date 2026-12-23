@@ -11,10 +11,6 @@ export class Gate extends Interactable {
 
     private _open = false;
 
-    constructor() {
-        super("Gate");
-    }
-
     protected override get blocks(): boolean {
         return !this._open;
     }

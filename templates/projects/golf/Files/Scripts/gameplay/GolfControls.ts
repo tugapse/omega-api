@@ -1,7 +1,5 @@
-import { ClassMetadata, ClassType, NumberRange, Pointer, PointerState, Resources } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, NumberRange, Pointer, PointerState, Resources, ScriptBehaviour, Signal } from "omega-game-engine";
 import { Keys } from "../core/Keys";
-import { Signal } from "../core/Signal";
 import { backswingPower, gestureToSwing, PathPoint, Swing } from "../rules/swing";
 
 /** A drag shorter than this is a tap. Pixels. */
@@ -17,7 +15,7 @@ interface Gesture {
  * the keyboard: the side arrows aim, up and down change the club, Space held
  * is the backswing (with Q or E the ball curves), M shows the map, P pauses.
  */
-export class GolfControls extends GameBehaviour {
+export class GolfControls extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "GolfControls", type: ClassType.EntityBehaviour, path: "Golf",
         description: "Turns drags, flicks and keys into aims and swings.",
@@ -50,10 +48,6 @@ export class GolfControls extends GameBehaviour {
     private _curve = 0;
     /** The swing key must come up before it can swing again. */
     private _spent = false;
-
-    constructor() {
-        super("GolfControls");
-    }
 
     protected override onStart(): void {
         this._canvas = Resources.for().gl!.canvas as HTMLCanvasElement;
@@ -95,7 +89,7 @@ export class GolfControls extends GameBehaviour {
         if (gesture?.mode === "swing") this.onBackswing.emit(null);
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         const keys = this._keys;
         const side = Number(keys.held("arrowright")) - Number(keys.held("arrowleft"));
         if (side) this.onTurn.emit(side * this.keyTurn.value * dt);

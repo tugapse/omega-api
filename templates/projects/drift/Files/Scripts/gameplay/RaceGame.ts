@@ -1,8 +1,6 @@
-import { ClassMetadata, ClassType, Scenes, tooltip } from "omega-game-engine";
+import { ClassMetadata, ClassType, Scenes, ScriptBehaviour, Signal, tooltip } from "omega-game-engine";
 import { CarOffer } from "../cars/CarOffer";
-import { GameBehaviour } from "../core/GameBehaviour";
 import { Save } from "../core/Save";
-import { Signal } from "../core/Signal";
 import { Lineup } from "../flow/Lineup";
 import { CarInput } from "../rules/CarInput";
 import { ComputerDriver } from "../rules/ComputerDriver";
@@ -19,7 +17,7 @@ import { RaceField } from "./RaceField";
 export type RaceStage = "loading" | "menu" | "race" | "pause" | "results";
 
 /** The game: from the menu to the race and its results, here or in the scene of another track. */
-export class RaceGame extends GameBehaviour {
+export class RaceGame extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "RaceGame", type: ClassType.EntityBehaviour, path: "Drift",
         description: "Runs the game: the menu, the races and what comes after them.",
@@ -36,10 +34,6 @@ export class RaceGame extends GameBehaviour {
     private _stage: RaceStage = "loading";
     private _session: Session | null = null;
     private _travelling = false;
-
-    constructor() {
-        super("RaceGame");
-    }
 
     protected override onStart(): void {
         const controls = this.need(DriveControls), field = this.need(RaceField);
@@ -62,7 +56,7 @@ export class RaceGame extends GameBehaviour {
         else void this.play(new Session("race", this.sceneName, false, this._progress.car));
     }
 
-    protected override onUpdate(): void {
+    override update(): void {
         this.need(RaceField).input = this._stage === "race" ? this.need(DriveControls).input : CarInput.none();
     }
 

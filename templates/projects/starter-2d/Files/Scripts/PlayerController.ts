@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, EntityBehaviour, JsonSerializedData, Keybord, PhysicsWorld, RaycastHit, RigidBodyBehaviour, SpriteAnimatorBehaviour, SpriteRendererBehaviour } from "omega-game-engine";
+import { ClassMetadata, ClassType, ScriptBehaviour, Keybord, PhysicsWorld, RaycastHit, RigidBodyBehaviour, SpriteAnimatorBehaviour, SpriteRendererBehaviour } from "omega-game-engine";
 
 // The keyboard keeps keys in lower case.
 const LEFT = ["arrowleft", "a"];
@@ -17,7 +17,7 @@ const held = (keys: string[]) => keys.some((key) => Keybord.keyDown[key] === tru
  * clips. It does not push into walls, so it slides down them; slopes up to
  * 60° are floor it can run up.
  */
-export class PlayerController extends EntityBehaviour {
+export class PlayerController extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "PlayerController", type: ClassType.EntityBehaviour, path: "Starter",
         description: "Runs and jumps with the keyboard, on a rigid body.",
@@ -38,15 +38,8 @@ export class PlayerController extends EntityBehaviour {
     private _jumpHeld = false;
     private _start: [number, number, number] | null = null;
 
-    constructor() {
-        super();
-        this._className = "PlayerController";
-    }
-
     override update(elapsed: number): void {
-        super.update(elapsed);
         // The editor updates scenes it shows too: play only while the game runs.
-        if (!this.parent?.scene?.isRunning) return;
         const body = this._body ??= this.parent.getBehaviour(RigidBodyBehaviour) ?? null;
         if (!body) return;
         const position = this.parent.transform.worldPosition;
@@ -97,18 +90,5 @@ export class PlayerController extends EntityBehaviour {
         if (!world) return null;
         const p = this.parent.transform.worldPosition;
         return world.raycast([p[0] + dx, p[1] + dy, p[2]], [dirX, dirY, 0], distance, true, this.parent);
-    }
-
-    // Public fields are saved with the scene; fields that start with "_" are not.
-    override toJsonObject(): JsonSerializedData {
-        for (const key of Object.keys(this)) {
-            if (key.startsWith("_") && !this._serializationIgnoreKeys.includes(key)) this._serializationIgnoreKeys.push(key);
-        }
-        return { ...super.toJsonObject(), ...this.serializeAutomatically() };
-    }
-
-    override fromJson(json: JsonSerializedData): void {
-        super.fromJson(json);
-        this.deserializeAutomatically(json);
     }
 }

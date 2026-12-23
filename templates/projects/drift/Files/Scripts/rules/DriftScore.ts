@@ -6,7 +6,7 @@ export type ScoreEvent = "banked" | "lost" | "turbo" | "link" | null;
 /**
  * The drift points. While the car slides it earns points; drifts close to
  * each other raise the multiplier; once it has gone straight for a moment the
- * chain is banked, and a wall before that loses it. The points also fill the
+ * chain is banked, and a wall or a spin before that loses it. The points also fill the
  * turbo, which fires as the drift ends.
  */
 export class DriftScore {
@@ -44,6 +44,11 @@ export class DriftScore {
         const was = this.sliding;
         this.sliding = car.isDrifting;
         if (wallHit > DriftScore.LOSING_HIT && (this.sliding || this.chain > 0)) return this.lose();
+        // A spin is a drift lost: it earns nothing and takes the chain.
+        if (car.isSpinning) {
+            this.sliding = false;
+            return this.chain > 0 ? this.lose() : null;
+        }
         if (this.sliding) return this.slide(car, was, dt);
         // The drift just ended: the turbo, if it is full.
         if (was && this.charge >= 1) {

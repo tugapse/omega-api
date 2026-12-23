@@ -16,10 +16,6 @@ export class MovingPlatform extends Platform {
     ahead = 4;
     speed = new NumberRange(2.4, 0.2, 8, 0.1);
 
-    constructor() {
-        super("MovingPlatform");
-    }
-
     override step(_dt: number): void {
         const length = this.back + this.ahead;
         const start = length > 0 ? this.back / length : 0;

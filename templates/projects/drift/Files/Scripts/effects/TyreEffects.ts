@@ -1,5 +1,4 @@
-import { ClassMetadata, ClassType, header, range, tooltip, unit } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, header, range, ScriptBehaviour, tooltip, unit } from "omega-game-engine";
 import { RaceField } from "../gameplay/RaceField";
 import { Racer } from "../gameplay/Racer";
 import { CarState } from "../rules/CarState";
@@ -13,7 +12,7 @@ interface WheelSpot {
 }
 
 /** Makes every car that slides leave marks and smoke. */
-export class TyreEffects extends GameBehaviour {
+export class TyreEffects extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "TyreEffects", type: ClassType.EntityBehaviour, path: "Drift/Effects",
         description: "Leaves marks and smoke behind the sliding cars.",
@@ -42,15 +41,11 @@ export class TyreEffects extends GameBehaviour {
     /** Puffs owed, a part of one at a time. */
     private _owed = 0;
 
-    constructor() {
-        super("TyreEffects");
-    }
-
     protected override onStart(): void {
         this.own(this.need(RaceField).onGrid.on(() => this.clear()));
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         const field = this.need(RaceField), player = field.player?.car.state;
         if (!player) return;
         for (const racer of field.racers) {

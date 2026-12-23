@@ -13,7 +13,7 @@ export class Turbine extends Boss {
     private _spin = 0;
 
     constructor() {
-        super("Turbine");
+        super();
         this.title = "Turbine";
     }
 

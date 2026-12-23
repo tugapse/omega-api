@@ -12,7 +12,7 @@ export class KingBlob extends Boss {
     protected readonly _pattern = kingBlob;
 
     constructor() {
-        super("KingBlob");
+        super();
         this.title = "King Blob";
     }
 

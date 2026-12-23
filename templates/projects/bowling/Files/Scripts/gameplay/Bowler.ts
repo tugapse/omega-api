@@ -1,6 +1,4 @@
-import { Animator, ClassMetadata, ClassType, Color, MeshRendererBehaviour, NumberRange, SceneEntity } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
-import { Signal } from "../core/Signal";
+import { Animator, ClassMetadata, ClassType, Color, MeshRendererBehaviour, NumberRange, SceneEntity, ScriptBehaviour, Signal } from "omega-game-engine";
 import { Vec, Vec3 } from "../core/Vec";
 import { BALL } from "../rules/throwing";
 
@@ -8,7 +6,7 @@ import { BALL } from "../rules/throwing";
 const IDLE = 0, THROW = 1;
 
 /** The figure that walks up and lets the ball go. */
-export class Bowler extends GameBehaviour {
+export class Bowler extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "Bowler", type: ClassType.EntityBehaviour, path: "Bowling",
         description: "Walks up, swings and releases the ball; wears the player's colour.",
@@ -33,14 +31,10 @@ export class Bowler extends GameBehaviour {
     private _x = 0;
     private _throwing = false;
 
-    constructor() {
-        super("Bowler");
-    }
-
     protected override onStart(): void {
         this._animator = this.parent.getBehaviour(Animator)!;
-        this._ball = this.part(this.ballName)!;
-        this._hips = this.part(this.hipsName)!;
+        this._ball = this.parent.findChild(this.ballName)!;
+        this._hips = this.parent.findChild(this.hipsName)!;
     }
 
     protected override onReady(): void {
@@ -94,17 +88,17 @@ export class Bowler extends GameBehaviour {
     }
 
     setVisible(visible: boolean): void {
-        for (const entity of this.family()) if (entity !== this._ball) entity.show = visible;
+        for (const entity of this.parent.tree()) if (entity !== this._ball) entity.show = visible;
     }
 
     wear(color: ArrayLike<number>): void {
-        for (const entity of this.family()) {
+        for (const entity of this.parent.tree()) {
             const material = entity.getBehaviour(MeshRendererBehaviour)?.shader?.material as { name: string; color: Color } | undefined;
             if (material?.name === this.shirtMaterial) material.color = new Color(color[0], color[1], color[2], 1);
         }
     }
 
-    protected override onUpdate(): void {
+    override update(): void {
         if (!this._throwing || this._animator.time < this.releaseTime.value) return;
         this._throwing = false;
         this._ball.show = false;

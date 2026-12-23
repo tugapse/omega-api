@@ -1,5 +1,4 @@
-import { ClassMetadata, ClassType, SpriteRendererBehaviour } from "omega-game-engine";
-import { GameBehaviour } from "../core/GameBehaviour";
+import { ClassMetadata, ClassType, ScriptBehaviour, SpriteRendererBehaviour } from "omega-game-engine";
 import { RpgGame } from "../game/RpgGame";
 import { Hero } from "../hero/Hero";
 import { Pickup } from "../items/Pickup";
@@ -13,7 +12,7 @@ import { World } from "../world/World";
  * and drops the pickup whose entity is named in `drop` (one left hidden in
  * the scene for it).
  */
-export class Slime extends GameBehaviour {
+export class Slime extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "Slime", type: ClassType.EntityBehaviour, path: "Mini RPG",
         description: "An enemy that chases the hero; the sword beats it.",
@@ -30,10 +29,6 @@ export class Slime extends GameBehaviour {
     private _flash = 0;
     private _hop = 0;
     private _alive = true;
-
-    constructor() {
-        super("Slime");
-    }
 
     get alive(): boolean { return this._alive; }
     get x(): number { return this.parent.transform.worldPosition[0]; }
@@ -58,7 +53,7 @@ export class Slime extends GameBehaviour {
         if (this._hp <= 0) this.beaten();
     }
 
-    protected override onUpdate(dt: number): void {
+    override update(dt: number): void {
         if (!this._alive) return;
         const game = this.need(RpgGame);
         if (game.paused) return;

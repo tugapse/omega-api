@@ -11,10 +11,6 @@ export class Tee extends CourseMark {
     /** Metres around it that count as the tee. */
     size = new NumberRange(4.5, 1, 10, 0.5);
 
-    constructor() {
-        super("Tee");
-    }
-
     contains(x: number, z: number): boolean {
         const { spot } = this;
         return Math.abs(x - spot.x) < this.size.value && Math.abs(z - spot.z) < this.size.value;

@@ -8,7 +8,4 @@ export class Target extends CourseMark {
         description: "A target of the driving range: the nearer the ball, the more points.",
     };
 
-    constructor() {
-        super("Target");
-    }
 }

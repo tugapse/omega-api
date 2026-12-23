@@ -19,10 +19,6 @@ export class Spark extends Actor {
     private _direction = 1;
     private _time = 0;
 
-    constructor() {
-        super("Spark");
-    }
-
     get free(): boolean {
         return !this._present;
     }
