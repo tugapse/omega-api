@@ -48,6 +48,10 @@ final class AssetTypesTest extends TestCase
         self::assertSame('shadernode', AssetTypes::assetType('Shaders/Hex grid.shadernode'));
         self::assertTrue(AssetTypes::isText('Shaders/Hex grid.shadernode'));
         self::assertSame('application/json', AssetTypes::mimeType('Shaders/Hex grid.shadernode'));
+        self::assertSame('animation', AssetTypes::assetType('Animations/Open.anim'));
+        self::assertTrue(AssetTypes::isValidAssetType('animation'));
+        self::assertTrue(AssetTypes::isText('Animations/Open.anim'));
+        self::assertSame('application/json', AssetTypes::mimeType('Animations/Open.anim'));
         self::assertSame('material', AssetTypes::assetType('Materials/Lava.mat'));
         self::assertTrue(AssetTypes::isText('Materials/Lava.mat'));
         self::assertSame('application/json', AssetTypes::mimeType('Materials/Lava.mat'));

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Asset type `animation`: a clip made in the editor's Animation panel (`.anim`, text JSON).
+
 ## 1.9.0 (2026-12-23)
 
 ### Changed
