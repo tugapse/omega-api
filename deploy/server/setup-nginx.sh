@@ -63,6 +63,16 @@ $editor_location {
     # Client-side routes (/login, /editor/...) all load index.html.
     try_files \$uri \$uri/ ${BASE_PATH}index.html;
 
+    # Text and WebAssembly go compressed, a quarter of their size. A file's .gz beside it is sent when there
+    # is one (the editor's \`npm run compress\` makes them); the others are compressed as they are asked for.
+    gzip_static on;
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css text/javascript application/javascript application/json application/wasm image/svg+xml;
+
     location ~ /\\. {
         deny all;
     }
