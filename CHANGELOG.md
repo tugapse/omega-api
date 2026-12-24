@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.1 (2026-12-24)
+
+### Changed
+
+- nginx (`deploy/server/setup-nginx.sh`, `deploy/nginx/omega.conf`): the editor's scripts, styles and WebAssembly go compressed, with the `.gz` beside a file when there is one.
+
 ## 1.10.0 (2026-12-24)
 
 ### Added

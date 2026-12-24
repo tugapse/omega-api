@@ -31,8 +31,8 @@ docker compose up -d                          # http://localhost:8080 (editor + 
 | `TEMPLATES_ROOT` | `templates/projects` | project templates |
 
 ## Routes
-All under `/api`, JSON. Everything except `health` and `auth/*` needs
-`Authorization: Bearer <token>`. Errors are `{"detail": "..."}`; validation
+All under `/api`, JSON. Everything except `health`, `auth/*`,
+`oauth/register` and `oauth/token` needs `Authorization: Bearer <token>`. Errors are `{"detail": "..."}`; validation
 errors also carry `errors: {Field: [messages]}`. Another user's project or
 asset is a 404.
 
@@ -41,12 +41,21 @@ asset is a 404.
 | `GET health` | |
 | `POST auth/register`, `auth/login`, `auth/logout` | login returns `{token, accessToken, tokenType}` |
 | `GET/PATCH users/me`, `GET/PUT users/me/preferences` | |
+| `GET/POST users/me/tokens`, `DELETE users/me/tokens/{id}` | the user's API tokens, for programs |
 | `GET project-templates` | `[{id, name, description, order}]` |
+| `GET project-templates/{id}/preview` | its picture |
 | `GET/POST projects`, `GET/PATCH/DELETE projects/{id}` | `template` on create seeds the project |
+| `POST projects/{id}/duplicate`, `GET projects/{id}/export`, `POST projects/import` | copy, download and upload a whole project |
+| `GET projects/{id}/revision`, `POST projects/{id}/opened`, `GET projects/{id}/thumbnail` | |
 | `GET/POST projects/{id}/assets` | upload: multipart `file`, `virtual_path` (a folder or a full path), `asset_type` |
 | `GET/PATCH/DELETE projects/{id}/assets/{assetId}` | GET streams the file; PATCH `{virtualPath?, assetType?}` |
 | `GET/PUT projects/{id}/assets/{assetId}/text` | PUT `{text}` |
 | `PUT projects/{id}/assets/{assetId}/raw` | multipart `file`: replaces the bytes |
+| `GET/PUT projects/{id}/assets/{assetId}/thumbnail` | |
+| `GET projects/{id}/assets/{assetId}/usages` | the files that use it |
+| `GET/DELETE projects/{id}/assets/trash`, `POST projects/{id}/assets/{assetId}/restore` | what was deleted: list, empty, bring back |
+| `POST/PATCH/DELETE projects/{id}/assets/folders` | |
+| `POST oauth/register`, `GET oauth/clients/{id}`, `POST oauth/authorize`, `POST oauth/token` | OAuth 2.1 for MCP clients; its metadata is at `/.well-known/oauth-authorization-server`, outside `/api` |
 
 Project templates live in [templates/projects](templates/projects/README.md).
 
