@@ -91,6 +91,11 @@ final class ApiTokenAccessListener
             };
         }
 
+        // The library is the user's, not a project's: a token for some projects must not read it through them.
+        if (preg_match('#^/api/projects/[^/]+/packages(?:/|$)#', $path)) {
+            return null;
+        }
+
         if ($path === '/api/projects' || str_starts_with($path, '/api/projects/')) {
             if ($method === 'DELETE' && preg_match('#^/api/projects/[^/]+$#', $path)) {
                 return [TokenScopes::PROJECTS_DELETE];

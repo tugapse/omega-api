@@ -3,6 +3,7 @@
 namespace App\Http;
 
 use App\Entity\Asset;
+use App\Entity\Package;
 use App\Entity\Project;
 use App\Entity\User;
 
@@ -53,6 +54,26 @@ final class View
         }
 
         return $view;
+    }
+
+    /** `$thumbnailAt`: when its picture was taken, null when none. */
+    public static function package(Package $package, ?string $thumbnailAt): array
+    {
+        $types = $package->getTypes();
+
+        return [
+            'id' => $package->getId(),
+            'name' => $package->getName(),
+            'description' => $package->getDescription(),
+            'version' => $package->getVersion(),
+            'sourceProjectId' => $package->getSourceProjectId(),
+            'fileCount' => array_sum($types),
+            'types' => (object) $types,
+            'sizeBytes' => $package->getSizeBytes(),
+            'thumbnailAt' => $thumbnailAt,
+            'createdAt' => $package->getCreatedAt(),
+            'updatedAt' => $package->getUpdatedAt(),
+        ];
     }
 
     /** `$thumbnailAt`: when its picture was taken (scenes, prefabs), null when none. */

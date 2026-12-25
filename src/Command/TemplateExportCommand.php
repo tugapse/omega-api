@@ -38,13 +38,9 @@ class TemplateExportCommand
 
             return Command::FAILURE;
         }
-        if ($category !== null && !in_array($category, ProjectTemplateService::CATEGORIES, true)) {
-            $io->error('The category is one of: '.implode(', ', ProjectTemplateService::CATEGORIES).'.');
-
-            return Command::INVALID;
-        }
-        if ($dimension !== null && !in_array($dimension, ProjectTemplateService::DIMENSIONS, true)) {
-            $io->error('The dimension is one of: '.implode(', ', ProjectTemplateService::DIMENSIONS).'.');
+        $meta = ['name' => $name, 'description' => $description, 'order' => $order, 'category' => $category, 'dimension' => $dimension];
+        if (($error = TemplateIo::invalid($meta)) !== null) {
+            $io->error($error);
 
             return Command::INVALID;
         }
@@ -54,24 +50,14 @@ class TemplateExportCommand
             return Command::FAILURE;
         }
 
-        $meta = array_filter(
-            ['name' => $name, 'description' => $description, 'order' => $order, 'category' => $category, 'dimension' => $dimension],
-            fn ($value) => $value !== null,
-        );
         try {
-            $done = $this->exporter->export($source, $template, $meta);
+            $done = $this->exporter->export($source, $template, array_filter($meta, static fn ($value) => $value !== null));
         } catch (\DomainException $e) {
             $io->error($e->getMessage());
 
             return Command::FAILURE;
         }
-        if ($done['startScene'] === null) {
-            $io->warning('The template has no start scene: pick one in the project\'s page.');
-        }
-        if (!$done['preview']) {
-            $io->warning('The template has no preview.jpg: save its start scene in the editor, or add one by hand.');
-        }
-        $io->success(sprintf('%s: %d files, %.1f MB.', $done['dir'], $done['files'], $done['bytes'] / 1048576));
+        TemplateIo::report($io, $done);
 
         return Command::SUCCESS;
     }

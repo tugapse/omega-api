@@ -18,3 +18,9 @@ framework:
         pools:
             cache.rate_limiter:
                 adapter: cache.app
+
+when@test:
+    framework:
+        cache:
+            # Tests that run at the same time (TEST_TOKEN) must not share the rate limits.
+            directory: '%kernel.cache_dir%/pools/app%env(default::TEST_TOKEN)%'

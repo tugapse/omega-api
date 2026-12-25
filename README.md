@@ -55,9 +55,14 @@ asset is a 404.
 | `GET projects/{id}/assets/{assetId}/usages` | the files that use it |
 | `GET/DELETE projects/{id}/assets/trash`, `POST projects/{id}/assets/{assetId}/restore` | what was deleted: list, empty, bring back |
 | `POST/PATCH/DELETE projects/{id}/assets/folders` | |
+| `GET/POST packages`, `PATCH/DELETE packages/{id}` | the user's library of asset packages; POST `{projectId, assetIds, name, description?}` makes one from files of a project |
+| `PUT packages/{id}/contents` | `{projectId, assetIds, description?}`: its next version |
+| `GET/PUT packages/{id}/thumbnail` | |
+| `GET projects/{id}/packages`, `POST projects/{id}/packages/{packageId}` | the packages a project has; put one in it, or update it |
 | `POST oauth/register`, `GET oauth/clients/{id}`, `POST oauth/authorize`, `POST oauth/token` | OAuth 2.1 for MCP clients; its metadata is at `/.well-known/oauth-authorization-server`, outside `/api` |
 
 Project templates live in [templates/projects](templates/projects/README.md).
+`./import-example.sh game.omega.zip` makes one from a game exported by the editor.
 
 ## Tests
 ```sh

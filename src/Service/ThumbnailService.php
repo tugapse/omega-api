@@ -18,7 +18,7 @@ class ThumbnailService
     public const MAX_BYTES = 512 * 1024;
     /** Asset types that have thumbnails. */
     public const TYPES = ['scene', 'prefab', 'shadergraph'];
-    private const MIMES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+    public const MIMES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
 
     public function __construct(private readonly StoragePaths $paths)
     {
@@ -35,11 +35,7 @@ class ThumbnailService
         if (!self::supports($asset)) {
             throw new BadRequestHttpException('Only scenes, prefabs and shader graphs have thumbnails.');
         }
-        if ($bytes === '' || strlen($bytes) > self::MAX_BYTES) {
-            throw new BadRequestHttpException('A thumbnail is an image of at most 512 KB.');
-        }
-        $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
-        $ext = self::MIMES[$mime] ?? throw new BadRequestHttpException('A thumbnail must be a JPEG, PNG or WebP image.');
+        $ext = self::checkedExtension($bytes);
 
         $dir = $this->dir($asset->getProject());
         Files::ensureDir($dir);
@@ -47,6 +43,17 @@ class ThumbnailService
         $tmp = $dir.'/.'.$asset->getId().'.tmp';
         file_put_contents($tmp, $bytes);
         rename($tmp, $dir.'/'.$asset->getId().'.'.$ext);
+    }
+
+    /** The file extension for a picture; throws 400 when it is too large or not a JPEG, PNG or WebP. */
+    public static function checkedExtension(string $bytes): string
+    {
+        if ($bytes === '' || strlen($bytes) > self::MAX_BYTES) {
+            throw new BadRequestHttpException('A thumbnail is an image of at most 512 KB.');
+        }
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
+
+        return self::MIMES[$mime] ?? throw new BadRequestHttpException('A thumbnail must be a JPEG, PNG or WebP image.');
     }
 
     /** The picture's file, or null. */
