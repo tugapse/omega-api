@@ -9,6 +9,7 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 /**
  * Enforces configurable per-user project count, total storage and single-asset size quotas.
+ * A total of bytes may be a float: 2 GiB does not fit an int where PHP is 32-bit (a Raspberry Pi).
  */
 class QuotaService
 {
@@ -17,8 +18,8 @@ class QuotaService
     public const DEFAULT_MAX_ASSET_BYTES = 50 * 1024 * 1024; // 50 MiB
 
     private readonly int $maxProjectsPerUser;
-    private readonly int $maxUserStorageBytes;
-    private readonly int $maxAssetBytes;
+    private readonly int|float $maxUserStorageBytes;
+    private readonly int|float $maxAssetBytes;
 
     public function __construct(
         private readonly EntityManagerInterface $em,
@@ -26,9 +27,9 @@ class QuotaService
         #[Autowire(env: 'default::OMEGA_MAX_USER_STORAGE_BYTES')] ?string $maxStorage = null,
         #[Autowire(env: 'default::OMEGA_MAX_ASSET_BYTES')] ?string $maxAsset = null,
     ) {
-        $this->maxProjectsPerUser = self::parsePositiveInt($maxProjects, self::DEFAULT_MAX_PROJECTS_PER_USER);
-        $this->maxUserStorageBytes = self::parsePositiveInt($maxStorage, self::DEFAULT_MAX_USER_STORAGE_BYTES);
-        $this->maxAssetBytes = self::parsePositiveInt($maxAsset, self::DEFAULT_MAX_ASSET_BYTES);
+        $this->maxProjectsPerUser = (int) self::parsePositive($maxProjects, self::DEFAULT_MAX_PROJECTS_PER_USER);
+        $this->maxUserStorageBytes = self::parsePositive($maxStorage, self::DEFAULT_MAX_USER_STORAGE_BYTES);
+        $this->maxAssetBytes = self::parsePositive($maxAsset, self::DEFAULT_MAX_ASSET_BYTES);
     }
 
     public function assertCanCreateProject(User $user): void
@@ -54,10 +55,10 @@ class QuotaService
         if ($additionalBytes <= 0) {
             return;
         }
-        $used = (int) $this->em->createQuery(
+        $used = 0 + $this->em->createQuery(
             'SELECT COALESCE(SUM(a.sizeBytes), 0) FROM App\Entity\Asset a JOIN a.project p WHERE p.owner = :owner'
         )->setParameter('owner', $ownerId)->getSingleScalarResult();
-        $used += (int) $this->em->createQuery(
+        $used += $this->em->createQuery(
             'SELECT COALESCE(SUM(k.storedBytes), 0) FROM App\Entity\Package k WHERE k.owner = :owner'
         )->setParameter('owner', $ownerId)->getSingleScalarResult();
 
@@ -66,12 +67,12 @@ class QuotaService
         }
     }
 
-    private static function parsePositiveInt(?string $value, int $default): int
+    private static function parsePositive(?string $value, int|float $default): int|float
     {
         if ($value === null || trim($value) === '' || !ctype_digit(trim($value))) {
             return $default;
         }
-        $parsed = (int) trim($value);
+        $parsed = trim($value) + 0;
 
         return $parsed > 0 ? $parsed : $default;
     }

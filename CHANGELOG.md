@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Projects, templates and packages answered 500 where PHP is 32-bit, such as Raspberry Pi OS on armhf: the storage quota, 2 GiB by default, does not fit an integer there. Broken since 1.10.0.
+
 ## 1.11.1 (2026-12-25)
 
 ### Fixed
