@@ -391,6 +391,12 @@ class AssetService
         return $found;
     }
 
+    /** $path when no asset has it, else "dir/name (1).ext"… */
+    public function availablePath(Project $project, string $path): string
+    {
+        return $this->assets->findByPath($project->getId(), $path) === null ? $path : $this->freePath($project, $path);
+    }
+
     /** "dir/name.ext" → the first of "dir/name (1).ext", "dir/name (2).ext"… that no asset uses. */
     private function freePath(Project $project, string $path): string
     {

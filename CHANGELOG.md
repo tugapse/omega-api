@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Packages: a user's library of assets made from files of a project (`/api/packages`), put in any project with new ids and the references between them kept, and updated in place (`/api/projects/{id}/packages`). New tables `Packages` and `PackageInstalls`; packages count in the storage quota.
+- `./import-example.sh game.omega.zip` (`app:template:import`) makes an example for new projects from a game exported by the editor.
+
 ## 1.10.1 (2026-12-24)
 
 ### Changed

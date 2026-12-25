@@ -32,6 +32,7 @@ class ProjectTransferService
         private readonly ThumbnailService $thumbnails,
         private readonly StoragePaths $paths,
         private readonly QuotaService $quotas,
+        private readonly PackageInstaller $packages,
     ) {
     }
 
@@ -71,7 +72,7 @@ class ProjectTransferService
         }
         $settings = $source->getSettings();
 
-        return $this->build(
+        $copy = $this->build(
             $this->owner($source),
             $name,
             $source->getDescription(),
@@ -79,6 +80,9 @@ class ProjectTransferService
             $files,
             $this->assets->folderPaths($source),
         );
+        $this->packages->copyInstalls($source, $copy);
+
+        return $copy;
     }
 
     /** Writes the project as a zip (manifest.json, files/, thumbnails/); returns the temporary file. */
