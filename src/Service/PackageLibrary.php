@@ -118,6 +118,8 @@ class PackageLibrary
             $types = array_count_values(array_map(static fn (Asset $a) => $a->getAssetType(), array_values($assets)));
             arsort($types);
             $package->setContents($project->getId(), $types, $size, $stored);
+            // The project the version was made in has it already.
+            $install?->set($package->getVersion(), $install->getFolder(), array_flip(array_map(static fn (string $id) => $keys[$id] ?? $id, array_combine(array_keys($assets), array_keys($assets)))));
             $this->em->flush();
             $this->store->put($package, $zipPath);
         } finally {

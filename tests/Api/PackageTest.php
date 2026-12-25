@@ -88,6 +88,8 @@ class PackageTest extends ApiTestCase
         $script = $files['Scripts/Packages/Oak/trees/Tree.ts']['id'];
         $this->json('PUT', "/api/projects/$b/assets/$script/text", ['text' => 'changed in B'], $this->token);
         $this->json('PUT', "/api/packages/{$package['id']}/contents", ['projectId' => $b, 'assetIds' => array_column($files, 'id')], $this->token);
+        self::assertSame([1, 2], [$this->installed($a)[0]['version'], $this->installed($b)[0]['version']], 'B has what it published');
+        self::assertSame([0, 4], array_values(array_intersect_key($this->install($b, $package['id']), ['added' => 1, 'updated' => 1])));
 
         $before = $this->files($a);
         $done = $this->install($a, $package['id']);
