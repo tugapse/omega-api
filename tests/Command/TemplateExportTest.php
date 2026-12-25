@@ -9,6 +9,7 @@ use App\Service\AssetService;
 use App\Service\Files;
 use App\Service\ProjectTemplateExporter;
 use App\Service\ProjectTemplateService;
+use App\Service\ProjectTemplateWriter;
 use App\Service\ThumbnailService;
 use App\Service\ProjectService;
 use App\Service\StoragePaths;
@@ -31,7 +32,7 @@ class TemplateExportTest extends ApiTestCase
         mkdir($this->root);
         $container = static::getContainer();
         $this->templates = new ProjectTemplateService($container->get(EntityManagerInterface::class), $this->root);
-        $exporter = new ProjectTemplateExporter($container->get(AssetService::class), $container->get(ThumbnailService::class), $this->templates);
+        $exporter = new ProjectTemplateExporter($container->get(AssetService::class), $container->get(ThumbnailService::class), new ProjectTemplateWriter($this->templates));
         $command = new Command('app:template:export');
         $command->setCode(new TemplateExportCommand($container->get(ProjectRepository::class), $exporter, $this->templates));
         $this->command = new CommandTester($command);

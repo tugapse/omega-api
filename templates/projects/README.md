@@ -31,9 +31,28 @@ assets' `asset://<id>`, so the copy only points at its own files.
 Percent-encode what a URI cannot have (`project://Scenes/Level%201.scene`).
 A part of a file may follow the path: `project://Models/Bowler.dae#mesh/0`.
 
-## Making one from a project
+## Making one from an exported game
 
-Build it in the editor, then write it here:
+In the editor's home page, open the project's menu and choose Export: it
+downloads `<name>.omega.zip`. Then, from the root of this repository:
+
+```sh
+./import-example.sh ~/Downloads/drift.omega.zip            # templates/projects/<id from the name>/
+./import-example.sh ~/Downloads/drift.omega.zip drift --force --order=20
+```
+
+The zip can come from any server. The new template is an `example` (another
+`--category` changes that), its `dimension` comes from the project's settings,
+and the start scene's thumbnail is the preview. The other options are those
+below; `--allow-missing` imports a game with references to assets it no longer has.
+Commit the new folder, and the example is in the next release.
+
+The script runs `php bin/console app:template:import`, in docker when there is
+no local php.
+
+## Making one from a project of this server
+
+Without a zip, straight from the project's id:
 
 ```sh
 OMEGA_STORAGE=$HOME/omega-storage docker compose run --rm app php bin/console app:template:export <project id> bowling \
