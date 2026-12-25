@@ -19,8 +19,11 @@ abstract class ApiTestCase extends WebTestCase
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $tool = new SchemaTool($em);
         $metadata = $em->getMetadataFactory()->getAllMetadata();
+        // Off while the tables go: with them on, SQLite refuses to drop a table when one its rows lead to is gone already.
+        $em->getConnection()->executeStatement('PRAGMA foreign_keys = OFF');
         $tool->dropSchema($metadata);
         $tool->createSchema($metadata);
+        $em->getConnection()->executeStatement('PRAGMA foreign_keys = ON');
 
         $rateLimiterCache = static::getContainer()->get('cache.rate_limiter');
         if ($rateLimiterCache instanceof \Psr\Cache\CacheItemPoolInterface) {
