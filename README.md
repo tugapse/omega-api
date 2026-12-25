@@ -58,6 +58,7 @@ asset is a 404.
 | `POST oauth/register`, `GET oauth/clients/{id}`, `POST oauth/authorize`, `POST oauth/token` | OAuth 2.1 for MCP clients; its metadata is at `/.well-known/oauth-authorization-server`, outside `/api` |
 
 Project templates live in [templates/projects](templates/projects/README.md).
+`./import-example.sh game.omega.zip` makes one from a game exported by the editor.
 
 ## Tests
 ```sh

@@ -22,9 +22,7 @@ class ProjectTransferService
     public const VERSION = 1;
     /** Limits for imported zips (measured on actual decompressed bytes). */
     public const MAX_IMPORT_BYTES = 250 * 1024 * 1024; // 250 MiB
-    public const MAX_SINGLE_FILE_BYTES = 50 * 1024 * 1024; // 50 MiB
     public const MAX_MANIFEST_BYTES = 2 * 1024 * 1024; // 2 MiB
-    public const MAX_TEXT_REWRITE_BYTES = 10 * 1024 * 1024; // 10 MiB
     public const MAX_IMPORT_FILES = 5000;
 
     public function __construct(
@@ -52,7 +50,7 @@ class ProjectTransferService
                     if (!is_file($path)) {
                         return null;
                     }
-                    if ($rewriteText !== null && (int) filesize($path) <= self::MAX_TEXT_REWRITE_BYTES) {
+                    if ($rewriteText !== null && (int) filesize($path) <= ZipEntries::MAX_TEXT_REWRITE_BYTES) {
                         $bytes = $rewriteText((string) file_get_contents($path));
                         Files::ensureDir(dirname($target));
                         if (file_put_contents($target, $bytes) === false) {
@@ -123,32 +121,10 @@ class ProjectTransferService
     /** A new project from a zip made by export(); `$name` replaces the one in the zip. */
     public function import(User $owner, string $zipPath, ?string $name): Project
     {
-        $zip = new \ZipArchive();
-        if ($zip->open($zipPath, \ZipArchive::RDONLY) !== true) {
-            throw new BadRequestHttpException('The file is not a zip.');
-        }
+        $zip = ZipEntries::open($zipPath);
         try {
-            $manifestBytes = self::readZipEntryBounded($zip, 'manifest.json', self::MAX_MANIFEST_BYTES);
-            $manifest = $manifestBytes !== null ? json_decode($manifestBytes, true) : null;
-            if (!is_array($manifest) || ($manifest['format'] ?? null) !== self::FORMAT) {
-                throw new BadRequestHttpException('The zip is not an exported Omega project (no manifest.json).');
-            }
-            if ((int) ($manifest['version'] ?? 0) > self::VERSION) {
-                throw new BadRequestHttpException('The project was exported by a newer version of Omega.');
-            }
-            $entries = is_array($manifest['assets'] ?? null) ? $manifest['assets'] : [];
-            if (count($entries) > self::MAX_IMPORT_FILES) {
-                throw new BadRequestHttpException('The project has too many files.');
-            }
-
-            // Quick header-level pre-check (real byte counting is enforced during streaming below).
-            $declaredTotal = 0;
-            for ($i = 0; $i < $zip->numFiles; ++$i) {
-                $declaredTotal += (int) ($zip->statIndex($i)['size'] ?? 0);
-            }
-            if ($declaredTotal > self::MAX_IMPORT_BYTES) {
-                throw new BadRequestHttpException('The project is too large to import.');
-            }
+            $manifest = self::manifest($zip);
+            $entries = $manifest['assets'];
 
             $remainingTotal = self::MAX_IMPORT_BYTES;
             $files = [];
@@ -172,10 +148,10 @@ class ProjectTransferService
                     'path' => $path,
                     'type' => $type,
                     'writeTo' => function (string $target, ?callable $rewriteText) use ($zip, $path, &$remainingTotal): ?array {
-                        return self::extractZipEntry($zip, 'files/'.$path, $target, $rewriteText, $remainingTotal);
+                        return ZipEntries::extract($zip, 'files/'.$path, $target, $rewriteText, $remainingTotal);
                     },
                     'thumbnail' => $thumb === null ? null : function () use ($zip, $thumb): ?string {
-                        return self::readZipEntryBounded($zip, $thumb, ThumbnailService::MAX_BYTES);
+                        return ZipEntries::read($zip, $thumb, ThumbnailService::MAX_BYTES);
                     },
                 ];
             }
@@ -277,122 +253,39 @@ class ProjectTransferService
         return $project;
     }
 
-    private static function isValidThumbnailEntry(string $entry): bool
+    /**
+     * The manifest of a zip made by export(), checked: its format, how many files it lists and their size.
+     *
+     * @return array<string, mixed> with `assets` always a list
+     */
+    public static function manifest(\ZipArchive $zip): array
+    {
+        $bytes = ZipEntries::read($zip, 'manifest.json', self::MAX_MANIFEST_BYTES);
+        $manifest = $bytes !== null ? json_decode($bytes, true) : null;
+        if (!is_array($manifest) || ($manifest['format'] ?? null) !== self::FORMAT) {
+            throw new BadRequestHttpException('The zip is not an exported Omega project (no manifest.json).');
+        }
+        if ((int) ($manifest['version'] ?? 0) > self::VERSION) {
+            throw new BadRequestHttpException('The project was exported by a newer version of Omega.');
+        }
+        $manifest['assets'] = is_array($manifest['assets'] ?? null) ? $manifest['assets'] : [];
+        if (count($manifest['assets']) > self::MAX_IMPORT_FILES) {
+            throw new BadRequestHttpException('The project has too many files.');
+        }
+        // Quick header-level check; the bytes are counted again as they are read.
+        if (ZipEntries::declaredSize($zip) > self::MAX_IMPORT_BYTES) {
+            throw new BadRequestHttpException('The project is too large to import.');
+        }
+
+        return $manifest;
+    }
+
+    public static function isValidThumbnailEntry(string $entry): bool
     {
         return str_starts_with($entry, 'thumbnails/')
             && !str_contains($entry, '..')
             && !str_contains($entry, "\0")
             && !str_contains($entry, '\\');
-    }
-
-    /** Reads a zip entry into memory up to $maxBytes using streaming to defeat zip bombs. */
-    private static function readZipEntryBounded(\ZipArchive $zip, string $entryName, int $maxBytes): ?string
-    {
-        $stream = $zip->getStream($entryName);
-        if ($stream === false) {
-            return null;
-        }
-        try {
-            $buffer = '';
-            $total = 0;
-            while (!feof($stream)) {
-                $chunk = fread($stream, 65536);
-                if ($chunk === false) {
-                    throw new BadRequestHttpException("Failed to read '$entryName' from zip.");
-                }
-                $total += strlen($chunk);
-                if ($total > $maxBytes) {
-                    throw new BadRequestHttpException("Zip entry '$entryName' exceeds the maximum allowed size.");
-                }
-                $buffer .= $chunk;
-            }
-
-            return $buffer;
-        } finally {
-            fclose($stream);
-        }
-    }
-
-    /**
-     * Streams a zip entry to $target while enforcing per-file and total uncompressed byte limits.
-     *
-     * @return array{size: int, sha256: string}|null
-     */
-    private static function extractZipEntry(
-        \ZipArchive $zip,
-        string $entryName,
-        string $target,
-        ?callable $rewriteText,
-        int &$remainingTotal,
-    ): ?array {
-        $stream = $zip->getStream($entryName);
-        if ($stream === false) {
-            return null;
-        }
-
-        Files::ensureDir(dirname($target));
-        $stat = $zip->statName($entryName);
-        $canRewriteInMemory = $rewriteText !== null && is_array($stat) && ((int) ($stat['size'] ?? 0)) <= self::MAX_TEXT_REWRITE_BYTES;
-
-        try {
-            if ($canRewriteInMemory) {
-                $buffer = '';
-                $size = 0;
-                $limit = min(self::MAX_TEXT_REWRITE_BYTES, self::MAX_SINGLE_FILE_BYTES, $remainingTotal);
-                while (!feof($stream)) {
-                    $chunk = fread($stream, 65536);
-                    if ($chunk === false) {
-                        throw new BadRequestHttpException("Failed to read '$entryName' from zip.");
-                    }
-                    $size += strlen($chunk);
-                    if ($size > $limit) {
-                        throw new BadRequestHttpException('The project is too large to import.');
-                    }
-                    $buffer .= $chunk;
-                }
-                $remainingTotal -= $size;
-                $rewritten = $rewriteText($buffer);
-                if (file_put_contents($target, $rewritten) === false) {
-                    throw new \RuntimeException("Could not write '$target'.");
-                }
-
-                return ['size' => strlen($rewritten), 'sha256' => hash('sha256', $rewritten)];
-            }
-
-            $out = fopen($target, 'wb');
-            if ($out === false) {
-                throw new \RuntimeException("Could not write '$target'.");
-            }
-            $hasher = hash_init('sha256');
-            $size = 0;
-            try {
-                while (!feof($stream)) {
-                    $chunk = fread($stream, 65536);
-                    if ($chunk === false) {
-                        throw new BadRequestHttpException("Failed to read '$entryName' from zip.");
-                    }
-                    $len = strlen($chunk);
-                    if ($len === 0) {
-                        continue;
-                    }
-                    $size += $len;
-                    if ($size > self::MAX_SINGLE_FILE_BYTES || $size > $remainingTotal) {
-                        throw new BadRequestHttpException('The project is too large to import.');
-                    }
-                    if (fwrite($out, $chunk) === false) {
-                        throw new \RuntimeException("Could not write '$target'.");
-                    }
-                    hash_update($hasher, $chunk);
-                }
-            } finally {
-                fclose($out);
-            }
-            $remainingTotal -= $size;
-
-            return ['size' => $size, 'sha256' => hash_final($hasher)];
-        } finally {
-            fclose($stream);
-        }
     }
 
     private function owner(Project $project): User
