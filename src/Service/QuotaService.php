@@ -57,6 +57,9 @@ class QuotaService
         $used = (int) $this->em->createQuery(
             'SELECT COALESCE(SUM(a.sizeBytes), 0) FROM App\Entity\Asset a JOIN a.project p WHERE p.owner = :owner'
         )->setParameter('owner', $ownerId)->getSingleScalarResult();
+        $used += (int) $this->em->createQuery(
+            'SELECT COALESCE(SUM(k.storedBytes), 0) FROM App\Entity\Package k WHERE k.owner = :owner'
+        )->setParameter('owner', $ownerId)->getSingleScalarResult();
 
         if ($used + $additionalBytes > $this->maxUserStorageBytes) {
             throw new BadRequestHttpException('Account storage quota exceeded.');
