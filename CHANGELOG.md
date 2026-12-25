@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.1 (2026-12-25)
+
+### Fixed
+
+- Tests: the tables are dropped in any order, so the suite no longer depends on the machine it runs on. The API is the same as 1.11.0, which was never deployed.
+
 ## 1.11.0 (2026-12-25)
 
 ### Added
