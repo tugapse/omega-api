@@ -27,11 +27,12 @@ class ProjectTemplateWriter
      * @param array{name: string, description: ?string, startScene: ?string, thumbnail: callable(string): ?string, category?: string, dimension?: ?string} $project its start scene by asset id, how to get a scene's picture, and what template.json says when it is new
      * @param array{name?: string, description?: string, order?: int, category?: string, dimension?: string} $meta what to change in template.json
      * @param bool $allowMissing write it even when files refer to assets the project no longer has (those stay as they are)
+     * @param bool $custom with the templates imported in the backoffice, not with the API's own
      * @return array{dir: string, files: int, bytes: int, startScene: ?string, preview: bool, missing: string[]}
      */
-    public function write(string $templateId, array $assets, array $project, array $meta = [], bool $allowMissing = false): array
+    public function write(string $templateId, array $assets, array $project, array $meta = [], bool $allowMissing = false, bool $custom = false): array
     {
-        $dir = $this->templates->directory($templateId);
+        $dir = $this->templates->directory($templateId, $custom);
         $assets = array_values(array_filter($assets, static fn (array $a) => !in_array($a['path'], self::SKIPPED, true)));
         [$files, $missing] = $this->contents($assets);
         if ($missing !== [] && !$allowMissing) {
@@ -41,10 +42,7 @@ class ProjectTemplateWriter
         $startScene = $this->startScene($project['startScene'], $assets);
         $preview = $startScene === null ? null : ($project['thumbnail'])($startScene['id']);
 
-        Files::removeTree($dir.'/Files');
-        foreach ($files as $path => $bytes) {
-            $this->put($dir.'/Files/'.$path, $bytes);
-        }
+        $bytes = $this->writeFiles($dir, $files);
         $this->writeMeta($dir.'/template.json', [
             'name' => $project['name'],
             'description' => $project['description'],
@@ -56,7 +54,7 @@ class ProjectTemplateWriter
         return [
             'dir' => $dir,
             'files' => count($files),
-            'bytes' => array_sum(array_map(strlen(...), $files)),
+            'bytes' => $bytes,
             'startScene' => $startScene['path'] ?? null,
             'preview' => $this->writePreview($dir.'/preview.jpg', $preview),
             'missing' => $missing,
@@ -65,7 +63,7 @@ class ProjectTemplateWriter
 
     /**
      * @param list<array{id: string, path: string, read: callable(): ?string}> $assets
-     * @return array{array<string, string>, string[]} the files' bytes by virtual path, with project:// references, and what is missing
+     * @return array{array<string, callable(): ?string>, string[]} how to get the files' bytes by virtual path, with project:// references, and what is missing
      */
     private function contents(array $assets): array
     {
@@ -92,11 +90,42 @@ class ProjectTemplateWriter
                     return $target === null ? $uri : ProjectUris::of($target);
                 });
             }
-            $files[$path] = $bytes;
+            // Only the text stays in memory: a project's models and pictures together may not fit.
+            $files[$path] = AssetTypes::isText($path) ? static fn (): string => $bytes : $asset['read'];
+            unset($bytes);
         }
         ksort($files);
 
         return [$files, array_values(array_unique($missing))];
+    }
+
+    /**
+     * Writes the files beside the ones there are, which they replace only when all is written.
+     *
+     * @param array<string, callable(): ?string> $files
+     * @return int how many bytes
+     */
+    private function writeFiles(string $dir, array $files): int
+    {
+        $new = $dir.'/Files.new';
+        Files::removeTree($new);
+        $total = 0;
+        try {
+            Files::ensureDir($new);
+            foreach ($files as $path => $read) {
+                $bytes = (string) $read();
+                $this->put($new.'/'.$path, $bytes);
+                $total += strlen($bytes);
+            }
+            Files::removeTree($dir.'/Files');
+            if (!rename($new, $dir.'/Files')) {
+                throw new \RuntimeException("Could not write '$dir/Files'.");
+            }
+        } finally {
+            Files::removeTree($new);
+        }
+
+        return $total;
     }
 
     /** The project's start scene, or its only scene. */

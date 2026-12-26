@@ -20,8 +20,6 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 class AuthController
 {
     private const MIN_PASSWORD_LENGTH = 8;
-    private const MAX_PASSWORD_LENGTH = 72;
-    private const MAX_USERNAME_LENGTH = 255;
 
     public function __construct(
         private readonly AuthService $auth,
@@ -44,7 +42,7 @@ class AuthController
         if ($email !== null && $email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $in->error('email', 'The Email field is not a valid e-mail address.');
         }
-        $in->length('password', $password, self::MIN_PASSWORD_LENGTH, self::MAX_PASSWORD_LENGTH);
+        $in->length('password', $password, self::MIN_PASSWORD_LENGTH, AuthService::MAX_PASSWORD_LENGTH);
         $in->validate();
 
         $user = $this->auth->register($username, $email, $password);
@@ -62,14 +60,11 @@ class AuthController
 
         $this->rateLimits->consumeLogin($request, $username);
 
-        if (mb_strlen($username) > self::MAX_USERNAME_LENGTH || strlen($password) > self::MAX_PASSWORD_LENGTH) {
+        $user = $this->auth->authenticate($username, $password);
+        if ($user === null) {
             return $this->loginFailed($request, $username);
         }
-
-        $token = $this->auth->login($username, $password);
-        if ($token === null) {
-            return $this->loginFailed($request, $username);
-        }
+        $token = $this->auth->createToken($user);
 
         return Json::response(['token' => $token, 'accessToken' => $token, 'tokenType' => 'bearer']);
     }

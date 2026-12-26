@@ -64,6 +64,19 @@ abstract class ApiTestCase extends WebTestCase
         return [$login['accessToken'], $user];
     }
 
+    /** Signs up an admin and signs in to the backoffice; returns [its token there, its editor token]. */
+    protected function signUpAdmin(string $username = 'root'): array
+    {
+        [$editorToken, $user] = $this->signUp($username);
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->getRepository(\App\Entity\User::class)->find($user['id'])->setAdmin(true);
+        $em->flush();
+        $login = $this->json('POST', '/api/admin/login', ['username' => $username, 'password' => 'secret123']);
+        self::assertSame(200, $this->httpStatus(), json_encode($login));
+
+        return [$login['token'], $editorToken];
+    }
+
     protected function createProject(string $token, array $body = ['name' => 'My Game']): array
     {
         $project = $this->json('POST', '/api/projects', $body, $token);

@@ -26,6 +26,12 @@ class StoragePaths
         return $this->root;
     }
 
+    /** Templates imported in the backoffice: beside the users' folders, which are named by id. */
+    public function templatesDir(): string
+    {
+        return $this->root.'/templates';
+    }
+
     public function userDir(string $userId): string
     {
         return $this->root.'/'.$userId;
