@@ -1,77 +1,65 @@
-import { Camera } from "omega-game-engine";
+import { Camera, UiElement, UiNode, UiPainter } from "omega-game-engine";
 import type { GolfGame } from "../gameplay/GolfGame";
 import { downhill } from "../rules/surfaces";
-import { element } from "./Dom";
+import { Ink, Pen, Point } from "./Pen";
 
 /** Seconds the line of a flight takes to fade. */
 const FADE = 2;
 /** The slope (rise per metre) drawn as the steepest. */
 const STEEP = 0.03;
+/** The dashes of a flat green and of a steep one. */
+const FLAT: Ink = [1, 1, 0.92, 1], STEEPEST: Ink = [1, 0.24, 0.36, 1];
 
-/** Draws over the picture: the flight of the ball, and how the green falls around it. */
-export class CourseOverlay {
-    private readonly canvas: HTMLCanvasElement;
-    private readonly pen: CanvasRenderingContext2D;
-    private fade = 0;
+/** Draws over the picture: the flight of the ball, and how the green falls around it. It fills its canvas. */
+export class CourseOverlay extends UiElement {
+    private readonly _pen = new Pen();
+    private _fade = 0;
 
-    constructor(parent: HTMLElement, private readonly game: GolfGame) {
-        this.canvas = element("canvas", { class: "overlay", parent });
-        this.pen = this.canvas.getContext("2d")!;
+    constructor(private readonly _game: GolfGame) {
+        super();
     }
 
-    draw(dt: number): void {
-        const { stage } = this.game;
-        this.fade = stage === "flight" ? 1 : Math.max(0, this.fade - dt / FADE);
-        const scale = this.resize();
-        this.pen.clearRect(0, 0, this.canvas.width, this.canvas.height);
-        if (this.fade) this.drawFlight(scale);
-        if (stage === "aim" && this.game.stance.club === "putter") this.drawSlopes(scale);
+    override get savedFields(): readonly string[] {
+        return [];
     }
 
-    private resize(): number {
-        const scale = Math.min(window.devicePixelRatio || 1, 2);
-        const width = Math.round(this.canvas.clientWidth * scale), height = Math.round(this.canvas.clientHeight * scale);
-        if (this.canvas.width !== width) this.canvas.width = width;
-        if (this.canvas.height !== height) this.canvas.height = height;
-        return scale;
+    override update(dt: number): void {
+        this._fade = this._game.stage === "flight" ? 1 : Math.max(0, this._fade - dt / FADE);
     }
 
-    /** Where a point of the world is on the canvas, or null behind the camera. */
-    private project(point: number[]): [number, number] | null {
+    override paint(painter: UiPainter, node: UiNode): void {
+        const { stage, stance } = this._game;
+        if (stage === "menu" || !Camera.mainCamera) return;
+        this._pen.use(painter, node);
+        if (this._fade) this.drawFlight(node);
+        if (stage === "aim" && stance.club === "putter") this.drawSlopes(node);
+    }
+
+    /** Where a point of the world is on the element, or null behind the camera. */
+    private project(point: number[], { width, height }: UiNode): Point | null {
         const camera = Camera.mainCamera!, view = camera.viewMatrix;
         const depth = -(view[2] * point[0] + view[6] * point[1] + view[10] * point[2] + view[14]);
         if (depth < 0.05) return null;
-        const [x, y] = camera.worldToScreenPosition(point as [number, number, number], this.canvas.width, this.canvas.height);
+        const [x, y] = camera.worldToScreenPosition(point as [number, number, number], width, height);
         return [x, y];
     }
 
-    private drawFlight(scale: number): void {
-        const { pen } = this, { ball } = this.game.parts;
-        const points = ball.state.phase === "flying" ? [...ball.trail, ball.state.pos] : ball.trail;
-        pen.lineCap = pen.lineJoin = "round";
-        pen.lineWidth = 3 * scale;
-        pen.strokeStyle = `rgba(255, 255, 255, ${0.75 * this.fade})`;
-        pen.shadowColor = `rgba(45, 226, 255, ${this.fade})`;
-        pen.shadowBlur = 8;
-        pen.beginPath();
-        let drawing = false;
-        for (const point of points) {
-            const at = this.project(point);
-            if (at && drawing) pen.lineTo(...at);
-            else if (at) pen.moveTo(...at);
-            drawing = !!at;
+    private drawFlight(node: UiNode): void {
+        const { ball } = this._game.parts;
+        const points = (ball.state.phase === "flying" ? [...ball.trail, ball.state.pos] : ball.trail).map((point) => this.project(point, node));
+        for (const [width, color] of [[8, [0.18, 0.89, 1, 0.25 * this._fade]], [3, [1, 1, 1, 0.8 * this._fade]]] as [number, Ink][]) {
+            for (let i = 1; i < points.length; i++) {
+                const from = points[i - 1], to = points[i];
+                if (from && to) this._pen.line(from, to, width, color);
+            }
         }
-        pen.stroke();
-        pen.shadowBlur = 0;
     }
 
     /** Dashes that run downhill: faster and warmer where it is steeper. */
-    private drawSlopes(scale: number): void {
-        const { ball } = this.game.parts, { ground } = this.game.target.field;
-        const range = Math.min(14, this.game.metresLeft + 5), step = range > 8 ? 1 : 0.7;
+    private drawSlopes(node: UiNode): void {
+        const { ball } = this._game.parts, { ground } = this._game.target.field;
+        const range = Math.min(14, this._game.metresLeft + 5), step = range > 8 ? 1 : 0.7;
         const time = performance.now() / 1000;
-        this.pen.lineCap = "round";
-        this.pen.lineWidth = 3 * scale;
         const first = (center: number) => Math.ceil((center - range) / step) * step;
         for (let z = first(ball.spot.z); z <= ball.spot.z + range; z += step) {
             for (let x = first(ball.spot.x); x <= ball.spot.x + range; x += step) {
@@ -80,15 +68,10 @@ export class CourseOverlay {
                 const phase = (((time * (0.4 + k) + x * 0.37 + z * 0.61) % 1) + 1) % 1, along = (phase - 0.5) * step * 0.8;
                 const on = (far: number) => {
                     const px = x + fall.x * (along + far), pz = z + fall.z * (along + far);
-                    return this.project([px, ground.height(px, pz) + 0.02, pz]);
+                    return this.project([px, ground.height(px, pz) + 0.02, pz], node);
                 };
-                const from = on(0), to = on(0.18 + 0.25 * k);
-                if (!from || !to) continue;
-                this.pen.strokeStyle = `hsla(${Math.round(60 - 70 * k)}, 100%, ${Math.round(96 - 34 * k)}%, ${Math.sin(phase * Math.PI).toFixed(2)})`;
-                this.pen.beginPath();
-                this.pen.moveTo(...from);
-                this.pen.lineTo(...to);
-                this.pen.stroke();
+                const from = on(0), to = on(0.18 + 0.25 * k), mix = (i: number) => FLAT[i] + (STEEPEST[i] - FLAT[i]) * k;
+                if (from && to) this._pen.line(from, to, 3, [mix(0), mix(1), mix(2), Math.sin(phase * Math.PI)], true);
             }
         }
     }

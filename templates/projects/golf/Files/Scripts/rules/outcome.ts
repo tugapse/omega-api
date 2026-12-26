@@ -32,7 +32,7 @@ const LIES: Record<Surface, string> = {
 };
 
 export function metres(value: number): string {
-    return `${value < 10 ? value.toFixed(1) : Math.round(value)} m`;
+    return `${value < 9.95 ? value.toFixed(1) : Math.round(value)} m`;
 }
 
 export function lieName(lie: Surface): string {

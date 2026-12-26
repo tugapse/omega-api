@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange, Scenes, ScriptBehaviour, Signal } from "omega-game-engine";
+import { ClassMetadata, ClassType, header, hidden, range, Scenes, ScriptBehaviour, Signal, tooltip, unit } from "omega-game-engine";
 import { GolfHole } from "../course/GolfHole";
 import { createStages } from "../flow/createStages";
 import { Stage, StageName } from "../flow/Stage";
@@ -29,23 +29,30 @@ export class GolfGame extends ScriptBehaviour {
         description: "Runs the game on this hole: turns, strokes and what happens after each shot.",
     };
 
-    /** The flight over the hole before the first shot. Seconds. */
-    introTime = new NumberRange(3.2, 0.5, 10, 0.1);
-    /** How long the result of a shot stays, unless someone goes on. Seconds. */
-    resultTime = new NumberRange(4, 1, 15, 0.5);
-    /** A ball on the green nearer than this is putted without the pole. Metres. */
-    poleDistance = new NumberRange(6, 0, 30, 0.5);
+    @header("Times")
+    @tooltip("The flight over the hole before the first shot.")
+    @unit("s") @range(0.5, 10, 0.1)
+    introTime = 3.2;
 
-    readonly onStage = new Signal<StageName>();
+    @tooltip("How long the result of a shot stays, unless someone goes on.")
+    @unit("s") @range(1, 15, 0.5)
+    resultTime = 4;
+
+    @header("Green")
+    @tooltip("A ball on the green nearer than this is putted without the pole.")
+    @unit("m") @range(0, 30, 0.5)
+    poleDistance = 6;
+
+    @hidden readonly onStage = new Signal<StageName>();
     /** A player starts on this hole: the camera cuts to them. */
-    readonly onTurn = new Signal();
+    @hidden readonly onTurn = new Signal();
     /** How far the flight over the hole is: 0 to 1. */
-    readonly onIntro = new Signal<number>();
-    readonly onHit = new Signal<{ shot: Shot; power: number }>();
-    readonly onResult = new Signal<Outcome>();
-    readonly onAnnounce = new Signal<string>();
-    readonly onPaused = new Signal<boolean>();
-    readonly onMap = new Signal<boolean>();
+    @hidden readonly onIntro = new Signal<number>();
+    @hidden readonly onHit = new Signal<{ shot: Shot; power: number }>();
+    @hidden readonly onResult = new Signal<Outcome>();
+    @hidden readonly onAnnounce = new Signal<string>();
+    @hidden readonly onPaused = new Signal<boolean>();
+    @hidden readonly onMap = new Signal<boolean>();
 
     private _parts!: GameParts;
     private _stages!: Map<StageName, Stage>;
@@ -164,7 +171,7 @@ export class GolfGame extends ScriptBehaviour {
     /** Takes the pole out of the hole for the short putts. */
     tendFlag(): void {
         const flag = this._parts.hole.flag;
-        if (flag) flag.poleIn = this._stance.club !== "putter" || this.metresLeft > this.poleDistance.value;
+        if (flag) flag.poleIn = this._stance.club !== "putter" || this.metresLeft > this.poleDistance;
     }
 
     /** The view from above the hole. */
@@ -190,6 +197,9 @@ export class GolfGame extends ScriptBehaviour {
 
     setPaused(paused: boolean): void {
         if (paused === this._paused || (paused && ["menu", "card", "over"].includes(this.stage))) return;
+        // What is held now is not a swing afterwards.
+        this._parts.controls.drop();
+        this._stage.takeBack(null);
         this._paused = paused;
         this._parts.ball.active = this._parts.golfer.active = !paused;
         this._parts.golfer.paused = paused;
@@ -262,7 +272,7 @@ export class GolfGame extends ScriptBehaviour {
     private startTurn(first: boolean): void {
         const { hole, golfer, ball, colors } = this._parts, { match } = this;
         this._strokes = 0;
-        match.pars[match.turn] = hole.par.value;
+        match.pars[match.turn] = hole.par;
         if (hole.targets.length) this.pickTarget();
         ball.place(this._target.field, hole.startOf(this._round.stop.from));
         golfer.wear(colors.of(match.current));
@@ -295,7 +305,7 @@ export class GolfGame extends ScriptBehaviour {
     private judge({ phase }: BallState): void {
         const { ball, hole } = this._parts, { x, z } = ball.spot, { scoring } = this.match;
         const ended = { phase, lie: this._target.field.ground.surface(x, z), length: distance(this._shotFrom, ball.spot), left: this.metresLeft };
-        if (scoring === "strokes") this._outcome = judgeStroke(ended, this._strokes, hole.par.value);
+        if (scoring === "strokes") this._outcome = judgeStroke(ended, this._strokes, hole.par);
         else if (scoring === "metres") this._outcome = judgeNearest(ended);
         else this._outcome = judgeRange(ended, phase === "rest" ? ringPoints(hole.targets, ball.spot) : 0);
         if (scoring === "strokes") this._strokes = this._outcome.score;

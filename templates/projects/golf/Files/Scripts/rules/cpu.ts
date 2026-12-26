@@ -25,15 +25,6 @@ const PENALTY: Record<string, number> = { water: 1e4, out: 1e4, sand: 25, rough:
 /** An answer that takes a while: it stops now and then, for the frame to go on. */
 type Thinking<T> = Generator<void, T, void>;
 
-/** Plans a shot in one go. */
-export function planShot(skill: CpuSkill, hole: HoleMap, from: Spot, random: () => number): CpuPlan {
-    const thinking = thinkShot(skill, hole, from, random);
-    for (;;) {
-        const step = thinking.next();
-        if (step.done) return step.value;
-    }
-}
-
 /**
  * The computer plays like a careful golfer: it tries shots in its head, takes
  * the one that ends best, and swings with errors that depend on its skill.

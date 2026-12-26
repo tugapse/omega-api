@@ -1,4 +1,7 @@
-import { ClassMetadata, ClassType, NumberRange, ScriptBehaviour, TerrainBehaviour, TerrainVegetationBehaviour } from "omega-game-engine";
+import {
+    ClassMetadata, ClassType, ScriptBehaviour, TerrainBehaviour, TerrainVegetationBehaviour,
+    header, range, tooltip, unit,
+} from "omega-game-engine";
 import { NO_CUP } from "../rules/ballFlight";
 import { HoleMap } from "../rules/HoleMap";
 import { distance, distanceToLine, Spot } from "../rules/surfaces";
@@ -25,13 +28,23 @@ export class GolfHole extends ScriptBehaviour {
         description: "The hole of this scene: name, par, wind and bounds.",
     };
 
+    @header("Hole")
     title = "New hole";
-    number = new NumberRange(1, 0, 18, 1);
-    par = new NumberRange(4, 3, 5, 1);
-    /** The strongest wind, in m/s. Every player on the hole gets the same one. */
-    windMax = new NumberRange(3, 0, 12, 0.5);
-    /** How far from the line of play a ball is out of bounds. Metres. */
-    bounds = new NumberRange(50, 15, 120, 1);
+
+    @range(0, 18, 1)
+    number = 1;
+
+    @range(3, 5, 1)
+    par = 4;
+
+    @header("Rules")
+    @tooltip("The strongest wind. Every player on the hole gets the same one.")
+    @unit("m/s") @range(0, 12, 0.5)
+    windMax = 3;
+
+    @tooltip("How far from the line of play a ball is out of bounds.")
+    @unit("m") @range(15, 120, 1)
+    bounds = 50;
 
     private _map!: HoleMap;
     private _wind: Wind = { speed: 0, direction: 0 };
@@ -72,12 +85,12 @@ export class GolfHole extends ScriptBehaviour {
         const tee = this.need(Tee), waters = this.findAll(Water);
         this._targets = this.findAll(Target).map((target) => target.spot).sort((a, b) => distance(a, tee.spot) - distance(b, tee.spot));
         const cup = this.flag?.spot ?? NO_CUP;
-        const points = this.findAll(FairwayPoint).sort((a, b) => a.order.value - b.order.value).map((point) => point.spot);
+        const points = this.findAll(FairwayPoint).sort((a, b) => a.order - b.order).map((point) => point.spot);
         const line = [tee.spot, ...points, ...(this.flag ? [cup] : this._targets)];
         const reader = new TerrainReader(this.need(TerrainBehaviour));
         const ground = reader.ground((x, y, z) => {
             if (tee.contains(x, z)) return "tee";
-            if (distanceToLine(line, x, z) > this.bounds.value) return "out";
+            if (distanceToLine(line, x, z) > this.bounds) return "out";
             return waters.some((water) => water.covers(x, y, z)) ? "water" : null;
         });
         const plants = this.find(TerrainVegetationBehaviour);
@@ -86,7 +99,7 @@ export class GolfHole extends ScriptBehaviour {
     }
 
     changeWind(): void {
-        const speed = Math.round(Math.random() * this.windMax.value * 10) / 10, direction = Math.random() * Math.PI * 2;
+        const speed = Math.round(Math.random() * this.windMax * 10) / 10, direction = Math.random() * Math.PI * 2;
         this._wind = { speed, direction };
         this._map.field.wind = { x: Math.sin(direction) * speed, z: -Math.cos(direction) * speed };
     }

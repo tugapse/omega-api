@@ -10,7 +10,7 @@ export class IntroStage extends Stage {
     }
 
     protected override update(): void {
-        const length = this.game.introTime.value;
+        const length = this.game.introTime;
         this.game.onIntro.emit(Math.min(1, this.time / length));
         if (this.time > length + 0.4) this.game.go("aim");
     }
