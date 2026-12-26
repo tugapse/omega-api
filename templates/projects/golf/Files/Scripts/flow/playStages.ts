@@ -16,7 +16,7 @@ export class ResultStage extends Stage {
 
     protected override update(): void {
         // The computer does not wait to be told.
-        if (this.time > (this.game.player.cpu ? 1.6 : this.game.resultTime.value)) this.game.goOn();
+        if (this.time > (this.game.player.cpu ? 1.6 : this.game.resultTime)) this.game.goOn();
     }
 
     override skip(): void {

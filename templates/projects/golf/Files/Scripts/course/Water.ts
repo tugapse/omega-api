@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, ScriptBehaviour } from "omega-game-engine";
+import { ClassMetadata, ClassType, ScriptBehaviour, tooltip } from "omega-game-engine";
 
 /** Still water: a ball is lost where this surface lies over the ground. Scale the entity to make it larger. */
 export class Water extends ScriptBehaviour {
@@ -7,7 +7,7 @@ export class Water extends ScriptBehaviour {
         description: "A lake or a stretch of stream. A ball that goes in costs a stroke.",
     };
 
-    /** An ellipse; otherwise a rectangle. */
+    @tooltip("An ellipse. Otherwise a rectangle.")
     round = true;
 
     /** Whether there is water over ground of this height. */

@@ -1,0 +1,409 @@
+{
+  "format": "omega.shadergraph",
+  "version": 1,
+  "data": {
+    "nodes": [
+      {
+        "id": "count",
+        "type": "property.float",
+        "x": 0,
+        "y": 0,
+        "values": {
+          "name": "Dimples",
+          "value": [
+            90
+          ]
+        }
+      },
+      {
+        "id": "cells",
+        "type": "user.project://Shaders/Nodes/Sphere%20cells.shadernode",
+        "x": 324,
+        "y": 0,
+        "values": {}
+      },
+      {
+        "id": "width",
+        "type": "property.float",
+        "x": 324,
+        "y": 260,
+        "values": {
+          "name": "Dimple size",
+          "value": [
+            0.82
+          ]
+        }
+      },
+      {
+        "id": "edge",
+        "type": "math.subtract",
+        "x": 621,
+        "y": 260,
+        "values": {
+          "b": [
+            0.22
+          ]
+        }
+      },
+      {
+        "id": "ridge",
+        "type": "math.smoothstep",
+        "x": 945,
+        "y": 120,
+        "values": {}
+      },
+      {
+        "id": "dimple",
+        "type": "math.one_minus",
+        "x": 1242,
+        "y": 120,
+        "values": {}
+      },
+      {
+        "id": "seen",
+        "type": "math.multiply",
+        "x": 1512,
+        "y": 120,
+        "values": {}
+      },
+      {
+        "id": "depth",
+        "type": "property.float",
+        "x": 1242,
+        "y": -80,
+        "values": {
+          "name": "Depth",
+          "value": [
+            0.9
+          ]
+        }
+      },
+      {
+        "id": "bowl",
+        "type": "math.multiply",
+        "x": 1782,
+        "y": -40,
+        "values": {}
+      },
+      {
+        "id": "slope",
+        "type": "math.multiply",
+        "x": 2052,
+        "y": -120,
+        "values": {}
+      },
+      {
+        "id": "normal",
+        "type": "input.normal",
+        "x": 2052,
+        "y": -260,
+        "values": {}
+      },
+      {
+        "id": "bent",
+        "type": "math.subtract",
+        "x": 2349,
+        "y": -200,
+        "values": {}
+      },
+      {
+        "id": "unit",
+        "type": "vector.normalize",
+        "x": 2619,
+        "y": -200,
+        "values": {}
+      },
+      {
+        "id": "white",
+        "type": "property.color",
+        "x": 1782,
+        "y": 160,
+        "values": {
+          "name": "Color",
+          "value": [
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "shade",
+        "type": "property.color",
+        "x": 1782,
+        "y": 340,
+        "values": {
+          "name": "Dimple color",
+          "value": [
+            0.74,
+            0.79,
+            0.87,
+            1
+          ]
+        }
+      },
+      {
+        "id": "color",
+        "type": "math.lerp",
+        "x": 2349,
+        "y": 200,
+        "values": {}
+      },
+      {
+        "id": "gloss",
+        "type": "property.float",
+        "x": 2349,
+        "y": 400,
+        "values": {
+          "name": "Roughness",
+          "value": [
+            0.3
+          ]
+        }
+      },
+      {
+        "id": "output",
+        "type": "output.surface",
+        "x": 2916,
+        "y": 0,
+        "values": {
+          "mode": "lit"
+        }
+      }
+    ],
+    "links": [
+      {
+        "id": "l1",
+        "from": {
+          "node": "count",
+          "port": "out"
+        },
+        "to": {
+          "node": "cells",
+          "port": "count"
+        }
+      },
+      {
+        "id": "l2",
+        "from": {
+          "node": "width",
+          "port": "out"
+        },
+        "to": {
+          "node": "edge",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l3",
+        "from": {
+          "node": "edge",
+          "port": "out"
+        },
+        "to": {
+          "node": "ridge",
+          "port": "edge0"
+        }
+      },
+      {
+        "id": "l4",
+        "from": {
+          "node": "width",
+          "port": "out"
+        },
+        "to": {
+          "node": "ridge",
+          "port": "edge1"
+        }
+      },
+      {
+        "id": "l5",
+        "from": {
+          "node": "cells",
+          "port": "gap"
+        },
+        "to": {
+          "node": "ridge",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l6",
+        "from": {
+          "node": "ridge",
+          "port": "out"
+        },
+        "to": {
+          "node": "dimple",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l7",
+        "from": {
+          "node": "dimple",
+          "port": "out"
+        },
+        "to": {
+          "node": "seen",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l8",
+        "from": {
+          "node": "cells",
+          "port": "detail"
+        },
+        "to": {
+          "node": "seen",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l9",
+        "from": {
+          "node": "seen",
+          "port": "out"
+        },
+        "to": {
+          "node": "bowl",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l10",
+        "from": {
+          "node": "depth",
+          "port": "out"
+        },
+        "to": {
+          "node": "bowl",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l11",
+        "from": {
+          "node": "cells",
+          "port": "outward"
+        },
+        "to": {
+          "node": "slope",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l12",
+        "from": {
+          "node": "bowl",
+          "port": "out"
+        },
+        "to": {
+          "node": "slope",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l13",
+        "from": {
+          "node": "normal",
+          "port": "out"
+        },
+        "to": {
+          "node": "bent",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l14",
+        "from": {
+          "node": "slope",
+          "port": "out"
+        },
+        "to": {
+          "node": "bent",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l15",
+        "from": {
+          "node": "bent",
+          "port": "out"
+        },
+        "to": {
+          "node": "unit",
+          "port": "in"
+        }
+      },
+      {
+        "id": "l16",
+        "from": {
+          "node": "white",
+          "port": "out"
+        },
+        "to": {
+          "node": "color",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l17",
+        "from": {
+          "node": "shade",
+          "port": "out"
+        },
+        "to": {
+          "node": "color",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l18",
+        "from": {
+          "node": "seen",
+          "port": "out"
+        },
+        "to": {
+          "node": "color",
+          "port": "t"
+        }
+      },
+      {
+        "id": "l19",
+        "from": {
+          "node": "color",
+          "port": "out"
+        },
+        "to": {
+          "node": "output",
+          "port": "base_color"
+        }
+      },
+      {
+        "id": "l20",
+        "from": {
+          "node": "unit",
+          "port": "out"
+        },
+        "to": {
+          "node": "output",
+          "port": "normal"
+        }
+      },
+      {
+        "id": "l21",
+        "from": {
+          "node": "gloss",
+          "port": "out"
+        },
+        "to": {
+          "node": "output",
+          "port": "roughness"
+        }
+      }
+    ]
+  }
+}

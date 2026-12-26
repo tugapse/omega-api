@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
+import { ClassMetadata, ClassType, range, tooltip, unit } from "omega-game-engine";
 import { CourseMark } from "./CourseMark";
 
 /** Where a hole starts. The driver can only be used from here. */
@@ -8,11 +8,12 @@ export class Tee extends CourseMark {
         description: "Where the hole starts.",
     };
 
-    /** Metres around it that count as the tee. */
-    size = new NumberRange(4.5, 1, 10, 0.5);
+    @tooltip("How far around it counts as the tee.")
+    @unit("m") @range(1, 10, 0.5)
+    size = 4.5;
 
     contains(x: number, z: number): boolean {
         const { spot } = this;
-        return Math.abs(x - spot.x) < this.size.value && Math.abs(z - spot.z) < this.size.value;
+        return Math.abs(x - spot.x) < this.size && Math.abs(z - spot.z) < this.size;
     }
 }
