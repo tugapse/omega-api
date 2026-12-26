@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
+import { ClassMetadata, ClassType, range, tooltip } from "omega-game-engine";
 import { CourseMark } from "./CourseMark";
 
 /** A good place to land on the way to the green. The points show the way round a bend, and the bounds follow them. */
@@ -8,7 +8,7 @@ export class FairwayPoint extends CourseMark {
         description: "A good place to land on the way to the green.",
     };
 
-    /** The order from the tee: 1 is the first. */
-    order = new NumberRange(1, 1, 20, 1);
-
+    @tooltip("The order from the tee: 1 is the first.")
+    @range(1, 20, 1)
+    order = 1;
 }

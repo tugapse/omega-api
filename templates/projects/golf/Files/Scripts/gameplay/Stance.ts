@@ -1,6 +1,7 @@
 import { Signal } from "omega-game-engine";
-import { ClubId, clubOf, CLUBS, lieFactor, MIN_POWER, REACH, shotFor, suggestClub } from "../rules/clubs";
+import { ClubId, clubOf, CLUBS, lieFactor, REACH, shotFor, suggestClub } from "../rules/clubs";
 import type { Shot } from "../rules/ballFlight";
+import { POWER_MARKS, restingSpot } from "../rules/powerMarks";
 import { directionTo, distance, Spot } from "../rules/surfaces";
 import type { Swing } from "../rules/swing";
 import type { GolfGame } from "./GolfGame";
@@ -12,6 +13,7 @@ export class Stance {
     private _club: ClubId = "driver";
     private _aim = 0;
     private _power: number | null = null;
+    private _reach: Spot[] = [];
 
     constructor(private readonly game: GolfGame) { }
 
@@ -27,6 +29,11 @@ export class Stance {
     /** The share of the backswing, or null with the club at rest. */
     get power(): number | null {
         return this._power;
+    }
+
+    /** Where the ball should stop with each of the marked powers. */
+    get reach(): readonly Spot[] {
+        return this._reach;
     }
 
     /** Aims at the flag, or down the fairway when it is too far, with a club for the distance. */
@@ -74,6 +81,7 @@ export class Stance {
 
     private update(): void {
         const { golfer, ball } = this.game.parts;
+        this._reach = POWER_MARKS.map((power) => this.endOf(power));
         // The feet stay put during the backswing.
         if (this._power === null) golfer.address(ball.spot, this._aim, this._club, this.game.target.field.ground);
         this.mark();
@@ -81,7 +89,13 @@ export class Stance {
 
     private mark(): void {
         const { marker, ball } = this.game.parts;
-        marker.point(this.game.target.field.ground, ball.spot, this._aim, this._club, this._power === null ? 1 : Math.max(MIN_POWER, this._power));
+        const end = this._power === null ? this._reach[this._reach.length - 1] : this.endOf(this._power);
+        marker.point(this.game.target.field.ground, ball.spot, end, this._club === "putter");
         this.onChange.emit();
+    }
+
+    private endOf(power: number): Spot {
+        const { ground } = this.game.target.field;
+        return restingSpot(ground, this.game.parts.ball.spot, this._club, this._aim, power, (p) => this.shotOf({ power: p, curve: 0 }));
     }
 }

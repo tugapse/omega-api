@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- "Golf" is played by Bit, with a minimap, a power bar in metres and a camera that watches the ball leave and then catches up. Its interface is made with the engine's UI, it reads the keyboard or a controller through the project's `Input` actions, the ball has a shader graph, and the fields of its scripts have sliders, units and descriptions in the inspector. Needs editor 0.31.0.
+
 ## 1.12.1 (2026-12-26)
 
 ### Changed

@@ -1,4 +1,5 @@
-import { ClassMetadata, ClassType, NumberRange, ScriptBehaviour, Signal } from "omega-game-engine";
+import { ClassMetadata, ClassType, header, hidden, range, ScriptBehaviour, Signal, tooltip, unit } from "omega-game-engine";
+import { Quat, Quats, Vec, Vec3 } from "../core/Vec";
 import { BALL, BallState, hit, isMoving, Playfield, restingBall, Shot, stepBall } from "../rules/ballFlight";
 import { Spot, Surface } from "../rules/surfaces";
 
@@ -14,16 +15,30 @@ export class GolfBall extends ScriptBehaviour {
         description: "Flies, bounces and rolls over the course.",
     };
 
-    /** How much faster than real it flies and rolls: long shots take a while. */
-    flySpeed = new NumberRange(1.4, 0.5, 4, 0.1);
-    rollSpeed = new NumberRange(1.2, 0.5, 4, 0.1);
-    /** The ball is drawn larger than real: this much higher, it does not sink into the ground. Metres. */
-    lift = new NumberRange(0.013, 0, 0.1, 0.001);
+    @header("Speed")
+    @tooltip("How much faster than real it flies: long shots take a while.")
+    @range(0.5, 4, 0.1)
+    flySpeed = 1.4;
 
-    readonly onLand = new Signal<{ surface: Surface; speed: number }>();
-    readonly onTrunk = new Signal();
-    readonly onLeaves = new Signal();
-    readonly onStopped = new Signal<BallState>();
+    @tooltip("How much faster than real it rolls.")
+    @range(0.5, 4, 0.1)
+    rollSpeed = 1.2;
+
+    @header("Look")
+    @tooltip("The ball is drawn larger than real: this much higher, it does not sink into the ground.")
+    @unit("m") @range(0, 0.1, 0.001)
+    lift = 0.013;
+
+    @tooltip("The most it turns in the picture. Faster, the dimples only flicker.")
+    @unit("rad/s") @range(0, 60, 1)
+    maxTurn = 14;
+
+    @hidden readonly onLand = new Signal<{ surface: Surface; speed: number }>();
+    @hidden readonly onTrunk = new Signal();
+    @hidden readonly onLeaves = new Signal();
+    @hidden readonly onStopped = new Signal<BallState>();
+    /** It moved in this frame, of so many seconds. */
+    @hidden readonly onMoved = new Signal<number>();
 
     private _state: BallState = {
         pos: [0, 0, 0], vel: [0, 0, 0], spin: [0, 0, 0], phase: "rest", time: 0, landed: null, trunkHits: 0, inLeaves: 0, lipped: false,
@@ -31,6 +46,7 @@ export class GolfBall extends ScriptBehaviour {
     private _field: Playfield | null = null;
     private _pending = 0;
     private _trail: number[][] = [];
+    private _turned: Quat = Quats.identity;
 
     get state(): Readonly<BallState> {
         return this._state;
@@ -64,13 +80,15 @@ export class GolfBall extends ScriptBehaviour {
 
     override update(dt: number): void {
         if (!this._field || !this.moving) return;
-        this._pending += dt * (this._state.phase === "flying" ? this.flySpeed : this.rollSpeed).value;
+        this._pending += dt * (this._state.phase === "flying" ? this.flySpeed : this.rollSpeed);
         for (let steps = 0; this._pending >= BALL.step && steps < MAX_STEPS && this.moving; steps++) {
             this._pending -= BALL.step;
             this.step(this._field);
             if (steps % TRAIL_STEPS === 0 && this._state.phase === "flying") this._trail.push([...this._state.pos]);
         }
+        this.turn(dt);
         this.show();
+        this.onMoved.emit(dt);
         if (!this.moving) this.onStopped.emit(this._state);
     }
 
@@ -82,9 +100,18 @@ export class GolfBall extends ScriptBehaviour {
         if (ball.inLeaves && !inLeaves) this.onLeaves.emit();
     }
 
+    /** Turns as it rolls, or with the spin of the shot; no faster than the eye can follow. */
+    private turn(dt: number): void {
+        const { vel, spin, phase } = this._state, pace = this.rollSpeed / (BALL.radius + this.lift);
+        const about: Vec3 = phase === "rolling" ? [vel[2] * pace, 0, -vel[0] * pace] : [spin[0], spin[1], spin[2]], speed = Math.hypot(...about);
+        if (speed < 1e-3) return;
+        this._turned = Quats.multiply(Quats.around(Vec.scale(about, 1 / speed), Math.min(speed, this.maxTurn) * dt), this._turned);
+        this.transform.setLocalRotationQuat(this._turned);
+    }
+
     private show(): void {
         const [x, y, z] = this._state.pos;
-        this.transform.setLocalPosition(x, y + this.lift.value, z);
+        this.transform.setLocalPosition(x, y + this.lift, z);
         this.parent.show = this._state.phase !== "holed";
     }
 }

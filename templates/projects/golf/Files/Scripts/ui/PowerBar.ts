@@ -1,23 +1,88 @@
-import { ClubId, MAX_PUTT, MIN_POWER } from "../rules/clubs";
-import { element, write } from "./Dom";
+import { QuadGradient, SceneEntity, UiElement, UiNode, UiPainter, UiText } from "omega-game-engine";
+import type { GolfGame } from "../gameplay/GolfGame";
+import { metres } from "../rules/outcome";
+import { POWER_MARKS } from "../rules/powerMarks";
+import { distance } from "../rules/surfaces";
+import { Looks } from "./Looks";
+import { Pen } from "./Pen";
+import { fit, UiKit } from "./UiKit";
 
-/** How far back the club is. */
+const WIDTH = 18, BORDER = 2;
+/** Where the colours of the fill meet. */
+const MIDDLE = 0.7;
+
+/** How far back the club is, and how far each power sends the ball. Its marks are the ones on the map's line. */
 export class PowerBar {
-    private readonly root: HTMLElement;
-    private readonly fill: HTMLElement;
-    private readonly label: HTMLElement;
+    private readonly root: SceneEntity;
+    private readonly fill = new PowerFill();
+    private readonly now: UiText;
+    private readonly labels: UiText[];
 
-    constructor(parent: HTMLElement) {
-        this.root = element("div", { class: "power", parent });
-        this.label = element("span", { class: "display", parent: this.root });
-        this.fill = element("i", { parent: element("div", { parent: this.root }) });
-        this.show(null, "driver");
+    constructor(private readonly kit: UiKit, parent: SceneEntity, private readonly game: GolfGame) {
+        const { gold, fg } = Looks.INK, track = Looks.glass(6, gold);
+        track.border = BORDER;
+        this.root = kit.add(parent, "Power", (rect) => {
+            rect.anchorMin = { x: 0, y: 0.24 };
+            rect.anchorMax = { x: 0, y: 0.66 };
+            rect.pivot = { x: 0, y: 0.5 };
+            rect.size = { x: WIDTH, y: 0 };
+        }, track);
+        kit.add(this.root, "Fill", (rect) => rect.anchorTo("stretch", BORDER), this.fill);
+        this.labels = POWER_MARKS.map((power) => this.label(1, power, 8, Looks.body(12, fg, { weight: 700, align: "left", ...Looks.lifted })));
+        this.now = this.label(0, 1, -26, Looks.display(16, gold, { align: "right", ...Looks.lifted }));
     }
 
-    show(power: number | null, club: ClubId): void {
-        this.root.classList.toggle("show", power !== null);
-        if (power === null) return;
-        this.fill.style.height = `${Math.round(power * 100)}%`;
-        write(this.label, club === "putter" ? `${(Math.max(MIN_POWER, power) * MAX_PUTT).toFixed(1)} m` : `${Math.round(power * 100)}%`);
+    /** A text beside the bar, at the height of a power. */
+    private label(side: 0 | 1, power: number, x: number, look: Partial<UiText>): UiText {
+        return this.kit.text(this.root, "", look, (rect) => {
+            fit(rect);
+            rect.pivot = { x: 1 - side, y: 0.5 };
+            rect.position.x = x;
+            PowerBar.lift(rect, side, power);
+        });
+    }
+
+    private static lift(rect: ReturnType<typeof UiKit.rectOf>, x: number, power: number): void {
+        rect.anchorMin = { x, y: 1 - power };
+        rect.anchorMax = { x, y: 1 - power };
+    }
+
+    set visible(visible: boolean) {
+        this.root.active = visible;
+        if (visible) this.refresh();
+    }
+
+    arrange(width: number): void {
+        UiKit.rectOf(this.root).position.x = Math.max(78, width * 0.14);
+    }
+
+    /** With the club at rest the diamond waits at full power, as the marker on the course does. */
+    refresh(): void {
+        const { stance, parts } = this.game, { power, reach } = stance, ball = parts.ball.spot;
+        this.labels.forEach((label, i) => { if (reach[i]) label.text = metres(distance(ball, reach[i])); });
+        this.fill.power = power;
+        PowerBar.lift(UiKit.rectOf(this.now.parent), 0, power ?? 1);
+        this.now.text = power === null ? "" : metres(distance(ball, parts.marker.spot));
+    }
+}
+
+/** The colours of the bar, its marks and the diamond. */
+class PowerFill extends UiElement {
+    power: number | null = null;
+    private readonly _pen = new Pen();
+
+    override get savedFields(): readonly string[] {
+        return [];
+    }
+
+    override paint(painter: UiPainter, node: UiNode): void {
+        const { width, height } = node, { cyan, gold, pink } = Looks.INK, full = height * (this.power ?? 0), cut = full * MIDDLE;
+        const [low, middle, high] = [cyan, gold, pink].map((ink) => Looks.color(ink).toVec4()), gradient = QuadGradient.Vertical;
+        // One unit under the other, so no line shows where they meet.
+        if (full > 1) painter.box({ x: 0, y: height - cut - 1, width, height: cut + 1, color: middle, color2: low, gradient });
+        painter.box({ x: 0, y: height - full, width, height: full - cut, color: high, color2: middle, gradient });
+        const pen = this._pen.use(painter, node);
+        for (const mark of POWER_MARKS) if (mark < 1) pen.dot([width / 2, height * (1 - mark)], 3.5, [1, 1, 1, 1], 0.8);
+        pen.diamond([-18, height * (1 - (this.power ?? 1))], 8, Looks.color(gold).toVec4() as [number, number, number, number]);
     }
 }
