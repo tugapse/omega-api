@@ -21,7 +21,13 @@ final class Input
 
     public static function json(Request $request): self
     {
-        $content = trim($request->getContent());
+        return self::decode($request->getContent());
+    }
+
+    /** JSON that came in a field of a form. */
+    public static function decode(string $content): self
+    {
+        $content = trim($content);
         if ($content === '') {
             return new self([]);
         }
@@ -82,6 +88,25 @@ final class Input
         }
 
         return $value;
+    }
+
+    public function int(string $key): ?int
+    {
+        $value = $this->raw($key);
+        if ($value !== null && !is_int($value)) {
+            $this->error($key, "The $key field must be a whole number.");
+
+            return null;
+        }
+
+        return $value;
+    }
+
+    public function oneOf(string $key, ?string $value, array $allowed): void
+    {
+        if ($value !== null && !in_array($value, $allowed, true)) {
+            $this->error($key, "The $key field must be one of: ".implode(', ', $allowed).'.');
+        }
     }
 
     public function object(string $key): ?self

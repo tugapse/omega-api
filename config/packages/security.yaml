@@ -29,6 +29,11 @@ security:
         - { path: ^/api/auth/, roles: PUBLIC_ACCESS }
         - { path: ^/api/oauth/register$, roles: PUBLIC_ACCESS }
         - { path: ^/api/oauth/token$, roles: PUBLIC_ACCESS }
+        # The backoffice: its page and its login are public, the rest needs an admin's session.
+        - { path: ^/api/admin$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/admin/ui/, roles: PUBLIC_ACCESS }
+        - { path: ^/api/admin/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/admin, roles: ADMIN_SESSION }
         - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
 
 when@test:

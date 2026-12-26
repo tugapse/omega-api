@@ -1,0 +1,40 @@
+{
+  "type": "GraphMaterial",
+  "name": "Grid Blue",
+  "className": "GraphMaterial",
+  "uuid": "cec0d12b-697f-4974-b1a6-c1cf38074e9e",
+  "color": {
+    "type": "Color",
+    "name": "",
+    "className": "Color",
+    "uuid": "b8e67d6e-ca06-41ca-a725-13fa2407998f",
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "uvScale": [
+    1,
+    1
+  ],
+  "uvOffset": [
+    0,
+    0
+  ],
+  "alphaCutoff": 0,
+  "specularStrength": 0.25,
+  "roughness": 0.8,
+  "normalMapStrength": 0.1,
+  "reflection": 0,
+  "metallic": 0,
+  "graphUri": "project://Level/Grid.shader.json",
+  "values": {
+    "Color": [
+      0.36,
+      0.6,
+      0.92,
+      1
+    ]
+  },
+  "graphTextures": {}
+}

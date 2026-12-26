@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\Entity\User;
 use App\Repository\UserRepository;
+use App\Security\AdminSessionVoter;
 use App\Security\ConstantTimePasswordVerifier;
 use Doctrine\ORM\EntityManagerInterface;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
@@ -13,6 +14,10 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 class AuthService
 {
+    public const MAX_PASSWORD_LENGTH = 72;
+    private const MAX_USERNAME_LENGTH = 255;
+    private const ADMIN_TOKEN_TTL = 7200; // 2 hours
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly UserRepository $users,
@@ -41,18 +46,25 @@ class AuthService
         return $user;
     }
 
-    /** A token for the user, or null when the username or password is wrong. */
-    public function login(string $username, string $password): ?string
+    /** The user, or null when the username or password is wrong. */
+    public function authenticate(string $username, string $password): ?User
     {
-        $user = $this->users->findOneBy(['username' => $username]);
-        if (!$this->passwordVerifier->verify($user, $password)) {
+        if (mb_strlen($username) > self::MAX_USERNAME_LENGTH || strlen($password) > self::MAX_PASSWORD_LENGTH) {
             return null;
         }
+        $user = $this->users->findOneBy(['username' => $username]);
 
-        return $this->createToken($user);
+        return $this->passwordVerifier->verify($user, $password) ? $user : null;
     }
 
-    public function createToken(User $user): string
+    /** A token that opens the backoffice too, and lasts less. */
+    public function createAdminToken(User $user): string
+    {
+        return $this->createToken($user, [AdminSessionVoter::CLAIM => true, 'exp' => time() + self::ADMIN_TOKEN_TTL]);
+    }
+
+    /** @param array<string, mixed> $claims besides the usual ones */
+    public function createToken(User $user, array $claims = []): string
     {
         // Claims: sub = user id (set by lexik from user_id_claim), plus username and token version.
         return $this->jwt->createFromPayload($user, [
@@ -60,6 +72,7 @@ class AuthService
             'ver' => $user->getTokenVersion(),
             'iss' => $this->issuer,
             'aud' => $this->audience,
+            ...$claims,
         ]);
     }
 

@@ -33,6 +33,9 @@ A part of a file may follow the path: `project://Models/Bowler.dae#mesh/0`.
 
 ## Making one from an exported game
 
+On a running server, an admin does it in the backoffice (`/api/admin`), without a release. What follows adds it to
+this repository, for every server.
+
 In the editor's home page, open the project's menu and choose Export: it
 downloads `<name>.omega.zip`. Then, from the root of this repository:
 
