@@ -1,0 +1,40 @@
+{
+  "type": "GraphMaterial",
+  "name": "Grid Yellow",
+  "className": "GraphMaterial",
+  "uuid": "fd300ddd-a117-44b5-9833-25c5328168cb",
+  "color": {
+    "type": "Color",
+    "name": "",
+    "className": "Color",
+    "uuid": "72c6eea1-71b5-4046-88ca-afea72cfe0fd",
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "uvScale": [
+    1,
+    1
+  ],
+  "uvOffset": [
+    0,
+    0
+  ],
+  "alphaCutoff": 0,
+  "specularStrength": 0.25,
+  "roughness": 0.8,
+  "normalMapStrength": 0.1,
+  "reflection": 0,
+  "metallic": 0,
+  "graphUri": "project://Level/Grid.shader.json",
+  "values": {
+    "Color": [
+      0.95,
+      0.82,
+      0.35,
+      1
+    ]
+  },
+  "graphTextures": {}
+}

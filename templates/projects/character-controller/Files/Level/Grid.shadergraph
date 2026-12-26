@@ -1,0 +1,441 @@
+{
+  "format": "omega.shadergraph",
+  "version": 1,
+  "data": {
+    "nodes": [
+      {
+        "id": "position",
+        "type": "input.position",
+        "x": -1500,
+        "y": 0,
+        "values": {}
+      },
+      {
+        "id": "tile",
+        "type": "property.float",
+        "x": -1500,
+        "y": 140,
+        "values": {
+          "name": "Tile size",
+          "value": [
+            2
+          ]
+        }
+      },
+      {
+        "id": "metres",
+        "type": "math.divide",
+        "x": -1250,
+        "y": 40,
+        "values": {}
+      },
+      {
+        "id": "p",
+        "type": "vector.split",
+        "x": -1000,
+        "y": 40,
+        "values": {}
+      },
+      {
+        "id": "front",
+        "type": "vector.combine",
+        "x": -740,
+        "y": -200,
+        "values": {}
+      },
+      {
+        "id": "side",
+        "type": "vector.combine",
+        "x": -740,
+        "y": 0,
+        "values": {}
+      },
+      {
+        "id": "top",
+        "type": "vector.combine",
+        "x": -740,
+        "y": 200,
+        "values": {}
+      },
+      {
+        "id": "normal",
+        "type": "input.normal",
+        "x": -1500,
+        "y": 420,
+        "values": {}
+      },
+      {
+        "id": "facing",
+        "type": "math.abs",
+        "x": -1250,
+        "y": 420,
+        "values": {}
+      },
+      {
+        "id": "n",
+        "type": "vector.split",
+        "x": -1000,
+        "y": 420,
+        "values": {}
+      },
+      {
+        "id": "is_side",
+        "type": "math.step",
+        "x": -740,
+        "y": 400,
+        "values": {}
+      },
+      {
+        "id": "is_top",
+        "type": "math.step",
+        "x": -740,
+        "y": 540,
+        "values": {
+          "edge": [
+            0.5
+          ]
+        }
+      },
+      {
+        "id": "upright",
+        "type": "math.lerp",
+        "x": -440,
+        "y": -100,
+        "values": {}
+      },
+      {
+        "id": "uv",
+        "type": "math.lerp",
+        "x": -200,
+        "y": 100,
+        "values": {}
+      },
+      {
+        "id": "grid",
+        "type": "property.texture",
+        "x": -200,
+        "y": -60,
+        "values": {
+          "name": "Grid",
+          "value": "project://Level/Grid.png"
+        }
+      },
+      {
+        "id": "sample",
+        "type": "texture.sample",
+        "x": 60,
+        "y": 0,
+        "values": {}
+      },
+      {
+        "id": "color",
+        "type": "property.color",
+        "x": 60,
+        "y": 260,
+        "values": {
+          "name": "Color",
+          "value": [
+            0.8,
+            0.8,
+            0.8,
+            1
+          ]
+        }
+      },
+      {
+        "id": "painted",
+        "type": "math.multiply",
+        "x": 320,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "output",
+        "type": "output.surface",
+        "x": 580,
+        "y": 80,
+        "values": {
+          "mode": "lit",
+          "fog": "on"
+        }
+      }
+    ],
+    "links": [
+      {
+        "id": "l1",
+        "from": {
+          "node": "position",
+          "port": "out"
+        },
+        "to": {
+          "node": "metres",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l2",
+        "from": {
+          "node": "tile",
+          "port": "out"
+        },
+        "to": {
+          "node": "metres",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l3",
+        "from": {
+          "node": "metres",
+          "port": "out"
+        },
+        "to": {
+          "node": "p",
+          "port": "in"
+        }
+      },
+      {
+        "id": "l4",
+        "from": {
+          "node": "p",
+          "port": "x"
+        },
+        "to": {
+          "node": "front",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l5",
+        "from": {
+          "node": "p",
+          "port": "y"
+        },
+        "to": {
+          "node": "front",
+          "port": "y"
+        }
+      },
+      {
+        "id": "l6",
+        "from": {
+          "node": "p",
+          "port": "z"
+        },
+        "to": {
+          "node": "side",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l7",
+        "from": {
+          "node": "p",
+          "port": "y"
+        },
+        "to": {
+          "node": "side",
+          "port": "y"
+        }
+      },
+      {
+        "id": "l8",
+        "from": {
+          "node": "p",
+          "port": "x"
+        },
+        "to": {
+          "node": "top",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l9",
+        "from": {
+          "node": "p",
+          "port": "z"
+        },
+        "to": {
+          "node": "top",
+          "port": "y"
+        }
+      },
+      {
+        "id": "l10",
+        "from": {
+          "node": "normal",
+          "port": "out"
+        },
+        "to": {
+          "node": "facing",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l11",
+        "from": {
+          "node": "facing",
+          "port": "out"
+        },
+        "to": {
+          "node": "n",
+          "port": "in"
+        }
+      },
+      {
+        "id": "l12",
+        "from": {
+          "node": "n",
+          "port": "z"
+        },
+        "to": {
+          "node": "is_side",
+          "port": "edge"
+        }
+      },
+      {
+        "id": "l13",
+        "from": {
+          "node": "n",
+          "port": "x"
+        },
+        "to": {
+          "node": "is_side",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l14",
+        "from": {
+          "node": "n",
+          "port": "y"
+        },
+        "to": {
+          "node": "is_top",
+          "port": "x"
+        }
+      },
+      {
+        "id": "l15",
+        "from": {
+          "node": "front",
+          "port": "xy"
+        },
+        "to": {
+          "node": "upright",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l16",
+        "from": {
+          "node": "side",
+          "port": "xy"
+        },
+        "to": {
+          "node": "upright",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l17",
+        "from": {
+          "node": "is_side",
+          "port": "out"
+        },
+        "to": {
+          "node": "upright",
+          "port": "t"
+        }
+      },
+      {
+        "id": "l18",
+        "from": {
+          "node": "upright",
+          "port": "out"
+        },
+        "to": {
+          "node": "uv",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l19",
+        "from": {
+          "node": "top",
+          "port": "xy"
+        },
+        "to": {
+          "node": "uv",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l20",
+        "from": {
+          "node": "is_top",
+          "port": "out"
+        },
+        "to": {
+          "node": "uv",
+          "port": "t"
+        }
+      },
+      {
+        "id": "l21",
+        "from": {
+          "node": "grid",
+          "port": "out"
+        },
+        "to": {
+          "node": "sample",
+          "port": "texture"
+        }
+      },
+      {
+        "id": "l22",
+        "from": {
+          "node": "uv",
+          "port": "out"
+        },
+        "to": {
+          "node": "sample",
+          "port": "uv"
+        }
+      },
+      {
+        "id": "l23",
+        "from": {
+          "node": "sample",
+          "port": "rgba"
+        },
+        "to": {
+          "node": "painted",
+          "port": "a"
+        }
+      },
+      {
+        "id": "l24",
+        "from": {
+          "node": "color",
+          "port": "out"
+        },
+        "to": {
+          "node": "painted",
+          "port": "b"
+        }
+      },
+      {
+        "id": "l25",
+        "from": {
+          "node": "painted",
+          "port": "out"
+        },
+        "to": {
+          "node": "output",
+          "port": "base_color"
+        }
+      }
+    ]
+  }
+}

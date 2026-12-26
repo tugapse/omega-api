@@ -12,6 +12,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * the files to copy under Files/. Seeding copies the files into the project,
  * creates one Asset per file and rewrites project://<path> references in text
  * files to the new asset://<id>.
+ *
+ * Those imported in the backoffice are in the storage, not with the API's code.
  */
 class ProjectTemplateService
 {
@@ -20,27 +22,38 @@ class ProjectTemplateService
     public const CATEGORIES = ['template', 'example'];
     /** What a template is for: 2D games, 3D games, or both (an empty project). */
     public const DIMENSIONS = ['2d', '3d', 'both'];
-    private const VALID_ID = '/^[a-z0-9-]+$/';
+    private const VALID_ID = '/^[a-z0-9-]+$/D';
 
     private readonly string $root;
+    private readonly ?string $customRoot;
 
     public function __construct(
         private readonly EntityManagerInterface $em,
         #[Autowire(env: 'default:default_templates_root:TEMPLATES_ROOT')] string $root,
+        ?StoragePaths $paths = null,
+        private readonly ?TemplateOverrides $overrides = null,
     ) {
         $this->root = rtrim($root, '/');
+        $this->customRoot = $paths?->templatesDir();
     }
 
-    /** @return list<array{id: string, name: string, description: ?string, order: int, category: string, dimension: string, preview: bool}> */
-    public function list(): array
+    /**
+     * @param bool $hidden with those an admin hid
+     * @return list<array{id: string, name: string, description: ?string, order: int, category: string, dimension: string, preview: bool}>
+     */
+    public function list(bool $hidden = false): array
     {
-        if (!is_dir($this->root)) {
-            return [];
+        $ids = [];
+        foreach (array_filter([$this->root, $this->customRoot]) as $root) {
+            foreach (is_dir($root) ? scandir($root) : [] as $id) {
+                $ids[$id] = $id;
+            }
         }
         $templates = [];
-        foreach (scandir($this->root) as $id) {
-            if ($id[0] !== '.' && ($meta = $this->read($id)) !== null) {
-                $templates[] = $meta;
+        foreach ($ids as $id) {
+            $id = (string) $id; // a folder named with digits only comes back as an int
+            if (($template = $this->find($id)) !== null && ($hidden || !($this->overrides?->get($id)['hidden'] ?? false))) {
+                $templates[] = $template;
             }
         }
         usort($templates, fn ($a, $b) => [$a['order'], $a['name']] <=> [$b['order'], $b['name']]);
@@ -48,25 +61,50 @@ class ProjectTemplateService
         return $templates;
     }
 
-    /** A template's folder, whether or not it exists. */
-    public function directory(string $id): string
+    /** Where a template is written, whether or not it exists: with those imported in the backoffice, or with the API's own. */
+    public function directory(string $id, bool $custom = false): string
     {
         if (!preg_match(self::VALID_ID, $id)) {
             throw new \DomainException("'$id' is not a template id: use a-z, 0-9 and -.");
         }
+        if ($custom && $this->customRoot === null) {
+            throw new \LogicException('There is no folder for imported templates.');
+        }
 
-        return $this->root.'/'.$id;
+        return ($custom ? $this->customRoot : $this->root).'/'.$id;
     }
 
     public function exists(string $id): bool
     {
-        return $this->read($id) !== null;
+        return $this->find($id) !== null;
+    }
+
+    /** Imported in the backoffice. It comes before one of the API with the same id. */
+    public function isCustom(string $id): bool
+    {
+        return $this->customRoot !== null && self::isTemplate($this->customRoot, $id);
+    }
+
+    public function isShipped(string $id): bool
+    {
+        return self::isTemplate($this->root, $id);
+    }
+
+    private static function isTemplate(string $root, string $id): bool
+    {
+        return preg_match(self::VALID_ID, $id) === 1 && is_file($root.'/'.$id.'/template.json');
+    }
+
+    /** The folder a template is read from. */
+    private function source(string $id): string
+    {
+        return $this->directory($id, $this->isCustom($id));
     }
 
     /** Copies the template's files into the project folder and registers them as assets (not flushed). */
     public function seed(string $templateId, Project $project, string $projectDir): void
     {
-        $filesRoot = $this->root.'/'.$templateId.'/Files';
+        $filesRoot = $this->source($templateId).'/Files';
         if (!is_dir($filesRoot)) {
             return;
         }
@@ -118,42 +156,42 @@ class ProjectTemplateService
     }
 
     /** @return array{id: string, name: string, description: ?string, order: int, category: string, dimension: string, preview: bool}|null */
-    private function read(string $id): ?array
+    public function find(string $id): ?array
     {
         $meta = $this->meta($id);
         if ($meta === null) {
             return null;
         }
+        $meta = [...$meta, ...($this->overrides?->get($id) ?? [])];
 
         return [
             'id' => $id,
             'name' => (string) ($meta['name'] ?? $id),
-            'description' => isset($meta['description']) ? (string) $meta['description'] : null,
+            'description' => ($meta['description'] ?? '') === '' ? null : (string) $meta['description'],
             'order' => (int) ($meta['order'] ?? 0),
             'category' => in_array($meta['category'] ?? null, self::CATEGORIES, true) ? $meta['category'] : 'template',
             'dimension' => in_array($meta['dimension'] ?? null, self::DIMENSIONS, true) ? $meta['dimension'] : '3d',
-            'preview' => is_file($this->root.'/'.$id.'/preview.jpg'),
+            'preview' => is_file($this->source($id).'/preview.jpg'),
         ];
     }
 
     /** template.json with its keys in lower case, or null when there is no such template. */
     private function meta(string $id): ?array
     {
-        $file = $this->root.'/'.$id.'/template.json';
-        if (!preg_match(self::VALID_ID, $id) || !is_file($file)) {
+        if (!$this->isCustom($id) && !$this->isShipped($id)) {
             return null;
         }
 
-        return array_change_key_case(json_decode((string) file_get_contents($file), true) ?: [], CASE_LOWER);
+        return array_change_key_case(json_decode((string) file_get_contents($this->source($id).'/template.json'), true) ?: [], CASE_LOWER);
     }
 
     /** The template's picture (`<id>/preview.jpg`), or null. */
     public function previewPath(string $id): ?string
     {
-        if ($this->read($id) === null) {
+        if (!$this->exists($id)) {
             return null;
         }
-        $path = $this->root.'/'.$id.'/preview.jpg';
+        $path = $this->source($id).'/preview.jpg';
 
         return is_file($path) ? $path : null;
     }

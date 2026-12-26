@@ -45,6 +45,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(name: 'TokenVersion', type: 'integer', options: ['default' => 1])]
     private int $tokenVersion = 1;
 
+    /** May use the backoffice (/api/admin). Set by app:user:promote. */
+    #[ORM\Column(name: 'IsAdmin', type: 'boolean', options: ['default' => false])]
+    private bool $admin = false;
+
     public function __construct(string $username, string $email)
     {
         $this->id = Uuid::v4()->toRfc4122();
@@ -136,6 +140,17 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function incrementTokenVersion(): void
     {
         ++$this->tokenVersion;
+        $this->touch();
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->admin;
+    }
+
+    public function setAdmin(bool $admin): void
+    {
+        $this->admin = $admin;
         $this->touch();
     }
 

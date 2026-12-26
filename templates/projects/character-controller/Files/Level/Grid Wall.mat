@@ -1,0 +1,40 @@
+{
+  "type": "GraphMaterial",
+  "name": "Grid Wall",
+  "className": "GraphMaterial",
+  "uuid": "59c0359a-1606-44b1-8672-5dc30a0e40cf",
+  "color": {
+    "type": "Color",
+    "name": "",
+    "className": "Color",
+    "uuid": "b7962cd0-6f46-49cc-a3a9-f4297d0c8b05",
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "uvScale": [
+    1,
+    1
+  ],
+  "uvOffset": [
+    0,
+    0
+  ],
+  "alphaCutoff": 0,
+  "specularStrength": 0.25,
+  "roughness": 0.8,
+  "normalMapStrength": 0.1,
+  "reflection": 0,
+  "metallic": 0,
+  "graphUri": "project://Level/Grid.shader.json",
+  "values": {
+    "Color": [
+      0.42,
+      0.47,
+      0.54,
+      1
+    ]
+  },
+  "graphTextures": {}
+}

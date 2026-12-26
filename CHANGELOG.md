@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Added
+
+- A backoffice at `/api/admin`, for the admins of the server: make a template or example from a project exported by the editor, edit, hide and delete templates, and set the limits of each account (projects, storage, largest file). It has a sign-in of its own, for 2 hours: the editor's token and API tokens do not work there.
+- `app:user:promote <email>` and `app:user:demote <email>` make an account an admin, or not. New column `Users.IsAdmin` and new table `Settings`: run the migrations.
+- "Character Controller" template: a 3D character that runs, jumps, dashes and climbs ledges, with a camera that follows it, on a test level.
+- Imported templates are kept in `<storage>/templates`, not with the API's code. One with the id of a template of the API comes before it.
+
+### Changed
+
+- Importing a template no longer keeps the whole project in memory, and replaces the files that were there only when all the new ones are written.
+
 ### Fixed
 
 - Projects, templates and packages answered 500 where PHP is 32-bit, such as Raspberry Pi OS on armhf: the storage quota, 2 GiB by default, does not fit an integer there. Broken since 1.10.0.

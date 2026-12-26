@@ -29,6 +29,9 @@ docker compose up -d                          # http://localhost:8080 (editor + 
 | `JWT_TTL` | `604800` | seconds (7 days) |
 | `OMEGA_PROJECTS_STORAGE_ROOT` | `~/omega-storage` | project files |
 | `TEMPLATES_ROOT` | `templates/projects` | project templates |
+| `OMEGA_MAX_PROJECTS_PER_USER` | `50` | until an admin sets it in the backoffice, as the two below |
+| `OMEGA_MAX_USER_STORAGE_BYTES` | `2147483648` | each account's projects and packages |
+| `OMEGA_MAX_ASSET_BYTES` | `52428800` | the largest file |
 
 ## Routes
 All under `/api`, JSON. Everything except `health`, `auth/*`,
@@ -59,7 +62,25 @@ asset is a 404.
 | `PUT packages/{id}/contents` | `{projectId, assetIds, description?}`: its next version |
 | `GET/PUT packages/{id}/thumbnail` | |
 | `GET projects/{id}/packages`, `POST projects/{id}/packages/{packageId}` | the packages a project has; put one in it, or update it |
+| `POST admin/login`, `GET admin/me`, `GET/PUT admin/limits` | the backoffice; what follows `admin/` needs its token |
+| `GET/POST admin/templates`, `POST admin/templates/inspect`, `PATCH/DELETE admin/templates/{id}` | POST: multipart `file` (an exported project) and `options` (JSON) |
 | `POST oauth/register`, `GET oauth/clients/{id}`, `POST oauth/authorize`, `POST oauth/token` | OAuth 2.1 for MCP clients; its metadata is at `/.well-known/oauth-authorization-server`, outside `/api` |
+
+## Backoffice
+`/api/admin` is a page for the admins of the server: it makes templates from projects exported by the editor
+(`.omega.zip`), edits, hides and deletes templates, and sets the limits of each account.
+
+An admin is an account like the others, promoted on the server:
+
+```sh
+php bin/console app:user:promote someone@example.com    # docker compose exec app php ... in docker
+php bin/console app:user:demote someone@example.com
+```
+
+Sign in with that account's username. The session is the backoffice's own and lasts 2 hours; the editor's token and
+API tokens do not work under `/api/admin`. What is imported is kept in `<OMEGA_PROJECTS_STORAGE_ROOT>/templates`, and the
+rest in the `Settings` table: a limit set there wins over the server's environment variable. The page's files are in
+[admin](admin), with no build step. A file in an imported zip may have up to 50 MB, whatever the limit.
 
 Project templates live in [templates/projects](templates/projects/README.md).
 `./import-example.sh game.omega.zip` makes one from a game exported by the editor.
