@@ -1,8 +1,8 @@
 {
     "name": "Character Controller",
-    "description": "A simple scene for testing character player",
+    "description": "A robot that runs, jumps, climbs edges and rides an elevator, on a test level with a tower, day and night. Keyboard and controllers.",
     "order": 2,
-    "category": "template",
+    "category": "example",
     "dimension": "3d",
-    "startScene": "Scenes/Cena Principal.scene"
+    "startScene": "Scenes/Main.scene"
 }
