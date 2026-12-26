@@ -1,0 +1,40 @@
+{
+  "type": "GraphMaterial",
+  "name": "Grid Green",
+  "className": "GraphMaterial",
+  "uuid": "5436ae28-f198-440f-97fa-ed0fa282c05f",
+  "color": {
+    "type": "Color",
+    "name": "",
+    "className": "Color",
+    "uuid": "400f3687-ea93-4cee-8232-00ac5f931ed3",
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "uvScale": [
+    1,
+    1
+  ],
+  "uvOffset": [
+    0,
+    0
+  ],
+  "alphaCutoff": 0,
+  "specularStrength": 0.25,
+  "roughness": 0.8,
+  "normalMapStrength": 0.1,
+  "reflection": 0,
+  "metallic": 0,
+  "graphUri": "project://Level/Grid.shader.json",
+  "values": {
+    "Color": [
+      0.42,
+      0.78,
+      0.5,
+      1
+    ]
+  },
+  "graphTextures": {}
+}

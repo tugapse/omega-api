@@ -1,0 +1,8 @@
+{
+    "name": "Character Controller",
+    "description": "A simple scene for testing character player",
+    "order": 2,
+    "category": "template",
+    "dimension": "3d",
+    "startScene": "Scenes/Cena Principal.scene"
+}

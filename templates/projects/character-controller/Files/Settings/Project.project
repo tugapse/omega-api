@@ -1,0 +1,37 @@
+{
+  "format": "omega.project",
+  "version": 1,
+  "data": {
+    "dimension": "3d",
+    "sortingLayers": [
+      "Default"
+    ],
+    "pixelsPerUnit": 100,
+    "pixelArt": false,
+    "camera2D": {
+      "size": 5,
+      "background": [
+        0.19,
+        0.3,
+        0.47
+      ]
+    },
+    "scene3D": {
+      "sky": true,
+      "sun": true,
+      "ambientLight": false,
+      "camera": false,
+      "fieldOfView": 60,
+      "farPlane": 2000
+    },
+    "physics": {
+      "gravity": [
+        0,
+        -9.81,
+        0
+      ],
+      "stepsPerSecond": 60,
+      "maxStepsPerFrame": 5
+    }
+  }
+}
