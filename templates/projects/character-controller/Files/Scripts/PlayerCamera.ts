@@ -1,5 +1,5 @@
 import {
-    Camera, ClassMetadata, ClassType, Mouse, PhysicsWorld, ScriptBehaviour,
+    Camera, ClassMetadata, ClassType, Input, Mouse, PhysicsWorld, ScriptBehaviour,
     header, range, tooltip, unit,
 } from "omega-game-engine";
 
@@ -29,8 +29,9 @@ class Follower {
 
 /**
  * The camera behind the character: put it on the same entity, after what moves
- * it. It follows softly, and the mouse turns it around the character. A click on
- * the game takes the mouse, Esc gives it back. It moves the scene's main camera.
+ * it. It follows softly, and the project's "look" action (Window ▸ Input) turns it
+ * around the character: the mouse, or a controller's stick. A click on the game
+ * takes the mouse, Esc gives it back. It moves the scene's main camera.
  */
 export class PlayerCamera extends ScriptBehaviour {
 
@@ -38,7 +39,7 @@ export class PlayerCamera extends ScriptBehaviour {
         name: "PlayerCamera",
         type: ClassType.EntityBehaviour,
         path: "Scripts",
-        description: "Follows the character with the main camera, which the mouse turns around it.",
+        description: "Follows the character with the main camera, which the mouse or a stick turns around it.",
     };
 
     @header("Place")
@@ -58,14 +59,17 @@ export class PlayerCamera extends ScriptBehaviour {
     @range(0, 1, 0.01) @unit("s") @tooltip("The same for going up and down: longer, so that jumps do not shake it")
     heightTime = 0.35;
 
-    @range(0, 0.5, 0.01) @unit("s") @tooltip("How long it stays behind the mouse")
+    @range(0, 0.5, 0.01) @unit("s") @tooltip("How long it stays behind the mouse or the stick")
     turnTime = 0.08;
 
-    @header("Mouse")
-    @range(0.02, 1, 0.01) @unit("°") @tooltip("Degrees for each pixel the mouse moves")
-    sensitivity = 0.15;
+    @header("Look")
+    @range(2, 100, 1) @unit("°") @tooltip("Degrees for each 100 pixels the mouse moves, with its sensitivity in the project's Input at 0.01")
+    mouseSpeed = 15;
 
-    @tooltip("Moving the mouse up looks down")
+    @range(30, 360, 5) @unit("°") @tooltip("Degrees per second with the stick all the way")
+    stickSpeed = 160;
+
+    @tooltip("Looking up looks down")
     invertY = false;
 
     @range(-60, 0, 1) @unit("°") @tooltip("The furthest it looks up")
@@ -78,10 +82,10 @@ export class PlayerCamera extends ScriptBehaviour {
     @range(0, 180, 5) @unit("°") @tooltip("Degrees per second at which it goes back behind a character that moves. 0: never")
     returnSpeed = 50;
 
-    @range(0, 10, 0.5) @unit("s") @tooltip("How long after the last mouse movement")
+    @range(0, 10, 0.5) @unit("s") @tooltip("How long after the player last turned it")
     returnDelay = 1.5;
 
-    /** Where the mouse wants it; the followers go after these. */
+    /** Where the player wants it; the followers go after these. */
     private _yaw = 0;
     private _pitch = 0;
     private _turn = new Follower();
@@ -90,7 +94,7 @@ export class PlayerCamera extends ScriptBehaviour {
     private _y = new Follower();
     private _z = new Follower();
     private _ready = false;
-    private _sinceMouse = 0;
+    private _sinceLook = 0;
     /** How much of the way to its place it has: less with a wall between. */
     private _reach = 1;
     /** Where the character was in the last frame. */
@@ -148,7 +152,7 @@ export class PlayerCamera extends ScriptBehaviour {
         this._turn.reset(this._yaw);
         this._tilt.reset(this._pitch);
         this.placeAt(x, y, z);
-        this._sinceMouse = this.returnDelay;
+        this._sinceLook = this.returnDelay;
         this._ready = true;
     }
 
@@ -161,19 +165,25 @@ export class PlayerCamera extends ScriptBehaviour {
         this._reach = 1;
     }
 
-    /** The mouse turns it, while the game has the mouse. */
+    /** "look" turns it: by how far the mouse moved, while the game has it, or for as long as a stick is held. */
     private look(dt: number): void {
-        const { x, y } = document.pointerLockElement ? Mouse.mouseMovement : { x: 0, y: 0 };
-        this._sinceMouse = x || y ? 0 : this._sinceMouse + dt;
-        this._yaw -= x * this.sensitivity;
-        const pitch = this._pitch + y * this.sensitivity * (this.invertY ? -1 : 1);
+        const look = Input.getVector2("look");
+        const stick = Input.getController().rightStick;
+        const moved = Mouse.mouseMovement;
+        const byMouse = (moved.x !== 0 || moved.y !== 0) && !stick.x && !stick.y;
+        const speed = !byMouse ? this.stickSpeed * dt : document.pointerLockElement ? this.mouseSpeed : 0;
+        const x = look.x * speed;
+        const y = look.y * speed;
+        this._sinceLook = x || y ? 0 : this._sinceLook + dt;
+        this._yaw -= x;
+        const pitch = this._pitch + y * (this.invertY ? -1 : 1);
         this._pitch = Math.max(this.lowest, Math.min(this.highest, pitch));
     }
 
-    /** With the mouse still, it goes slowly back behind a character that moves. */
+    /** Left alone, it goes slowly back behind a character that moves. */
     private goBehind(dx: number, dz: number, dt: number): void {
         const speed = Math.hypot(dx, dz) / dt;
-        if (this._sinceMouse < this.returnDelay || speed < 0.5) return;
+        if (this._sinceLook < this.returnDelay || speed < 0.5) return;
         const away = shortest((Math.atan2(dx, dz) * 180) / Math.PI - this._yaw);
         // Slower the straighter it runs away from the camera, or towards it: coming closer does not swing it round.
         const step = this.returnSpeed * Math.sin((away * Math.PI) / 180) * Math.min(1, speed / 3) * dt;

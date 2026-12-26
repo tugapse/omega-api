@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- "Character Controller" is an example now, with more to try: a tower with a route in the air, drops and an elevator, steps the character walks up, lights, and a sky with sun, moon, stars and clouds. It plays with the keyboard or a controller, through the engine's `Input` actions: needs editor 0.31.0.
+
 ## 1.12.0 (2026-12-26)
 
 ### Added
