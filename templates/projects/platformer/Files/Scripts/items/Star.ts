@@ -11,8 +11,8 @@ export class Star extends Item {
 
     constructor() {
         super();
-        this.speed.value = 4;
-        this.bounce.value = 13;
+        this.speed = 4;
+        this.bounce = 13;
     }
 
     protected give(hero: Hero): void {

@@ -26,7 +26,7 @@ export class Blob extends Enemy {
 
     protected act(dt: number): void {
         if (this._flat === 0) {
-            this.walk(this.speed.value, dt);
+            this.walk(this.speed, dt);
             return;
         }
         this._flat += dt;

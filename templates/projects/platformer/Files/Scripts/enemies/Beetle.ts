@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
+import { ClassMetadata, ClassType, range } from "omega-game-engine";
 import { Hero } from "../hero/Hero";
 import { overlap } from "../rules/body";
 import { POINTS } from "../rules/points";
@@ -19,14 +19,15 @@ export class Beetle extends Enemy {
         description: "Hides in its shell when stomped. The shell can be kicked into other enemies.",
     };
 
-    slideSpeed = new NumberRange(11, 2, 25, 0.5);
+    @range(2, 25, 0.5)
+    slideSpeed = 11;
     protected readonly _size = { w: 0.8, h: 0.9 };
     private _shell: "none" | "still" | "sliding" = "none";
     private _grace = 0;
 
     constructor() {
         super();
-        this.speed.value = 1.6;
+        this.speed = 1.6;
     }
 
     override reset(fresh: boolean): void {
@@ -37,7 +38,7 @@ export class Beetle extends Enemy {
 
     protected act(dt: number): void {
         this._grace = Math.max(0, this._grace - dt);
-        this.walk(this._shell === "none" ? this.speed.value : this._shell === "still" ? 0 : this.slideSpeed.value, dt);
+        this.walk(this._shell === "none" ? this.speed : this._shell === "still" ? 0 : this.slideSpeed, dt);
         if (this._shell === "sliding") this.sweep();
     }
 

@@ -1,4 +1,4 @@
-import { Animator, ClassMetadata, ClassType, NumberRange, ScriptBehaviour } from "omega-game-engine";
+import { Animator, ClassMetadata, ClassType, range, ScriptBehaviour } from "omega-game-engine";
 import { Vec3 } from "../core/Vec";
 import { Level } from "../level/Level";
 import { LevelEvent } from "../level/LevelEvent";
@@ -22,7 +22,8 @@ export class HeroLook extends ScriptBehaviour {
     };
 
     /** How much bigger the model is with a power. */
-    bigScale = new NumberRange(1.6, 1, 3, 0.05);
+    @range(1, 3, 0.05)
+    bigScale = 1.6;
 
     private _yaw = 60;
     private _squash = 1;
@@ -95,7 +96,7 @@ export class HeroLook extends ScriptBehaviour {
         const changing = this._sizeTime < SIZE_CHANGE;
         if (!changing) this._wasBig = big;
         const show = changing && Math.floor(this._sizeTime / 0.1) % 2 === 0 ? this._wasBig : big;
-        return show ? this.bigScale.value : 1;
+        return show ? this.bigScale : 1;
     }
 
     private animate(hero: Hero, dt: number): void {

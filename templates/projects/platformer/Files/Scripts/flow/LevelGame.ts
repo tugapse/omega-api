@@ -1,11 +1,11 @@
 import { ClassMetadata, ClassType, Scenes, ScriptBehaviour, Signal } from "omega-game-engine";
 import { Hero } from "../hero/Hero";
+import { HeroControls } from "../hero/HeroControls";
 import { HeroLook } from "../hero/HeroLook";
 import { Score } from "../hero/Score";
 import { GoalFlag } from "../level/GoalFlag";
 import { Level } from "../level/Level";
 import { levelNames, recordClear } from "../rules/progress";
-import { Bursts } from "../view/Bursts";
 import { loadProgress, MAP_SCENE, saveProgress } from "./saved";
 
 /** play; pause; dead: falling out of the picture; clear: at the flag; done: the flag's banner; over: no lives left. */
@@ -65,7 +65,10 @@ export class LevelGame extends ScriptBehaviour {
     }
 
     resume(): void {
-        if (this._stage === "pause") this.go("play");
+        if (this._stage !== "pause") return;
+        // The press that closed the menu is not also a jump.
+        this.need(HeroControls).clear();
+        this.go("play");
     }
 
     openMap(): void {
@@ -89,7 +92,6 @@ export class LevelGame extends ScriptBehaviour {
         else if (this._stage === "clear" && this.need(GoalFlag).celebrate(dt)) this.finish(dt);
         this.need(Level).refreshActors(moving);
         this.need(HeroLook).refresh(moving);
-        this.need(Bursts).refresh(moving);
     }
 
     private play(dt: number): void {

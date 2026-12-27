@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange, ScriptBehaviour } from "omega-game-engine";
+import { ClassMetadata, ClassType, range, ScriptBehaviour } from "omega-game-engine";
 import { Level } from "../level/Level";
 import { Hero } from "./Hero";
 import { SparkShooter } from "./SparkShooter";
@@ -13,9 +13,11 @@ export class HeroPower extends ScriptBehaviour {
     };
 
     /** Seconds without harm after losing a power. */
-    hurtTime = new NumberRange(2, 0, 6, 0.1);
+    @range(0, 6, 0.1)
+    hurtTime = 2;
     /** Seconds a star lasts. */
-    starTime = new NumberRange(8, 1, 30, 0.5);
+    @range(1, 30, 0.5)
+    starTime = 8;
 
     _power: Power = "small";
     /** Seconds left without harm, and of the star. */
@@ -53,7 +55,7 @@ export class HeroPower extends ScriptBehaviour {
     }
 
     takeStar(): void {
-        this._star = this.starTime.value;
+        this._star = this.starTime;
     }
 
     /** Takes a hit in the hero's place. Returns false when nothing is left to take it. */
@@ -62,7 +64,7 @@ export class HeroPower extends ScriptBehaviour {
         if (!this.isBig) return false;
         this._power = "small";
         this._growing = false;
-        this._hurt = this.hurtTime.value;
+        this._hurt = this.hurtTime;
         const hero = this.need(Hero);
         hero.resize(false);
         this.need(Level).announce("shrink", hero._body.x, hero._body.y);

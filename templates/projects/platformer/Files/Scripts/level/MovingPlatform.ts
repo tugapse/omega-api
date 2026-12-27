@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
+import { ClassMetadata, ClassType, range } from "omega-game-engine";
 import { movePlatform, travelAt } from "../rules/platformMotion";
 import { Platform } from "./Platform";
 
@@ -14,12 +14,13 @@ export class MovingPlatform extends Platform {
     /** How far it goes left of (or under) where it stands, and right of (or over) it. */
     back = 0;
     ahead = 4;
-    speed = new NumberRange(2.4, 0.2, 8, 0.1);
+    @range(0.2, 8, 0.1)
+    speed = 2.4;
 
     override step(_dt: number): void {
         const length = this.back + this.ahead;
         const start = length > 0 ? this.back / length : 0;
-        const along = travelAt(this.level.elapsed, start, length, this.speed.value) * length - this.back;
+        const along = travelAt(this.level.elapsed, start, length, this.speed) * length - this.back;
         movePlatform(this._state, this._home.x + (this.upright ? 0 : along), this._home.y + (this.upright ? along : 0));
     }
 }

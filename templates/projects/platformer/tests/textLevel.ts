@@ -36,7 +36,6 @@ import { Score } from "../Files/Scripts/hero/Score";
 import { Spark } from "../Files/Scripts/hero/Spark";
 import { SparkShooter } from "../Files/Scripts/hero/SparkShooter";
 import { LevelGame } from "../Files/Scripts/flow/LevelGame";
-import { Bursts } from "../Files/Scripts/view/Bursts";
 import { SideCamera } from "../Files/Scripts/view/SideCamera";
 
 /** The solid tiles of a text level, for the rules that need nothing else. */
@@ -69,7 +68,7 @@ export class TextLevel {
 
     constructor(rows: string[], boss: () => Boss = () => new KingBlob()) {
         this.rows = rows;
-        this.add("Level", 0, 0, this.level, this.score, this.game, new Bursts());
+        this.add("Level", 0, 0, this.level, this.score, this.game);
         rows.forEach((row, r) => [...row].forEach((c, x) => this.put(c, x, rows.length - 1 - r, boss)));
         this.add("Spark 1", 0, 0, new Spark());
         this.add("Spark 2", 0, 0, new Spark());
