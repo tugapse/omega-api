@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, ScriptBehaviour, SpriteRendererBehaviour } from "omega-game-engine";
+import { ClassMetadata, ClassType, range, ScriptBehaviour, SpriteRendererBehaviour, tooltip } from "omega-game-engine";
 import { RpgGame } from "../game/RpgGame";
 import { ItemKind } from "../rules/Inventory";
 import { Depth } from "../view/Depth";
@@ -16,10 +16,13 @@ export class Pickup extends ScriptBehaviour {
         description: "A coin, mushroom, heart or key that the hero takes by walking over it.",
     };
 
-    /** coin, mushroom, heart or key. */
+    @tooltip("coin, mushroom, heart or key.")
     kind: string = "coin";
+
+    @range(1, 20, 1)
     amount = 1;
-    /** Hidden until something drops it. */
+
+    @tooltip("Hidden until something drops it.")
     dropped = false;
 
     private _taken = false;
@@ -59,6 +62,8 @@ export class Pickup extends ScriptBehaviour {
         this._taken = true;
         this.parent.show = false;
         const kind = KINDS.includes(this.kind as ItemKind) ? (this.kind as ItemKind) : "coin";
+        const [x, y] = this.parent.transform.worldPosition;
+        game.onPickup.emit({ x, y });
         game.collect(kind, this.amount);
     }
 

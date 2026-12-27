@@ -59,7 +59,6 @@ export class GolfGame extends ScriptBehaviour {
     private _stages!: Map<StageName, Stage>;
     private _stage!: Stage;
     private _stance!: Stance;
-    private _waiting!: WaitingBalls;
     private _round!: Round;
     private _target!: HoleMap;
     private _strokes = 0;
@@ -75,10 +74,9 @@ export class GolfGame extends ScriptBehaviour {
         this._parts = {
             hole: this.need(GolfHole), ball: this.need(GolfBall), golfer: this.need(Golfer),
             marker: this.need(LandingMarker), colors: this.need(PlayerColors), controls: this.need(GolfControls),
+            waiting: this.need(WaitingBalls),
         };
         this._stance = new Stance(this);
-        this._waiting = new WaitingBalls(this);
-        this.own(() => this._waiting.remove());
         this._stages = createStages(this);
         this._stage = this._stages.get("menu")!;
         this.listen(this._parts);
@@ -222,7 +220,7 @@ export class GolfGame extends ScriptBehaviour {
         if (this.sceneName !== RANGE_SCENE && Scenes.names.includes(RANGE_SCENE)) return void this.travelTo(RANGE_SCENE);
         this.setPaused(false);
         this._parts.ball.place(this._target.field, this._parts.hole.tee);
-        this._waiting.hide();
+        this._parts.waiting.hide();
         this.go("menu");
     }
 
@@ -310,12 +308,12 @@ export class GolfGame extends ScriptBehaviour {
 
     /** Puts the current player at their ball, and shows the balls of the others. */
     private showPlayer(): void {
-        const { hole, golfer, ball, colors } = this._parts, { current, lie, waiting } = this.match;
+        const { hole, golfer, ball, colors, waiting } = this._parts, { current, lie } = this.match;
         if (hole.targets.length) this.pickTarget();
         this._strokes = lie?.strokes ?? 0;
         ball.place(this._target.field, lie?.spot ?? hole.startOf(this._round.stop.from));
         golfer.wear(colors.of(current));
-        this._waiting.show(waiting);
+        waiting.show(this.match.waiting, this._target.field.ground);
     }
 
     /** At the range people start on the middle target, and the computer tries any of them. */
@@ -384,4 +382,5 @@ export interface GameParts {
     marker: LandingMarker;
     colors: PlayerColors;
     controls: GolfControls;
+    waiting: WaitingBalls;
 }

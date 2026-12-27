@@ -32,47 +32,47 @@ export function leavePoints(leave: Leave, pins: number): number {
 }
 
 export class SparesGame implements ScoredGame {
-    private readonly tries: number[] = [];
+    private readonly _tries: number[] = [];
 
     get rolls(): readonly number[] {
-        return this.tries;
+        return this._tries;
     }
 
     /** The leave being played, or null when the challenge is over. */
     get leave(): Leave | null {
-        return LEAVES[this.tries.length] ?? null;
+        return LEAVES[this._tries.length] ?? null;
     }
 
     get next() {
         const leave = this.leave;
         if (!leave) return null;
-        return { frame: this.tries.length, roll: 0, freshRack: false, pinsLeft: leave.pins.length, rack: leave.pins.map((p) => p - 1) };
+        return { frame: this._tries.length, roll: 0, freshRack: false, pinsLeft: leave.pins.length, rack: leave.pins.map((p) => p - 1) };
     }
 
     get isOver(): boolean {
-        return this.tries.length >= LEAVES.length;
+        return this._tries.length >= LEAVES.length;
     }
 
     /** How many leaves were cleared. */
     get cleared(): number {
-        return this.tries.filter((pins, i) => pins >= LEAVES[i].pins.length).length;
+        return this._tries.filter((pins, i) => pins >= LEAVES[i].pins.length).length;
     }
 
     roll(pins: number): void {
         const leave = this.leave;
         if (!leave) return;
-        this.tries.push(Math.max(0, Math.min(leave.pins.length, Math.round(pins))));
+        this._tries.push(Math.max(0, Math.min(leave.pins.length, Math.round(pins))));
     }
 
     get score(): number {
-        return this.tries.reduce((s, pins, i) => s + leavePoints(LEAVES[i], pins), 0);
+        return this._tries.reduce((s, pins, i) => s + leavePoints(LEAVES[i], pins), 0);
     }
 
     /** One box per leave: "/" when cleared, else the pins knocked down; the running total under it. */
     frames() {
         let total = 0;
         return LEAVES.map((leave, i) => {
-            const pins = this.tries[i];
+            const pins = this._tries[i];
             if (pins === undefined) return { marks: i === 9 ? ['', '', ''] : ['', ''], total: null };
             total += leavePoints(leave, pins);
             const mark = pins >= leave.pins.length ? '/' : pins === 0 ? '-' : String(pins);

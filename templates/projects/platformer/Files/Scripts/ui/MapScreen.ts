@@ -1,80 +1,54 @@
-import { SceneEntity, UiAppear, UiLayout, UiRect, UiText } from "omega-game-engine";
-import { isOpen, levelNames, levelProgress, levelTitle, Progress, totals } from "../rules/progress";
+import { ClassMetadata, ClassType, entity, header, Resources, SceneEntity, Scenes, tooltip, UiText } from "omega-game-engine";
+import { loadProgress } from "../flow/saved";
+import { isOpen, levelProgress, totals } from "../rules/progress";
 import { LevelButton } from "./LevelButton";
-import { Looks } from "./Looks";
+import { part, partsIn } from "./parts";
 import { Screen } from "./Screen";
-import { SoundSwitches } from "./SoundSwitches";
-import { fit, sides, UiKit } from "./UiKit";
 
-/** Three worlds beside each other need this much. */
-const WIDE = 720;
-const HINT = "Arrows to run · Space to jump · Shift to run faster · Esc to pause";
-
-export interface MapTexts {
-    title: string;
-    subtitle: string;
-    worlds: string[];
-}
-
-/** The title of the game and its levels, a card for each world. */
+/** The title of the game and its levels. The levels are the buttons under "Worlds", in their order. */
 export class MapScreen extends Screen {
-    private readonly row: SceneEntity;
-    private readonly cards = new Map<number, SceneEntity>();
-    private readonly name: UiText;
-    private wide: boolean | null = null;
+    static metadata: ClassMetadata = {
+        name: "MapScreen", type: ClassType.EntityBehaviour, path: "Platformer/UI",
+        description: "The map: opens the levels, one after the other.",
+    };
 
-    constructor(kit: UiKit, texts: MapTexts, scenes: readonly string[], progress: Progress, allOpen: boolean, play: (level: string) => void) {
-        super(kit, "Map", { widest: 1000, veil: 0.12, glass: false });
-        const { teal, fg, muted } = Looks.INK, levels = levelNames(scenes);
-        this.name = kit.text(this.card, texts.title, Looks.display(54, teal, { ...Looks.glow(teal, 0.6), outline: 4, outlineColor: Looks.color(Looks.INK.dark, 0.8) }));
-        kit.text(this.card, texts.subtitle, Looks.body(16, fg, { weight: 600, wrap: true, ...Looks.lifted }), (rect) => { rect.fitHeight = true; });
-        this.row = kit.stack(this.card, "Worlds", { gap: 12, align: "start" }, (rect) => { rect.fitHeight = true; });
+    @header("Map")
+    @entity worlds: SceneEntity | null = null;
 
-        levels.forEach((name, index) => {
-            const { world } = levelTitle(name), open = allOpen || isOpen(progress, levels, index);
-            const entry = { name, progress: levelProgress(progress, name), open, ink: MapScreen.inkOf(world) };
-            const button = new LevelButton(kit, this.cardOf(world, texts.worlds[world - 1] ?? ""), entry, () => play(name));
-            // Enter plays the first level that is not finished.
-            if (!this.first || (open && !levels.slice(0, index).some((before) => !levelProgress(progress, before).done))) this.first = button.entity;
+    @tooltip("What was done in all the levels. It is seen once a level is finished.")
+    @entity(UiText) total: SceneEntity | null = null;
+
+    @tooltip("Every level can be played from the start.")
+    allOpen = false;
+
+    private _opening = false;
+
+    protected override onReady(): void {
+        const buttons = partsIn(this.worlds!, LevelButton), levels = buttons.map((button) => button.level), progress = loadProgress();
+        buttons.forEach((button, i) => {
+            button.show(levelProgress(progress, button.level), this.allOpen || isOpen(progress, levels, i));
+            this.own(button.button.onClick.subscribe(() => void this.play(button.level)));
         });
 
-        kit.text(this.card, HINT, Looks.body(13, fg, { wrap: true, ...Looks.lifted }), (rect) => { rect.fitHeight = true; });
         const { done, big, points } = totals(progress, levels);
-        if (done) kit.text(this.card, `${done}/${levels.length} levels · ${big} big coins · ${points} points`, Looks.body(13, muted, Looks.lifted));
-        new SoundSwitches(kit, this.card);
+        this.total!.active = done > 0;
+        part(this.total, UiText).text = `${done}/${levels.length} levels · ${big} big coins · ${points} points`;
+
+        // Enter plays the first level that is not finished.
+        const next = buttons.find((button) => !levelProgress(progress, button.level).done) ?? buttons[0];
+        this.firstButton = next.parent;
         this.visible = true;
+        (Resources.for().gl!.canvas as HTMLCanvasElement).focus({ preventScroll: true });
     }
 
-    private static inkOf(world: number): string {
-        const { meadow, caves, clouds } = Looks.INK;
-        return [meadow, caves, clouds][(world - 1) % 3];
-    }
-
-    private cardOf(world: number, name: string): SceneEntity {
-        const known = this.cards.get(world);
-        if (known) return known;
-        const ink = MapScreen.inkOf(world), appear = Object.assign(new UiAppear(), { delay: 0.08 * this.cards.size });
-        const card = this.kit.stack(this.row, `World ${world}`, { align: "stretch", gap: 7, padding: sides(12) }, fit, Looks.glass(16, ink, 0.72), appear);
-        this.kit.text(card, `${world} · ${name}`, Looks.display(16, ink));
-        this.cards.set(world, card);
-        return card;
-    }
-
-    /** The worlds beside each other, or one under the other on a narrow screen. */
-    override fitScreen(): void {
-        super.fitScreen();
-        const wide = this.kit.width >= WIDE;
-        if (wide === this.wide || !this.row) return;
-        this.wide = wide;
-        this.name.size = wide ? 54 : 40;
-        Object.assign(this.row.getBehaviour(UiLayout)!, { direction: wide ? "row" : "column", align: wide ? "start" : "stretch" });
-        for (const card of this.cards.values()) MapScreen.fitCard(UiKit.rectOf(card), wide);
-    }
-
-    private static fitCard(rect: UiRect, wide: boolean): void {
-        rect.fitWidth = false;
-        rect.fitHeight = true;
-        rect.size.x = 0;
-        rect.grow = wide ? 1 : 0;
+    private async play(level: string): Promise<void> {
+        if (this._opening) return;
+        this._opening = true;
+        try {
+            await Scenes.load(level);
+        } catch (error) {
+            this._opening = false;
+            console.error(error);
+        }
     }
 }

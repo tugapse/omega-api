@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, SpriteRendererBehaviour } from "omega-game-engine";
+import { ClassMetadata, ClassType, range, SpriteRendererBehaviour, tooltip } from "omega-game-engine";
 import { RpgGame } from "../game/RpgGame";
 import { Interactable } from "../npc/Interactable";
 
@@ -9,7 +9,8 @@ export class Chest extends Interactable {
         description: "A chest with coins in it; opening it completes the quest.",
     };
 
-    /** The coins inside. */
+    @tooltip("The coins inside.")
+    @range(0, 200, 1)
     coins = 50;
 
     private _opened = false;
@@ -30,6 +31,7 @@ export class Chest extends Interactable {
         this.frame();
         game.inventory.add("coin", this.coins);
         game.quest.finish();
+        game.onChest.emit({ x: this.x, y: this.y });
         game.say("", [`You found ${this.coins} coins and the Elder's old lucky charm!`, "Quest complete. Thanks for playing!"]);
     }
 

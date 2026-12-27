@@ -1,86 +1,72 @@
-import { Color, SceneEntity, UiLayout, UiText } from "omega-game-engine";
-import type { GolfGame } from "../gameplay/GolfGame";
+import { ClassMetadata, ClassType, Color, entity, header, SceneEntity, ScriptBehaviour, UiPanel, UiText } from "omega-game-engine";
+import { GolfGame } from "../gameplay/GolfGame";
 import { lieName, metres } from "../rules/outcome";
+import { part } from "./parts";
 import { formatScore } from "./scores";
-import { Looks } from "./Looks";
-import { fit, UiKit } from "./UiKit";
 
-/** The top of the screen: the hole, whose turn it is, the strokes, the distance, the lie and the wind. */
-export class HoleBar {
-    private readonly groups: SceneEntity[];
-    private readonly chips = new Map<string, { chip: SceneEntity; value: UiText }>();
-    private readonly hole: UiText;
-    private readonly player: { chip: SceneEntity; name: UiText };
-    private readonly arrow: UiText;
-    private readonly wind: UiText;
+/**
+ * The top of the screen: the hole, whose turn it is, the strokes, the
+ * distance, the lie and the wind. Each number is a text in a small box.
+ */
+export class HoleBar extends ScriptBehaviour {
+    static metadata: ClassMetadata = {
+        name: "HoleBar", type: ClassType.EntityBehaviour, path: "Golf/UI",
+        description: "Fills in the numbers at the top of the screen.",
+    };
 
-    constructor(private readonly kit: UiKit, parent: SceneEntity, private readonly game: GolfGame) {
-        const { lime, fg, cyan } = Looks.INK;
-        const [left, right] = this.groups = (["top-left", "top-right"] as const).map((corner) => kit.stack(parent, corner, { gap: 6 }, (rect) => {
-            fit(rect);
-            rect.anchorTo(corner, { x: 14, y: 10 });
-        }));
-        this.hole = kit.text(kit.chip(left, "Hole"), "", Looks.body(13, lime, { weight: 600 }));
-        const player = kit.chip(left, "Player");
-        this.player = { chip: player, name: kit.text(player, "", Looks.body(13, fg, { weight: 600 })) };
-        for (const name of ["Par", "Strokes", "Total"]) this.add(left, name);
-        for (const name of ["Flag", "On"]) this.add(right, name);
-        const wind = kit.chip(right, "Wind");
-        this.arrow = kit.text(wind, "↑", Looks.body(14, cyan, { weight: 800 }), (rect) => { rect.size = { x: 16, y: 16 }; });
-        this.wind = kit.text(wind, "", Looks.body(13, fg, { weight: 600 }));
-    }
+    @header("Left")
+    @entity(UiText) hole: SceneEntity | null = null;
+    @entity(UiText) player: SceneEntity | null = null;
+    @entity(UiText) par: SceneEntity | null = null;
+    @entity(UiText) strokes: SceneEntity | null = null;
+    @entity(UiText) total: SceneEntity | null = null;
 
-    private add(parent: SceneEntity, name: string): void {
-        const chip = this.kit.chip(parent, name), { gold, fg } = Looks.INK;
-        this.kit.text(chip, name, Looks.body(11, gold, { weight: 700 }));
-        this.chips.set(name, { chip, value: this.kit.text(chip, "", Looks.body(13, fg, { weight: 600 })) });
-    }
+    @header("Right")
+    @entity(UiText) flag: SceneEntity | null = null;
+    @entity(UiText) lie: SceneEntity | null = null;
+    @entity(UiText) windArrow: SceneEntity | null = null;
+    @entity(UiText) windSpeed: SceneEntity | null = null;
 
     set visible(visible: boolean) {
-        for (const group of this.groups) group.active = visible;
-    }
-
-    /** In a row, or in a column on a narrow screen. */
-    arrange(narrow: boolean): void {
-        this.groups.forEach((group, i) => {
-            const layout = group.getBehaviour(UiLayout)!;
-            layout.direction = narrow ? "column" : "row";
-            layout.align = narrow ? (i ? "end" : "start") : "center";
-        });
-    }
-
-    private show(name: string, text: string | null): void {
-        const { chip, value } = this.chips.get(name)!;
-        chip.active = text !== null;
-        if (text !== null) value.text = text;
+        this.parent.active = visible;
     }
 
     refresh(): void {
-        const { match, round, player, strokes, metresLeft, target, parts } = this.game;
+        const { match, round, player, strokes, metresLeft, target, parts } = this.need(GolfGame);
         const { hole, ball } = parts;
         const countsStrokes = match.scoring === "strokes";
-        this.hole.text = countsStrokes ? `${hole.number} · ${hole.title}` : `${round.mode.turnName} ${match.turn + 1} of ${match.turns}`;
-        this.show("Par", countsStrokes ? String(hole.par) : null);
-        this.show("Strokes", countsStrokes ? String(strokes) : null);
-        this.show("Total", player.scores.length ? formatScore(match, player, true) : null);
-        this.show("Flag", match.scoring === "points" ? null : metres(metresLeft));
-        this.show("On", lieName(target.field.ground.surface(ball.spot.x, ball.spot.z)));
+        const turn = `${round.mode.turnName} ${match.turn + 1} of ${match.turns}`;
+        this.show(this.hole, countsStrokes ? `${hole.number} · ${hole.title}` : turn);
+        this.show(this.par, countsStrokes ? String(hole.par) : null);
+        this.show(this.strokes, countsStrokes ? String(strokes) : null);
+        this.show(this.total, player.scores.length ? formatScore(match, player, true) : null);
+        this.show(this.flag, match.scoring === "points" ? null : metres(metresLeft));
+        this.show(this.lie, lieName(target.field.ground.surface(ball.spot.x, ball.spot.z)));
         this.refreshPlayer();
         this.refreshWind();
     }
 
+    /** Fills in a number, or hides its box when there is nothing to say. */
+    private show(number: SceneEntity | null, text: string | null): void {
+        HoleBar.boxOf(number!).active = text !== null;
+        if (text !== null) part(number, UiText).text = text;
+    }
+
     /** Whose turn it is, in their colour. Who plays alone knows. */
     private refreshPlayer(): void {
-        const { match, player, parts } = this.game, [r, g, b] = parts.colors.of(match.current);
-        this.player.chip.active = match.players.length > 1;
-        this.player.name.text = player.name;
-        Object.assign(UiKit.panelOf(this.player.chip), { border: 2, borderColor: new Color(r, g, b) });
+        const { match, player, parts } = this.need(GolfGame), [r, g, b] = parts.colors.of(match.current);
+        this.show(this.player, match.players.length > 1 ? player.name : null);
+        HoleBar.boxOf(this.player!).getBehaviour(UiPanel)!.borderColor = new Color(r, g, b);
     }
 
     /** The arrow points where the wind blows, as seen from behind the ball. */
     private refreshWind(): void {
-        const { wind } = this.game.parts.hole, fromBehind = this.game.stance.aim - wind.direction;
-        this.wind.text = `${wind.speed.toFixed(1)} m/s`;
-        this.arrow.parent.transform.setLocalRotation(0, 0, (fromBehind * 180) / Math.PI);
+        const { stance, parts } = this.need(GolfGame), { wind } = parts.hole, fromBehind = stance.aim - wind.direction;
+        this.show(this.windSpeed, `${wind.speed.toFixed(1)} m/s`);
+        this.windArrow!.transform.setLocalRotation(0, 0, (fromBehind * 180) / Math.PI);
+    }
+
+    private static boxOf(number: SceneEntity): SceneEntity {
+        return number.transform.parent!.parentEntity!;
     }
 }

@@ -37,29 +37,29 @@ export function roundPoints(rolls: number[], level: number): number {
 }
 
 export class ArcadeGame {
-    private readonly rounds: Round[] = [];
+    private readonly _rounds: Round[] = [];
 
     get rolls(): readonly number[] {
-        return this.rounds.flatMap((r) => r.rolls);
+        return this._rounds.flatMap((r) => r.rolls);
     }
 
     /** Pins knocked down in completed rounds (what the level goes by). */
     get pinsDown(): number {
-        return this.rounds.filter(complete).reduce((s, r) => s + r.rolls.reduce((a, b) => a + b, 0), 0);
+        return this._rounds.filter(complete).reduce((s, r) => s + r.rolls.reduce((a, b) => a + b, 0), 0);
     }
 
     /** The level of the round being played, or of the next one (the last one when the game is over). */
     get level(): number {
-        const last = this.rounds[this.rounds.length - 1];
+        const last = this._rounds[this._rounds.length - 1];
         if (last && (!complete(last) || this.isOver)) return last.level;
         return levelFor(this.pinsDown);
     }
 
     get next(): NextRoll | null {
-        const last = this.rounds[this.rounds.length - 1];
-        if (last && !complete(last)) return { frame: this.rounds.length - 1, roll: 1, freshRack: false, pinsLeft: 10 - last.rolls[0] };
-        if (this.rounds.length >= ARCADE.rounds) return null;
-        return { frame: this.rounds.length, roll: 0, freshRack: true, pinsLeft: 10 };
+        const last = this._rounds[this._rounds.length - 1];
+        if (last && !complete(last)) return { frame: this._rounds.length - 1, roll: 1, freshRack: false, pinsLeft: 10 - last.rolls[0] };
+        if (this._rounds.length >= ARCADE.rounds) return null;
+        return { frame: this._rounds.length, roll: 0, freshRack: true, pinsLeft: 10 };
     }
 
     get isOver(): boolean {
@@ -70,13 +70,13 @@ export class ArcadeGame {
         const next = this.next;
         if (!next) return;
         const value = Math.max(0, Math.min(next.pinsLeft, Math.round(pins)));
-        if (next.roll === 0) this.rounds.push({ rolls: [value], level: this.level });
-        else this.rounds[this.rounds.length - 1].rolls.push(value);
+        if (next.roll === 0) this._rounds.push({ rolls: [value], level: this.level });
+        else this._rounds[this._rounds.length - 1].rolls.push(value);
     }
 
     /** Points of each finished round so far. */
     roundScores(): number[] {
-        return this.rounds.filter(complete).map((r) => roundPoints(r.rolls, r.level));
+        return this._rounds.filter(complete).map((r) => roundPoints(r.rolls, r.level));
     }
 
     get score(): number {
@@ -89,7 +89,7 @@ export class ArcadeGame {
         let total = 0;
         const mark = (pins: number | undefined) => (pins === undefined ? '' : pins === 0 ? '-' : String(pins));
         for (let i = 0; i < ARCADE.rounds; i++) {
-            const r = this.rounds[i];
+            const r = this._rounds[i];
             const [a, b] = r?.rolls ?? [];
             const marks = a === 10 ? ['', 'X'] : [mark(a), a !== undefined && b !== undefined && a + b === 10 ? '/' : mark(b)];
             if (i === ARCADE.rounds - 1) marks.push('');

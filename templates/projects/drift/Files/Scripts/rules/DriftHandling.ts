@@ -61,7 +61,7 @@ export class DriftHandling {
     static readonly SPIN_GRIP = 1.5;
 
     /** Swinging across into a drift the other way: the tail has not come round yet. */
-    private switching = false;
+    private _switching = false;
 
     constructor(readonly car: CarState) { }
 
@@ -72,7 +72,7 @@ export class DriftHandling {
         if (car.speed < CarState.DRIFT_SPEED || Math.abs(angle) < DriftHandling.START_ANGLE) return false;
         car.handling = "drift";
         car.driftTime = 0;
-        this.switching = false;
+        this._switching = false;
         car.power = Math.min(car.power, DriftHandling.START_POWER);
         // Sliding to the right of the nose (a negative angle) is a drift round to the left.
         car.driftSide = angle < 0 ? 1 : -1;
@@ -86,14 +86,14 @@ export class DriftHandling {
         const side = car.driftSide, speed = car.speed;
         // The angle out of the bend: positive while the drift holds.
         const angle = -side * car.driftAngle;
-        if (this.switching && angle > DriftHandling.END_ANGLE) this.switching = false;
+        if (this._switching && angle > DriftHandling.END_ANGLE) this._switching = false;
         // A knock (a wall, another car) has thrown the slide the other way, or too far.
-        if (angle < -DriftHandling.END_ANGLE && !this.switching) return this.end();
+        if (angle < -DriftHandling.END_ANGLE && !this._switching) return this.end();
         if (angle > spec.spinAngle) return this.spinOut();
         const wanted = this.wantedAngle(input);
-        const rate = wanted > angle ? DriftHandling.WIDEN_RATE * (this.switching ? 2 : 1) : DriftHandling.CLOSE_RATE;
+        const rate = wanted > angle ? DriftHandling.WIDEN_RATE * (this._switching ? 2 : 1) : DriftHandling.CLOSE_RATE;
         let change = (wanted - angle) * Smooth.follow(rate, dt);
-        change = Math.min(change, (this.switching ? DriftHandling.SWITCH_SWING : DriftHandling.MOST_SWING) * dt);
+        change = Math.min(change, (this._switching ? DriftHandling.SWITCH_SWING : DriftHandling.MOST_SWING) * dt);
         const nextAngle = angle + change;
 
         // The tyres pull the car's path round the bend; at full throttle, less.
@@ -121,12 +121,12 @@ export class DriftHandling {
         if (nextAngle > spec.spinAngle) this.spinOut();
         else if (newSpeed < DriftHandling.END_SPEED) this.end();
         // Not while the drift is still starting or swinging across: it is under the end angle then.
-        else if (nextAngle < DriftHandling.END_ANGLE && car.driftTime > DriftHandling.BITE_TIME && !this.switching) this.end();
+        else if (nextAngle < DriftHandling.END_ANGLE && car.driftTime > DriftHandling.BITE_TIME && !this._switching) this.end();
     }
 
     /** The handbrake with the wheel turned well out of the bend, once the drift has settled. */
     private wantsSwitch(input: CarInput): boolean {
-        if (!input.handbrake || this.switching || this.car.driftTime < DriftHandling.BITE_TIME) return false;
+        if (!input.handbrake || this._switching || this.car.driftTime < DriftHandling.BITE_TIME) return false;
         return this.wheelInto() < -DriftHandling.SWITCH_STEER;
     }
 
@@ -135,7 +135,7 @@ export class DriftHandling {
         const car = this.car;
         car.driftSide = -car.driftSide;
         car.driftTime = 0;
-        this.switching = true;
+        this._switching = true;
     }
 
     /** The wheel, -1 (out of the bend) to 1 (into it). */
@@ -193,7 +193,7 @@ export class DriftHandling {
 
     /** Back on the tyres. */
     private end(): void {
-        this.switching = false;
+        this._switching = false;
         this.car.handling = "grip";
         this.car.driftSide = 0;
         this.car.spinTime = 0;

@@ -1,4 +1,5 @@
-import { ClassMetadata, ClassType, NumberRange, PhysicsWorld, SceneEntity, ScriptBehaviour, Signal } from "omega-game-engine";
+import { ClassMetadata, ClassType, PhysicsWorld, range, SceneEntity, ScriptBehaviour, Signal } from "omega-game-engine";
+import { Vec, Vec3 } from "../core/Vec";
 import { Ball } from "./Ball";
 import { Pin } from "./Pin";
 
@@ -9,6 +10,8 @@ export interface Impact {
     kind: ImpactKind;
     /** How hard, 0 to 1. */
     strength: number;
+    /** Where: the pin that was hit, or the ball. */
+    place: Vec3;
 }
 
 /** The ball's own weight on the lane stays under this. Newtons. */
@@ -22,7 +25,8 @@ export class Impacts extends ScriptBehaviour {
     };
 
     /** Two things in touch count as one hit until they part for this long. Seconds. */
-    quietTime = new NumberRange(0.12, 0.02, 0.5, 0.01);
+    @range(0.02, 0.5, 0.01)
+    quietTime = 0.12;
 
     readonly onImpact = new Signal<Impact>();
 
@@ -41,13 +45,13 @@ export class Impacts extends ScriptBehaviour {
         const pair = a.uuid < b.uuid ? a.uuid + b.uuid : b.uuid + a.uuid;
         const last = this._lastTouch.get(pair) ?? -Infinity;
         this._lastTouch.set(pair, this._clock);
-        if (this._clock - last < this.quietTime.value) return;
+        if (this._clock - last < this.quietTime) return;
         const kind = this.kindOf(a, b);
         if (kind === "thud" && force < RESTING_FORCE) return;
         // On a log scale, as loudness is heard.
         const threshold = kind === "strike" ? 30 : 20;
         const strength = Math.min(1, Math.log10(Math.max(force, threshold) / threshold) / 2.5);
-        if (strength > 0.02) this.onImpact.emit({ kind, strength });
+        if (strength > 0.02) this.onImpact.emit({ kind, strength, place: Vec.of((b.getBehaviour(Pin) ? b : a).transform.worldPosition) });
     }
 
     private kindOf(a: SceneEntity, b: SceneEntity): ImpactKind {

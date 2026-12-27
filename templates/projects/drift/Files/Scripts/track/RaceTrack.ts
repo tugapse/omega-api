@@ -1,12 +1,17 @@
-import { ClassMetadata, ClassType, header, range, Scene, ScriptBehaviour, tooltip, unit } from "omega-game-engine";
+import { ClassMetadata, ClassType, header, range, ScriptBehaviour, tooltip, unit } from "omega-game-engine";
 import { Track } from "../rules/Track";
 import { Waypoint } from "./Waypoint";
 
-/** The track: a closed road through the waypoints of the scene, with kerbs, a strip of open ground and walls. */
+/**
+ * What the race knows about the track: where the road goes, how wide it is and
+ * where its walls stand. It draws nothing: the road, the kerbs and the walls
+ * are the models of the scene, under "Pieces". Keep these numbers and the
+ * waypoints as the models are.
+ */
 export class RaceTrack extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "RaceTrack", type: ClassType.EntityBehaviour, path: "Drift/Track",
-        description: "The road through the waypoints, and the ground beside it.",
+        description: "Where the road goes, for the cars: the waypoints, its width and its walls.",
     };
 
     @header("Road")
@@ -29,51 +34,15 @@ export class RaceTrack extends ScriptBehaviour {
     @unit("N·s/m") @range(0, 1000, 10)
     offDrag = 260;
 
-    private _line: Track | null = null;
-    private _drawn = "";
-    private _version = 0;
-
-    /** The track of a scene. */
-    static of(scene: Scene): RaceTrack | undefined {
-        for (const entity of scene.objects) {
-            const track = entity.getBehaviour(RaceTrack);
-            if (track) return track;
-        }
-        return undefined;
-    }
-
-    /** Changes every time the road does. */
-    get version(): number {
-        return this._version;
-    }
-
-    /** The road, in its order. */
+    /** The middle of the road, in the order it is driven. */
     get line(): Track {
-        this.refresh();
-        return this._line!;
+        return this.make(this.points());
     }
 
     /** The road driven the other way round, from the same start. */
     get reversedLine(): Track {
         const [first, ...rest] = this.points();
         return this.make([first, ...rest.reverse()]);
-    }
-
-    /** Follows the waypoints while the scene is edited. */
-    override update(elapsed: number): void {
-        this.refresh();
-        super.update(elapsed);
-    }
-
-    private refresh(): void {
-        if (!this.parent?.scene || (this._line && this.scene.isRunning)) return;
-        const points = this.points();
-        if (points.length < 3) return;
-        const drawn = JSON.stringify([points, this.width, this.kerb, this.runoff]);
-        if (drawn === this._drawn) return;
-        this._drawn = drawn;
-        this._line = this.make(points);
-        this._version++;
     }
 
     private points(): [number, number][] {

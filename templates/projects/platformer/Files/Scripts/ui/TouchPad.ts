@@ -1,85 +1,60 @@
-import { SceneEntity, UiButton, UiControl, UiNode, UiPanel } from "omega-game-engine";
-import type { HeroControls, TouchButton } from "../hero/HeroControls";
-import { Looks } from "./Looks";
-import { UiKit } from "./UiKit";
-
-/** The size of the pad that moves the hero. */
-const PAD = { width: 176, height: 88 };
-
-/** Where the finger on it is, also once it slid off it: left or right of its middle. */
-class SideZone extends UiControl {
-    protected override _className = "SideZone";
-    /** -1 left, 1 right, 0 lifted. */
-    onSide: (side: number) => void = () => { };
-
-    override get savedFields(): readonly string[] {
-        return UiControl.CONTROL_FIELDS;
-    }
-
-    constructor() {
-        super();
-        this.hoverShade = this.pressedShade = Looks.color("#ffffff", 0);
-    }
-
-    override pointerDown(node: UiNode, x: number): void {
-        this.onSide(x < node.width / 2 ? -1 : 1);
-    }
-
-    override pointerMove(node: UiNode, x: number): void {
-        this.pointerDown(node, x);
-    }
-
-    override pointerUp(): void {
-        this.onSide(0);
-    }
-}
+import { ClassMetadata, ClassType, Color, entity, header, SceneEntity, ScriptBehaviour, UiButton, UiText } from "omega-game-engine";
+import { HeroControls, TouchButton } from "../hero/HeroControls";
+import { part } from "./parts";
+import { SideZone } from "./SideZone";
 
 /** The buttons on a touch screen: a pad to go left and right, where the finger may slide, and two round buttons. */
-export class TouchPad {
-    private readonly root: SceneEntity;
+export class TouchPad extends ScriptBehaviour {
+    static metadata: ClassMetadata = {
+        name: "TouchPad", type: ClassType.EntityBehaviour, path: "Platformer/UI",
+        description: "Moves the hero with the buttons of this canvas, on a touch screen.",
+    };
+
+    @header("Move")
+    @entity(SideZone) pad: SceneEntity | null = null;
+    @entity(UiText) left: SceneEntity | null = null;
+    @entity(UiText) right: SceneEntity | null = null;
+    /** The colour of the arrow that a finger is on. */
+    pressedColor = new Color(0.965, 0.945, 1, 1);
+
+    @header("Buttons")
+    @entity(UiButton) jump: SceneEntity | null = null;
+    @entity(UiButton) run: SceneEntity | null = null;
+
+    private _arrowColor!: Color;
 
     /** Only on a screen with fingers. */
     static get wanted(): boolean {
         return matchMedia("(pointer: coarse)").matches;
     }
 
-    constructor(private readonly kit: UiKit, private readonly controls: HeroControls) {
-        const { teal, pink } = Looks.INK;
-        this.root = kit.canvas("Touch", 1);
-        this.addPad();
-        this.addButton("B", "run", pink, 68, { x: 118, y: 24 });
-        this.addButton("A", "jump", teal, 88, { x: 20, y: 48 });
+    protected override onStart(): void {
+        this._arrowColor = part(this.left, UiText).color;
+        this.own(part(this.pad, SideZone)._onSide.on((side) => this.move(side)));
+        this.hold(this.jump, "jump");
+        this.hold(this.run, "run");
+        this.parent.show = false;
     }
 
     set visible(visible: boolean) {
-        this.root.active = visible;
-        if (!visible) for (const button of ["left", "right", "jump", "run"] as const) this.controls.touch(button, false);
+        this.parent.show = visible;
+        if (visible) return;
+        this.move(0);
+        for (const button of ["jump", "run"] as const) this.need(HeroControls).touch(button, false);
     }
 
-    private addPad(): void {
-        const zone = new SideZone(), glass = Looks.glass(PAD.height / 2, Looks.INK.line, 0.6);
-        const pad = this.kit.stack(this.root, "Move", { direction: "row", gap: 58 }, (rect) => {
-            rect.size = { x: PAD.width, y: PAD.height };
-            rect.anchorTo("bottom-left", { x: 18, y: 24 });
-        }, glass, zone);
-        const arrows = ["◀", "▶"].map((arrow) => this.kit.text(pad, arrow, Looks.body(28, Looks.INK.muted)));
-        zone.onSide = (side) => {
-            this.controls.touch("left", side < 0);
-            this.controls.touch("right", side > 0);
-            arrows.forEach((arrow, i) => { arrow.color = Looks.color(side === i * 2 - 1 ? Looks.INK.fg : Looks.INK.muted); });
-        };
+    private move(side: number): void {
+        const controls = this.need(HeroControls);
+        controls.touch("left", side < 0);
+        controls.touch("right", side > 0);
+        part(this.left, UiText).color = side < 0 ? this.pressedColor : this._arrowColor;
+        part(this.right, UiText).color = side > 0 ? this.pressedColor : this._arrowColor;
     }
 
-    /** A round button that counts while a finger holds it. */
-    private addButton(label: string, button: TouchButton, ink: string, size: number, margin: { x: number; y: number }): void {
-        const hold = new UiButton();
-        hold.onPress.subscribe(() => this.controls.touch(button, true));
-        hold.onRelease.subscribe(() => this.controls.touch(button, false));
-        const glass: UiPanel = Object.assign(Looks.glass(size / 2, ink, 0.6), { border: 2 });
-        const round = this.kit.stack(this.root, label, {}, (rect) => {
-            rect.size = { x: size, y: size };
-            rect.anchorTo("bottom-right", margin);
-        }, glass, hold);
-        this.kit.text(round, label, Looks.display(size * 0.36, ink));
+    /** The button counts while a finger holds it. */
+    private hold(slot: SceneEntity | null, name: TouchButton): void {
+        const button = part(slot, UiButton);
+        this.own(button.onPress.subscribe(() => this.need(HeroControls).touch(name, true)));
+        this.own(button.onRelease.subscribe(() => this.need(HeroControls).touch(name, false)));
     }
 }

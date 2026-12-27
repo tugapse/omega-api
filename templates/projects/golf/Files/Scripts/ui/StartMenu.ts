@@ -1,115 +1,106 @@
-import { Color, SceneEntity, UiInput, UiPanel, UiText } from "omega-game-engine";
+import { ClassMetadata, ClassType, Color, entity, header, SceneEntity, UiButton, UiInput, UiPanel, UiText } from "omega-game-engine";
 import { Save } from "../core/Save";
-import type { PlayerColors } from "../gameplay/PlayerColors";
-import { CpuSkill } from "../rules/cpu";
+import { GolfGame } from "../gameplay/GolfGame";
+import { PlayerColors } from "../gameplay/PlayerColors";
+import type { CpuSkill } from "../rules/cpu";
 import { MAX_PLAYERS } from "../rules/match";
-import { ModeId, modeOf, MODES } from "../rules/modes";
-import type { RoundSetup } from "../rules/Round";
+import { modeOf, MODES } from "../rules/modes";
 import { Choice } from "./Choice";
-import { Looks } from "./Looks";
+import { part, partsIn } from "./parts";
 import { Screen } from "./Screen";
-import { UiKit } from "./UiKit";
 
-const NAME_LENGTH = 12, NAMES_PER_ROW = 2;
-
-/** What each row of buttons offers. */
-const MODE_OPTIONS = MODES.map((mode) => ({ text: mode.name, value: mode.id }));
-const COUNT_OPTIONS = Array.from({ length: MAX_PLAYERS }, (_, i) => ({ text: String(i + 1), value: i + 1 }));
-const CPU_OPTIONS: { text: string; value: CpuSkill | "" }[] = [
-    { text: "No", value: "" }, { text: "Easy", value: "easy" }, { text: "Medium", value: "medium" }, { text: "Hard", value: "hard" },
-];
+/** What the buttons of "Against the computer" mean, in their order. */
+const SKILLS: readonly (CpuSkill | "")[] = ["", "easy", "medium", "hard"];
 
 /** The first screen: the mode, who plays and against whom. It remembers the last choices. */
 export class StartMenu extends Screen {
-    private readonly about: UiText;
-    private readonly players: Choice<number>;
-    private readonly fields: SceneEntity[];
-    private readonly rows: SceneEntity[];
-    private mode: ModeId;
-    private count: number;
-    private cpu: CpuSkill | "";
-    private readonly typed: string[];
+    static metadata: ClassMetadata = {
+        name: "StartMenu", type: ClassType.EntityBehaviour, path: "Golf/UI",
+        description: "The first screen: picks the game and the players.",
+    };
 
-    constructor(kit: UiKit, private readonly save: Save, colors: PlayerColors, private readonly onPlay: (setup: RoundSetup) => void) {
-        super(kit, "Start menu");
-        this.mode = modeOf(save.get("mode", "round")).id;
-        this.cpu = save.get<CpuSkill | "">("cpu", "");
-        this.count = save.get("players", 1);
-        this.typed = save.get<string[]>("names", []);
+    @header("Choices")
+    @entity("Choice") mode: SceneEntity | null = null;
+    @entity(UiText) aboutMode: SceneEntity | null = null;
+    @entity("Choice") players: SceneEntity | null = null;
+    @entity("Choice") computer: SceneEntity | null = null;
 
-        const { card } = this;
-        this.addLogo();
-        const modes = new Choice<ModeId>(kit, card, "Game", MODE_OPTIONS, (id) => this.pickMode(id));
-        this.about = this.paragraph(Looks.INK.muted);
-        this.players = new Choice<number>(kit, card, "Players", COUNT_OPTIONS, (count) => this.pickCount(count));
-        this.rows = [0, 1].map((i) => kit.stack(card, `Names ${i + 1}`, { direction: "row", gap: 6 }));
-        this.fields = COUNT_OPTIONS.map((_, i) => {
-            const row = this.rows[Math.floor(i / NAMES_PER_ROW)];
-            return this.nameField(row, i, colors.of(i));
-        });
-        const cpus = new Choice<CpuSkill | "">(kit, card, "Against the computer", CPU_OPTIONS, (cpu) => this.pickCpu(cpu));
-        kit.mainButton(card, "Play", () => this.play());
+    @header("Players")
+    @entity firstNames: SceneEntity | null = null;
+    @entity moreNames: SceneEntity | null = null;
 
-        modes.show(this.mode);
-        cpus.show(this.cpu);
-        this.pickMode(this.mode);
-        this.pickCpu(this.cpu);
+    @header("Go")
+    @entity(UiButton) play: SceneEntity | null = null;
+
+    private readonly _save = new Save("omega-golf");
+    private _mode = 0;
+    private _count = 1;
+    private _skill = 0;
+    private _names: string[] = [];
+
+    protected override onStart(): void {
+        super.onStart();
+        this._mode = MODES.indexOf(modeOf(this._save.get("mode", "round")));
+        this._skill = Math.max(0, SKILLS.indexOf(this._save.get<CpuSkill | "">("cpu", "")));
+        this._count = this._save.get("players", 1);
+        this._names = this._save.get<string[]>("names", []);
+
+        this.own(part(this.mode, Choice).onPick.on((mode) => this.pickMode(mode)));
+        this.own(part(this.players, Choice).onPick.on((button) => this.pickCount(button + 1)));
+        this.own(part(this.computer, Choice).onPick.on((skill) => this.pickSkill(skill)));
+        this.own(part(this.play, UiButton).onClick.subscribe(() => this.start()));
+        this.fields.forEach((field, player) => this.prepareField(field, player));
+        this.own(this.need(GolfGame).onStage.on((stage) => { this.visible = stage === "menu"; }));
     }
 
-    private addLogo(): void {
-        const { kit } = this, { lime, cyan } = Looks.INK;
-        const logo = kit.stack(this.card, "Logo", { direction: "row", gap: 10 });
-        kit.text(logo, "Omega", Looks.display(34, lime, Looks.glow(lime)));
-        kit.text(logo, "Golf", Looks.display(34, cyan, Looks.glow(cyan)));
+    protected override onReady(): void {
+        part(this.mode, Choice).show(this._mode);
+        part(this.computer, Choice).show(this._skill);
+        this.pickMode(this._mode);
+        this.pickSkill(this._skill);
     }
 
-    private pickMode(id: ModeId): void {
-        this.mode = id;
-        this.save.set("mode", id);
-        this.about.text = modeOf(id).description;
+    private pickMode(mode: number): void {
+        this._mode = mode;
+        this._save.set("mode", MODES[mode].id);
+        part(this.aboutMode, UiText).text = MODES[mode].description;
     }
 
-    private pickCpu(cpu: CpuSkill | ""): void {
-        this.cpu = cpu;
-        this.save.set("cpu", cpu);
+    private pickSkill(skill: number): void {
+        this._skill = skill;
+        this._save.set("cpu", SKILLS[skill]);
         // Four people and the computer do not fit.
-        this.players.allow(MAX_PLAYERS, !cpu);
-        this.pickCount(this.count);
+        part(this.players, Choice).allow(MAX_PLAYERS - 1, !SKILLS[skill]);
+        this.pickCount(this._count);
     }
 
     private pickCount(count: number): void {
-        this.count = Math.min(count, this.cpu ? MAX_PLAYERS - 1 : MAX_PLAYERS);
-        this.save.set("players", this.count);
-        this.players.show(this.count);
-        this.fields.forEach((field, i) => { field.active = i < this.count; });
-        this.rows.forEach((row, i) => { row.active = i * NAMES_PER_ROW < this.count; });
+        this._count = Math.min(count, SKILLS[this._skill] ? MAX_PLAYERS - 1 : MAX_PLAYERS);
+        this._save.set("players", this._count);
+        part(this.players, Choice).show(this._count - 1);
+        this.fields.forEach((field, player) => { field.parent.active = player < this._count; });
+        this.moreNames!.active = this._count > partsIn(this.firstNames!, UiInput).length;
     }
 
-    /** Where a player writes their name, with a dot of their colour. */
-    private nameField(row: SceneEntity, player: number, [r, g, b]: number[]): SceneEntity {
-        const { fg, muted } = Looks.INK, input = Object.assign(new UiInput(), {
-            value: this.typed[player] ?? "", placeholder: `Player ${player + 1}`, maxLength: NAME_LENGTH, size: 14, padding: 26,
-            color: Looks.color(fg), placeholderColor: Looks.color(muted),
-        });
-        input.onChange.subscribe((name) => {
-            this.typed[player] = name;
-            this.save.set("names", this.typed);
-        });
-        input.onSubmit.subscribe(() => this.play());
-        const field = this.kit.add(row, `Name ${player + 1}`, (rect) => {
-            rect.size = { x: 0, y: 34 };
-            rect.grow = 1;
-        }, Looks.glass(10, Looks.INK.line, 0.4), input);
-        const dot = Object.assign(new UiPanel(), { color: new Color(r, g, b), radius: 4, blocksPointer: false });
-        this.kit.add(field, "Colour", (rect) => {
-            rect.size = { x: 8, y: 8 };
-            rect.anchorTo("left", { x: 10, y: 0 });
-        }, dot);
-        return field;
+    /** Where the players write their names. */
+    private get fields(): UiInput[] {
+        return [...partsIn(this.firstNames!, UiInput), ...partsIn(this.moreNames!, UiInput)];
     }
 
-    private play(): void {
-        const names = Array.from({ length: this.count }, (_, i) => this.typed[i]?.trim() || `Player ${i + 1}`);
-        this.onPlay({ mode: modeOf(this.mode), names, cpu: this.cpu || undefined });
+    /** Each field remembers its name, and has a dot in the colour of its player. */
+    private prepareField(field: UiInput, player: number): void {
+        const [r, g, b] = this.need(PlayerColors).of(player), [dot] = partsIn(field.parent, UiPanel);
+        dot.color = new Color(r, g, b);
+        field.value = this._names[player] ?? "";
+        this.own(field.onSubmit.subscribe(() => this.start()));
+        this.own(field.onChange.subscribe((name) => {
+            this._names[player] = name;
+            this._save.set("names", this._names);
+        }));
+    }
+
+    private start(): void {
+        const names = Array.from({ length: this._count }, (_, i) => this._names[i]?.trim() || `Player ${i + 1}`);
+        this.need(GolfGame).startRound({ mode: MODES[this._mode], names, cpu: SKILLS[this._skill] || undefined });
     }
 }

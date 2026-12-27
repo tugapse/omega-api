@@ -10,11 +10,11 @@ const CPU_FRAME = 5;
 /** The player, or the computer, picks a club, aims and takes the club back. */
 export class AimStage extends Stage {
     readonly name = "aim";
-    private plan: CpuPlan | null = null;
-    private thinking: ReturnType<typeof thinkShot> | null = null;
+    private _plan: CpuPlan | null = null;
+    private _thinking: ReturnType<typeof thinkShot> | null = null;
 
     protected override enter(): void {
-        this.plan = this.thinking = null;
+        this._plan = this._thinking = null;
         this.game.stance.suggest();
         this.game.tendFlag();
         this.game.parts.golfer.visible = true;
@@ -52,7 +52,7 @@ export class AimStage extends Stage {
 
     protected override update(): void {
         if (this.mine) return;
-        if (this.plan) this.playPlan(this.plan);
+        if (this._plan) this.playPlan(this._plan);
         else if (this.time > CPU_THINKS_AT) this.think();
     }
 
@@ -66,12 +66,12 @@ export class AimStage extends Stage {
     /** A little every frame, until it knows what to play. */
     private think(): void {
         const { player, stance, parts } = this.game, until = performance.now() + CPU_FRAME;
-        this.thinking ??= thinkShot(player.cpu!, this.game.target, parts.ball.spot, Math.random);
-        let step = this.thinking.next();
-        while (!step.done && performance.now() < until) step = this.thinking.next();
+        this._thinking ??= thinkShot(player.cpu!, this.game.target, parts.ball.spot, Math.random);
+        let step = this._thinking.next();
+        while (!step.done && performance.now() < until) step = this._thinking.next();
         if (!step.done) return;
-        this.plan = step.value;
-        stance.take(this.plan.club, this.plan.aim);
+        this._plan = step.value;
+        stance.take(this._plan.club, this._plan.aim);
         // However long that took, the swing comes at its time.
         this.time = CPU_THINKS_AT;
     }

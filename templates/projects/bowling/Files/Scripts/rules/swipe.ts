@@ -62,12 +62,32 @@ export function swipeTurn(path: Point[]): number {
  */
 export function gestureToThrow(vx: number, vy: number, dx: number, dy: number, screenHeight: number, turnDeg = 0): ThrowParams | null {
     if (vy > -200 || dy >= 0) return null;
-    const screensPerSecond = -vy / Math.max(1, screenHeight);
-    const speed = Math.min(THROW.maxSpeed, Math.max(THROW.minSpeed, 3 + 1.6 * screensPerSecond));
+    const speed = Math.min(THROW.maxSpeed, Math.max(THROW.minSpeed, throwSpeed(-vy, screenHeight)));
     const deg = (Math.atan2(dx, -dy) * 180) / Math.PI;
     const angle = Math.sign(deg) * ramp(Math.abs(deg), THROW.deadZoneDeg, THROW.fullAngleDeg) ** 1.5 * THROW.maxAngle;
     const spin = -Math.sign(turnDeg) * ramp(Math.abs(turnDeg), THROW.spinDeadZoneDeg, THROW.spinFullDeg) * THROW.maxSpin;
     return { speed, angle: angle || 0, spin: spin || 0 };
+}
+
+/** How long before a point its speed is measured over. Milliseconds. */
+const SPEED_TIME = 80;
+
+/**
+ * How hard the ball would go if the finger lifted at a point of the swipe:
+ * 0 for the slowest throw, 1 for the fastest. `times` has the time of each point, in ms.
+ */
+export function swipeStrength(path: Point[], times: number[], point: number, screenHeight: number): number {
+    let from = point;
+    while (from > 0 && times[point] - times[from - 1] < SPEED_TIME) from--;
+    const seconds = (times[point] - times[from]) / 1000;
+    if (seconds <= 0) return 0;
+    const up = Math.max(0, path[from].y - path[point].y) / seconds;
+    return ramp(throwSpeed(up, screenHeight), THROW.minSpeed, THROW.maxSpeed);
+}
+
+/** From the speed of the finger (pixels a second, up) to that of the ball (metres a second). */
+function throwSpeed(up: number, screenHeight: number): number {
+    return 3 + 1.6 * (up / Math.max(1, screenHeight));
 }
 
 /** 0 below `from`, 1 above `to`, linear between. */

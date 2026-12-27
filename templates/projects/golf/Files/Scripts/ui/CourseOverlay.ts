@@ -1,5 +1,5 @@
-import { Camera, UiElement, UiNode, UiPainter } from "omega-game-engine";
-import type { GolfGame } from "../gameplay/GolfGame";
+import { Camera, ClassMetadata, ClassType, UiElement, UiNode, UiPainter } from "omega-game-engine";
+import { GolfGame } from "../gameplay/GolfGame";
 import { downhill, Spot } from "../rules/surfaces";
 import { Ink, Pen, Point } from "./Pen";
 
@@ -14,23 +14,35 @@ const FLAT: Ink = [1, 1, 0.92, 1], STEEPEST: Ink = [1, 0.24, 0.36, 1];
 
 /** Draws over the picture: the flight of the ball, the balls that wait, and how the green falls. It fills its canvas. */
 export class CourseOverlay extends UiElement {
+    static metadata: ClassMetadata = {
+        name: "CourseOverlay", type: ClassType.EntityBehaviour, path: "Golf/UI",
+        description: "Draws the flight of the ball and the slopes of the green over the picture.",
+    };
+
     private readonly _pen = new Pen();
     private _fade = 0;
 
-    constructor(private readonly _game: GolfGame) {
-        super();
+    private get game(): GolfGame {
+        return this.parent.scene.findBehaviour(GolfGame)!;
     }
 
     override get savedFields(): readonly string[] {
         return [];
     }
 
+    /** Only in the game: in the editor there is no ball to follow. */
+    override get updatesOutsideGame(): boolean {
+        return false;
+    }
+
     override update(dt: number): void {
-        this._fade = this._game.stage === "flight" ? 1 : Math.max(0, this._fade - dt / FADE);
+        this._fade = this.game.stage === "flight" ? 1 : Math.max(0, this._fade - dt / FADE);
     }
 
     override paint(painter: UiPainter, node: UiNode): void {
-        const { stage, stance } = this._game;
+        // In the editor there is no game to draw.
+        if (!this.parent.scene?.isRunning) return;
+        const { stage, stance } = this.game;
         if (stage === "menu" || !Camera.mainCamera) return;
         this._pen.use(painter, node);
         if (stage !== "intro") this.drawWaiting(node);
@@ -49,7 +61,7 @@ export class CourseOverlay extends UiElement {
 
     /** A mark over each ball of the others: from far away the ball itself is too small to see. */
     private drawWaiting(node: UiNode): void {
-        const { match, parts, target } = this._game;
+        const { match, parts, target } = this.game;
         for (const { player, spot } of match.waiting) {
             const at = this.project([spot.x, target.field.ground.height(spot.x, spot.z), spot.z], node);
             const [red, green, blue] = parts.colors.of(player);
@@ -59,7 +71,7 @@ export class CourseOverlay extends UiElement {
 
     /** The way of the ball: a white line with a glow around it. */
     private drawFlight(node: UiNode): void {
-        const { trail, state } = this._game.parts.ball;
+        const { trail, state } = this.game.parts.ball;
         const flight = state.phase === "flying" ? [...trail, state.pos] : trail;
         const points = flight.map((point) => this.project(point, node));
         this._pen.path(points, 8, [0.18, 0.89, 1, 0.25 * this._fade]);
@@ -68,8 +80,8 @@ export class CourseOverlay extends UiElement {
 
     /** Dashes that run downhill, all over the green around the ball. */
     private drawSlopes(node: UiNode): void {
-        const { x: ballX, z: ballZ } = this._game.parts.ball.spot;
-        const reach = Math.min(14, this._game.metresLeft + 5), gap = reach > 8 ? 1 : 0.7;
+        const { x: ballX, z: ballZ } = this.game.parts.ball.spot;
+        const reach = Math.min(14, this.game.metresLeft + 5), gap = reach > 8 ? 1 : 0.7;
         // On a grid of the course, not of the ball: the dashes do not move with it.
         const firstX = Math.ceil((ballX - reach) / gap) * gap, firstZ = Math.ceil((ballZ - reach) / gap) * gap;
         for (let z = firstZ; z <= ballZ + reach; z += gap) {
@@ -81,7 +93,7 @@ export class CourseOverlay extends UiElement {
 
     /** One dash: faster, longer and warmer where the green is steeper. */
     private drawSlope({ x, z }: Spot, gap: number, node: UiNode): void {
-        const { ground } = this._game.target.field;
+        const { ground } = this.game.target.field;
         if (ground.surface(x, z) !== "green") return;
         const fall = downhill(ground, x, z), steepness = Math.min(1, fall.slope / STEEP);
 

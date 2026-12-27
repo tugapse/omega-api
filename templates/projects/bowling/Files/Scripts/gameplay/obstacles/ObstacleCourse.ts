@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange, PhysicsWorld, Prefabs, SceneEntity, ScriptBehaviour, Smooth } from "omega-game-engine";
+import { ClassMetadata, ClassType, PhysicsWorld, Prefabs, range, SceneEntity, ScriptBehaviour, Smooth } from "omega-game-engine";
 import { ObstacleKind, ObstacleSpec } from "../../rules/obstacleLanes";
 import { Ball } from "../Ball";
 import { Obstacle } from "./Obstacle";
@@ -16,7 +16,8 @@ export class ObstacleCourse extends ScriptBehaviour {
     spinnerPrefab = "";
     windPrefab = "";
     /** Seconds to rise from under the lane, or sink. */
-    riseTime = new NumberRange(0.9, 0.1, 3, 0.05);
+    @range(0.1, 3, 0.05)
+    riseTime = 0.9;
 
     private _ball!: Ball;
     private _layout: readonly ObstacleSpec[] = [];
@@ -69,7 +70,7 @@ export class ObstacleCourse extends ScriptBehaviour {
 
     override update(dt: number): void {
         if (this._raised === this._target) return;
-        this._raised = Smooth.towards(this._raised, this._target, dt / this.riseTime.value);
+        this._raised = Smooth.towards(this._raised, this._target, dt / this.riseTime);
         for (const obstacle of this._obstacles) obstacle.raised = Smooth.step(0, 1, this._raised);
     }
 

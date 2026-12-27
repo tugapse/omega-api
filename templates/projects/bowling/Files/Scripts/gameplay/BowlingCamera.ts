@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange, ScriptBehaviour, Smooth } from "omega-game-engine";
+import { ClassMetadata, ClassType, range, ScriptBehaviour, Smooth } from "omega-game-engine";
 import { Vec, Vec3 } from "../core/Vec";
 import { BowlingGame } from "./BowlingGame";
 
@@ -17,10 +17,13 @@ export class BowlingCamera extends ScriptBehaviour {
     };
 
     /** Behind the bowler while aiming: how high and how far back. Metres. */
-    aimHeight = new NumberRange(2.35, 1, 4, 0.05);
-    aimDistance = new NumberRange(3.4, 1, 8, 0.1);
+    @range(1, 4, 0.05)
+    aimHeight = 2.35;
+    @range(1, 8, 0.1)
+    aimDistance = 3.4;
     /** Over the bowler's shoulder, to see the lane past them. Metres. */
-    aimSide = new NumberRange(0.45, -1, 1, 0.05);
+    @range(-1, 1, 0.05)
+    aimSide = 0.45;
 
     private _game!: BowlingGame;
     private _eye: Vec3 = [0, 0, 0];
@@ -55,8 +58,8 @@ export class BowlingCamera extends ScriptBehaviour {
 
     private behindBowler(): Shot {
         const { x } = this._game.spot;
-        const z = this._game.parts.bowler.startZ + this.aimDistance.value;
-        return { eye: [x * 0.7 + this.aimSide.value, this.aimHeight.value, z], look: [x * 0.35 + 0.1, 0.1, -11], rate: 6 };
+        const z = this._game.parts.bowler.startZ + this.aimDistance;
+        return { eye: [x * 0.7 + this.aimSide, this.aimHeight, z], look: [x * 0.35 + 0.1, 0.1, -11], rate: 6 };
     }
 
     private walkingUp(): Shot {

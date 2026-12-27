@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, SpriteRendererBehaviour } from "omega-game-engine";
+import { ClassMetadata, ClassType, SpriteRendererBehaviour, tooltip } from "omega-game-engine";
 import { RpgGame } from "../game/RpgGame";
 import { Facing, Facings } from "../rules/Facing";
 import { Interactable } from "./Interactable";
@@ -13,9 +13,10 @@ export class Npc extends Interactable {
         description: "Someone to talk to: says its lines, one per '|', facing the hero.",
     };
 
-    /** The name the dialogue box shows. */
+    @tooltip("The name in the dialogue box.")
     speaker = "Villager";
-    /** What it says, one line per "|". */
+
+    @tooltip("What it says. A | starts a new line.")
     lines = "Hello!";
 
     private _idle = 0;

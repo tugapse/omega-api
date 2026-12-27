@@ -1,13 +1,19 @@
-import { ClassMetadata, ClassType, ScriptBehaviour, Signal } from "omega-game-engine";
+import { ClassMetadata, ClassType, hidden, range, ScriptBehaviour, Signal, tooltip } from "omega-game-engine";
 import { Dialogue } from "../rules/Dialogue";
 import { Health } from "../rules/Health";
 import { Inventory, ItemKind } from "../rules/Inventory";
 import { Quest } from "../rules/Quest";
 
+/** A point of the map. */
+export interface Place {
+    x: number;
+    y: number;
+}
+
 /**
  * The state of one game: what the hero carries, their hearts, the quest and
  * who is talking. The other behaviours find it in the scene and change it;
- * the HUD shows it.
+ * the interface (ui/) shows it, and the particles (effects/) follow its signals.
  */
 export class RpgGame extends ScriptBehaviour {
     static metadata: ClassMetadata = {
@@ -15,15 +21,22 @@ export class RpgGame extends ScriptBehaviour {
         description: "The game's state: inventory, hearts, the quest and the dialogue on show.",
     };
 
-    /** The hero's hearts. */
+    @range(1, 5, 1)
     maxHearts = 5;
-    /** How many mushrooms the elder asks for. */
+
+    @tooltip("How many the Elder asks for.")
+    @range(1, 5, 1)
     mushroomsWanted = 3;
 
-    /** A short message for the HUD ("+1 mushroom"). */
-    readonly _toast = new Signal<string>();
-    /** The hero fainted: the HUD shows it for a moment. */
-    readonly _fainted = new Signal<void>();
+    /** A short message ("+1 mushroom"). */
+    @hidden readonly onToast = new Signal<string>();
+    /** The hero ran out of hearts. */
+    @hidden readonly onFaint = new Signal<void>();
+
+    // What happened, and where.
+    @hidden readonly onPickup = new Signal<Place>();
+    @hidden readonly onSlimeHit = new Signal<Place & { beaten: boolean }>();
+    @hidden readonly onChest = new Signal<Place>();
 
     private _inventory = new Inventory();
     private _health = new Health(5);
@@ -52,8 +65,7 @@ export class RpgGame extends ScriptBehaviour {
     collect(kind: ItemKind, amount = 1): void {
         if (kind === "heart") this._health.heal(amount);
         else this._inventory.add(kind, amount);
-        const names: Record<ItemKind, string> = { coin: "coin", mushroom: "mushroom", heart: "heart", key: "key" };
-        this._toast.emit(`+${amount} ${names[kind]}${amount === 1 ? "" : "s"}`);
+        this.onToast.emit(`+${amount} ${kind}${amount === 1 ? "" : "s"}`);
     }
 
     say(speaker: string, lines: string[]): void {
@@ -61,12 +73,12 @@ export class RpgGame extends ScriptBehaviour {
     }
 
     toast(text: string): void {
-        this._toast.emit(text);
+        this.onToast.emit(text);
     }
 
     /** Out of hearts: back on their feet, with every heart. */
     faint(): void {
         this._health.restore();
-        this._fainted.emit();
+        this.onFaint.emit();
     }
 }

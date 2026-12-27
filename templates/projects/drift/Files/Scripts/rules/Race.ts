@@ -25,14 +25,14 @@ export class Race {
     /** The race time when it finished (s). */
     total = 0;
     /** The last place along the track (m), to follow the car across the line. */
-    private along: number;
+    private _along: number;
 
     /** A race of `laps` laps round a track of `length` m, for a car `along` m from the start line. */
     constructor(readonly length: number, readonly laps: number, along: number) {
         // A car on the grid is behind the line, not almost a lap ahead.
         this.covered = along > length / 2 ? along - length : along;
         this.best = this.covered;
-        this.along = along;
+        this._along = along;
     }
 
     /** When the green light comes on (s after the lights). */
@@ -105,10 +105,10 @@ export class Race {
 
     /** How far the car moved along the track since the last step, across the line too. */
     private stepFrom(along: number): number {
-        let step = along - this.along;
+        let step = along - this._along;
         if (step < -this.length / 2) step += this.length;
         if (step > this.length / 2) step -= this.length;
-        this.along = along;
+        this._along = along;
         return step;
     }
 

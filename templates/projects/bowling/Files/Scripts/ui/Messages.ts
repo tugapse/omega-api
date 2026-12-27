@@ -1,67 +1,108 @@
+import { ClassMetadata, ClassType, Color, entity, header, SceneEntity, ScriptBehaviour, tooltip, UiAppear, UiCanvas, UiPanel, UiRect, UiText, unit } from "omega-game-engine";
+import { part, partsIn } from "../core/parts";
 import { RollResult } from "../rules/results";
 import { describeThrow, ThrowParams } from "../rules/throwing";
-import { element, write } from "./Dom";
+import { Fader } from "./Fader";
 
-const HINTS = [["↔", "drag to move"], ["•", "tap the lane to aim"], ["↑", "swipe up to bowl"], ["↶", "curve it for spin"]];
+/** The words in the middle and at the bottom of the screen: the results, the turns, the throw and the controls. */
+export class Messages extends ScriptBehaviour {
+    static metadata: ClassMetadata = {
+        name: "Messages", type: ClassType.EntityBehaviour, path: "Bowling/UI",
+        description: "Shows the results, the turns, the throw and the controls.",
+    };
 
-/** The words in the middle and bottom of the screen: results, turns, the throw and the controls. */
-export class Messages {
-    private readonly result: HTMLElement;
-    private readonly title: HTMLElement;
-    private readonly notes: HTMLElement;
-    private readonly banner: HTMLElement;
-    private readonly replay: HTMLElement;
-    private readonly thrown: HTMLElement;
-    private readonly hint: HTMLElement;
+    @header("Result of a ball")
+    @tooltip("Everything about the result.")
+    @entity(UiAppear) resultBox: SceneEntity | null = null;
 
-    constructor(parent: HTMLElement) {
-        this.result = element("div", { class: "middle result display", parent });
-        this.title = element("div", { parent: this.result });
-        this.notes = element("div", { parent: this.result });
-        this.banner = element("div", { class: "middle banner display", parent });
-        this.replay = element("div", { class: "middle replay display", text: "REPLAY", parent });
-        this.thrown = element("div", { class: "middle thrown", parent });
-        element("span", { class: "pill", parent: this.thrown });
-        this.hint = element("div", { class: "middle hint", parent });
-        for (const [icon, text] of HINTS) {
-            const pill = element("span", { class: "pill", parent: this.hint });
-            element("b", { text: icon, parent: pill });
-            pill.append(text);
-        }
+    @tooltip("For most balls.")
+    @entity(UiText) result: SceneEntity | null = null;
+
+    @tooltip("For strikes and spares.")
+    @entity(UiText) greatResult: SceneEntity | null = null;
+
+    @tooltip("Holds the notes under the result: the points, a new level.")
+    @entity notes: SceneEntity | null = null;
+
+    @header("Whose turn it is")
+    @entity(UiRect) turnBox: SceneEntity | null = null;
+    @entity(UiText) turn: SceneEntity | null = null;
+
+    @tooltip("The line in the player's colour.")
+    @entity(UiPanel) turnLine: SceneEntity | null = null;
+
+    @tooltip("How long a turn is announced for.")
+    @unit("s")
+    turnTime = 1.3;
+
+    @header("While the ball goes")
+    @entity(UiRect) replay: SceneEntity | null = null;
+    @entity thrown: SceneEntity | null = null;
+
+    @header("How to play")
+    @entity controls: SceneEntity | null = null;
+
+    @tooltip("On a lower screen there is no room for the controls.")
+    @unit("px")
+    controlsNeed = 520;
+
+    private _turn!: Fader;
+    private _hint = false;
+    private _time = 0;
+
+    protected override onStart(): void {
+        this._turn = new Fader(this.turnBox!);
+        this.hideResult();
     }
 
-    showResult(result: RollResult): void {
-        write(this.title, result.title);
-        this.notes.replaceChildren(...result.notes.map((text) => element("small", { text })));
-        this.result.classList.toggle("great", result.strike || result.spare);
-        this.result.classList.add("show");
+    showResult({ title, notes, strike, spare }: RollResult): void {
+        const isGreat = strike || spare;
+        this.result!.active = !isGreat;
+        this.greatResult!.active = isGreat;
+        part(isGreat ? this.greatResult : this.result, UiText).text = title;
+
+        // Each note is a text in a box of its own.
+        partsIn(this.notes!, UiText).forEach((text, i) => {
+            text.parent.transform.parent!.parentEntity!.active = i < notes.length;
+            text.text = notes[i] ?? "";
+        });
+        // The best balls come in from farther away.
+        part(this.resultBox, UiAppear).scale = isGreat ? 0.4 : 0.85;
+        this.resultBox!.active = true;
     }
 
     hideResult(): void {
-        this.result.classList.remove("show");
+        this.resultBox!.active = false;
     }
 
-    announce(text: string, color: string): void {
-        write(this.banner, text);
-        this.banner.style.setProperty("--player", color);
-        this.banner.classList.remove("show");
-        void this.banner.offsetWidth; // so the animation starts again
-        this.banner.classList.add("show");
+    announce(text: string, [r, g, b]: number[]): void {
+        part(this.turn, UiText).text = text;
+        part(this.turnLine, UiPanel).color = new Color(r, g, b);
+        void this._turn.show(this.turnTime);
     }
 
     showThrow(thrown: ThrowParams): void {
-        write(this.thrown.firstElementChild as HTMLElement, describeThrow(thrown));
+        partsIn(this.thrown!, UiText)[0].text = describeThrow(thrown);
     }
 
     set thrownVisible(visible: boolean) {
-        this.thrown.hidden = !visible;
+        this.thrown!.active = visible;
     }
 
     set replayVisible(visible: boolean) {
-        this.replay.hidden = !visible;
+        this.replay!.active = visible;
+        this._time = 0;
     }
 
     set hintVisible(visible: boolean) {
-        this.hint.hidden = !visible;
+        this._hint = visible;
+    }
+
+    override update(dt: number): void {
+        const height = UiCanvas.of(this.parent)?.height ?? 0;
+        this.controls!.active = this._hint && height > this.controlsNeed;
+        // "REPLAY" blinks slowly.
+        this._time += dt;
+        part(this.replay, UiRect).opacity = 0.675 + 0.325 * Math.cos(this._time * 5.2);
     }
 }

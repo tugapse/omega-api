@@ -1,76 +1,54 @@
-import { SceneEntity, UiAppear, UiLayout, UiPanel, UiScroll } from "omega-game-engine";
-import { Looks } from "./Looks";
-import { sides, UiKit } from "./UiKit";
+import { entity, header, SceneEntity, ScriptBehaviour, tooltip, UiButton, UiCanvas, UiInteraction, UiLayout, UiRect, UiScroll, unit } from "omega-game-engine";
+import { part } from "./parts";
 
-/** Space left around the card, and inside it. */
-const AROUND = 12, INSIDE = 18;
-
-export interface ScreenLook {
-    /** The most it is wide. */
-    widest: number;
-    /** How dark the game gets behind it. */
-    veil: number;
-    /** Without glass the content is right over the game. */
-    glass: boolean;
-}
+/** On a screen lower than this the card's lines come closer together. */
+const LOW = 560, LOW_GAP = 7;
 
 /**
- * A screen over the game: a veil and a card in the middle, with its content in
- * a column that slides when it does not fit. While it is shown the arrows and
- * the controller go through its buttons, starting at `first`.
+ * A screen over the game: a card in the middle of a canvas of its own. The
+ * canvas is saved hidden (the eye in the scene tree shows it, to change it).
  */
-export abstract class Screen {
-    protected readonly card: SceneEntity;
-    /** The button that Enter presses when the screen opens. */
-    protected first: SceneEntity | null = null;
-    private readonly root: SceneEntity;
-    private readonly scroll = new UiScroll();
-    private readonly layout: UiLayout;
-    private readonly look: ScreenLook;
+export abstract class Screen extends ScriptBehaviour {
+    @header("Card")
+    @entity(UiScroll)
+    card: SceneEntity | null = null;
 
-    constructor(protected readonly kit: UiKit, name: string, look: Partial<ScreenLook> = {}) {
-        this.look = { widest: 380, veil: 0.45, glass: true, ...look };
-        this.root = kit.canvas(name, 10, true);
-        const veil = Object.assign(new UiPanel(), { radius: 0, color: Looks.color("#080612", this.look.veil) });
-        kit.add(this.root, "Veil", (rect) => rect.anchorTo("stretch"), veil);
-        const layout = { align: "stretch", justify: "start", gap: 10, padding: sides(INSIDE) } as const;
-        this.card = kit.stack(this.root, "Card", layout, (rect) => rect.anchorTo("center"), ...this.behaviours());
-        this.layout = this.card.getBehaviour(UiLayout)!;
-        this.root.active = false;
-    }
+    @tooltip("The button that Enter presses when the screen opens. The arrows go on from there.")
+    @entity(UiButton)
+    firstButton: SceneEntity | null = null;
 
-    /** The glass, with a teal edge, that pops up. */
-    private behaviours(): (UiPanel | UiAppear | UiScroll)[] {
-        const appear = Object.assign(new UiAppear(), { scale: 0.7, offset: { x: 0, y: 0 }, duration: 0.35, ease: "back" });
-        return this.look.glass ? [Looks.glass(20, Looks.INK.teal, 0.88), appear, this.scroll] : [this.scroll];
+    @tooltip("The card is this wide, or as wide as a narrower screen lets it be.")
+    @unit("px")
+    widest = 320;
+
+    @tooltip("The space around the card.")
+    @unit("px")
+    around = 12;
+
+    private _gap = 0;
+
+    protected override onStart(): void {
+        this._gap = part(this.card, UiLayout).gap;
+        this.parent.show = false;
     }
 
     get visible(): boolean {
-        return this.root.active;
+        return this.parent.show;
     }
 
     set visible(visible: boolean) {
-        if (visible === this.root.active) return;
-        this.root.active = visible;
-        if (visible) this.fitScreen();
-        UiKit.focus(visible ? this.first : null);
+        if (visible === this.visible) return;
+        this.parent.show = visible;
+        UiInteraction.focus(visible ? part(this.firstButton, UiButton) : null);
     }
 
-    /** The width of what is in the card. */
-    protected get inside(): number {
-        return Math.min(this.look.widest, this.kit.width - 2 * AROUND) - 2 * INSIDE;
-    }
-
-    /** Keeps the card inside the screen; call it every frame. */
-    fitScreen(): void {
-        if (!this.root.active) return;
-        const rect = UiKit.rectOf(this.card), room = this.kit.height - 2 * AROUND, short = this.kit.height < 560;
-        this.layout.gap = short ? 7 : 10;
-        rect.size = { x: this.inside + 2 * INSIDE, y: room };
-        rect.fitHeight = this.scroll.content.y <= room;
-    }
-
-    protected title(text: string, size = 28): void {
-        this.kit.text(this.card, text, Looks.display(size, Looks.INK.gold, Looks.glow(Looks.INK.gold, 0.5)));
+    /** Keeps the card inside the screen. What does not fit slides. */
+    override update(_dt: number): void {
+        const canvas = this.parent.getBehaviour(UiCanvas)!;
+        if (!this.visible || !canvas.width) return;
+        const rect = part(this.card, UiRect), room = canvas.height - 2 * this.around;
+        rect.size = { x: Math.min(this.widest, canvas.width - 2 * this.around), y: room };
+        rect.fitHeight = part(this.card, UiScroll).content.y <= room;
+        part(this.card, UiLayout).gap = canvas.height < LOW ? LOW_GAP : this._gap;
     }
 }
