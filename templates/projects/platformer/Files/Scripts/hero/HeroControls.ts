@@ -1,31 +1,31 @@
-import { ClassMetadata, ClassType, ScriptBehaviour } from "omega-game-engine";
-import { Keys } from "../core/Keys";
+import { ClassMetadata, ClassType, header, hidden, Input, range, ScriptBehaviour, tooltip } from "omega-game-engine";
 import { HeroInput } from "../rules/heroMotion";
-import { NO_PAD, readPad } from "./gamepad";
 
 export type TouchButton = "left" | "right" | "jump" | "run";
 
-const KEYS: Record<TouchButton, string[]> = {
-    left: ["ArrowLeft", "a", "A"],
-    right: ["ArrowRight", "d", "D"],
-    jump: [" ", "ArrowUp", "w", "W", "k", "K"],
-    run: ["Shift", "j", "J"],
-};
-
-/** Keyboard, gamepad and touch, as one answer per step. A tap shorter than a frame still counts. */
+/**
+ * What the player asks for, as one answer per step. The keys and the
+ * controllers are the project's actions (Window ▸ Input): "move", "jump" and
+ * "run". A tap shorter than a frame still counts.
+ */
 export class HeroControls extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "HeroControls", type: ClassType.EntityBehaviour, path: "Platformer/Hero",
-        description: "Reads the keyboard, the gamepad and the buttons on screen.",
+        description: "Turns the project's Input actions and the buttons on screen into what the hero does.",
     };
+
+    @header("Controllers")
+    @tooltip("How far the stick goes before the hero moves.")
+    @range(0.1, 0.9, 0.05)
+    stickThreshold = 0.45;
 
     /** What a test or a demo presses instead of the player. */
     _autopilot: (() => HeroInput) | null = null;
     /** The buttons on screen that a finger is on; the HUD writes it. */
-    readonly _touch = new Set<TouchButton>();
-    private readonly _keys = new Keys();
-    private _pad = NO_PAD;
+    @hidden readonly _touch = new Set<TouchButton>();
     private _pressed = false;
+    /** "jump" was already down when the game went on: it must come up before it counts. */
+    private _mustRelease = false;
     private _last: HeroInput | null = null;
 
     /** The jump button is down. */
@@ -34,9 +34,8 @@ export class HeroControls extends ScriptBehaviour {
     }
 
     override update(_dt: number): void {
-        const pad = readPad();
-        if (this._keys.pressed(...KEYS.jump) || (pad.jump && !this._pad.jump)) this._pressed = true;
-        this._pad = pad;
+        if (!Input.isActionDown("jump")) this._mustRelease = false;
+        else if (Input.isActionPressed("jump") && !this._mustRelease) this._pressed = true;
     }
 
     /** A finger came down on a button, or left it. */
@@ -48,20 +47,26 @@ export class HeroControls extends ScriptBehaviour {
 
     /** The answer for one step. A press of the jump button is given once. */
     read(): HeroInput {
-        this._last = this._autopilot?.() ?? {
-            left: this.held("left"), right: this.held("right"), run: this.held("run"),
-            jump: this.held("jump") || this._pressed, jumpPressed: this._pressed,
-        };
+        this._last = this._autopilot?.() ?? this.ask();
         this._pressed = false;
         return this._last;
     }
 
-    /** Forgets a press that was meant for something else. */
-    clear(): void {
-        this._pressed = false;
+    private ask(): HeroInput {
+        const side = Input.getAxis("move"), touch = this._touch;
+        const jump = touch.has("jump") || (Input.isActionDown("jump") && !this._mustRelease);
+        return {
+            left: side < -this.stickThreshold || touch.has("left"),
+            right: side > this.stickThreshold || touch.has("right"),
+            run: Input.isActionDown("run") || touch.has("run"),
+            jump: jump || this._pressed,
+            jumpPressed: this._pressed,
+        };
     }
 
-    private held(button: TouchButton): boolean {
-        return this._pad[button] || this._touch.has(button) || this._keys.held(...KEYS[button]);
+    /** Forgets a press that was meant for something else, like a button of a menu. */
+    clear(): void {
+        this._pressed = false;
+        this._mustRelease = true;
     }
 }

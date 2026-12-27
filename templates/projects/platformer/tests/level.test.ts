@@ -7,6 +7,7 @@ import { Item } from "../Files/Scripts/items/Item";
 import { MovingPlatform } from "../Files/Scripts/level/MovingPlatform";
 import { FallingPlatform } from "../Files/Scripts/level/FallingPlatform";
 import { POINTS } from "../Files/Scripts/rules/points";
+import { SideCamera } from "../Files/Scripts/view/SideCamera";
 import { Boss } from "../Files/Scripts/enemies/Boss";
 
 const count = (events: string[], type: string) => events.filter((e) => e === type).length;
@@ -213,5 +214,20 @@ describe("the run of a level", () => {
         expect(boss._state.mood).toBe("down");
         expect(l.level._grid.solid(5, 2)).toBe(false);
         expect(l.level._grid.solid(17, 2)).toBe(false);
+    });
+});
+
+describe("the camera at the flag", () => {
+    it("comes down with the hero from the top of the pole", () => {
+        const rows = Array.from({ length: 12 }, () => ".".repeat(14)), l = new TextLevel([...rows, "S........F....", "##############"]);
+        const camera = l.all(SideCamera)[0], height = () => camera.transform.worldPosition[1] - camera.rise;
+        const start = height();
+        l.drop(8.2, 9);
+        l.run({ right: true }, 1);
+        expect(l.game.stage).toBe("clear");
+        expect(height() > start + 2).toBe(true);
+        for (let t = 0; t < 5; t += 1 / 60) l.scene.update(1 / 60);
+        expect(l.game.stage).toBe("done");
+        expect(Math.abs(height() - start) < 0.3).toBe(true);
     });
 });

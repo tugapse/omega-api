@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
+import { ClassMetadata, ClassType, range } from "omega-game-engine";
 import { Hero } from "../hero/Hero";
 import { Enemy } from "./Enemy";
 
@@ -10,13 +10,15 @@ export class Buzzer extends Enemy {
     };
 
     /** How far it goes up and down, and how many seconds that takes. */
-    bob = new NumberRange(1.5, 0, 6, 0.1);
-    period = new NumberRange(2.6, 0.5, 10, 0.1);
+    @range(0, 6, 0.1)
+    bob = 1.5;
+    @range(0.5, 10, 0.1)
+    period = 2.6;
     protected readonly _size = { w: 0.8, h: 0.7 };
 
     protected act(_dt: number): void {
         const b = this._body;
-        b.y = this._home.y + 1 + Math.sin(this._time / this.period.value * Math.PI * 2) * this.bob.value;
+        b.y = this._home.y + 1 + Math.sin(this._time / this.period * Math.PI * 2) * this.bob;
         this._direction = this.need(Hero)._body.x < b.x ? -1 : 1;
     }
 
