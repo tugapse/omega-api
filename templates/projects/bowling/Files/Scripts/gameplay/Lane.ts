@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange, ScriptBehaviour } from "omega-game-engine";
+import { ClassMetadata, ClassType, range, ScriptBehaviour } from "omega-game-engine";
 
 /** The measures of the lane, in metres. The foul line is at z = 0 and the lane runs towards -Z. */
 export class Lane extends ScriptBehaviour {
@@ -14,13 +14,15 @@ export class Lane extends ScriptBehaviour {
     headPin = -18.29;
     /** Where the oil ends: from here on the ball grips and hooks. */
     oilEnd = -12.2;
-    oilFriction = new NumberRange(0.008, 0, 0.3, 0.001);
-    dryFriction = new NumberRange(0.12, 0, 0.3, 0.001);
+    @range(0, 0.3, 0.001)
+    oilFriction = 0.008;
+    @range(0, 0.3, 0.001)
+    dryFriction = 0.12;
 
     /** Sliding friction at `z`: oil, a metre of blend, then dry. */
     frictionAt(z: number): number {
         const t = Math.min(1, Math.max(0, this.oilEnd + 0.5 - z));
-        return this.oilFriction.value + (this.dryFriction.value - this.oilFriction.value) * t;
+        return this.oilFriction + (this.dryFriction - this.oilFriction) * t;
     }
 
     /** Whether something is over the lane, not in a gutter or the pit. */

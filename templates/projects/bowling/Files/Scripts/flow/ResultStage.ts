@@ -11,7 +11,7 @@ export class ResultStage extends Stage {
     }
 
     protected override update(): void {
-        const wait = this.game.resultTime.value * (this.turnState.highlight ? 0.7 : 1);
+        const wait = this.game.resultTime * (this.turnState.highlight ? 0.7 : 1);
         if (this.time > wait) this.next();
     }
 

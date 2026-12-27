@@ -5,7 +5,7 @@ import { Turn } from "./Turn";
 /** The pinsetter clears the deck, and the lane changes if the next player's is another. */
 export class SweepStage extends Stage {
     readonly name = "sweep";
-    private stopListening: (() => void)[] = [];
+    private _stopListening: (() => void)[] = [];
 
     constructor(game: BowlingGame, private readonly turnState: Turn) {
         super(game);
@@ -20,7 +20,7 @@ export class SweepStage extends Stage {
         const layout = this.game.laneLayout;
         const changes = JSON.stringify(layout) !== JSON.stringify(course.layout);
         if (changes) course.sink();
-        this.stopListening = [
+        this._stopListening = [
             sweeper.onCleared.on(() => { if (changes) void course.build(layout); }),
             sweeper.onDone.on(() => this.done()),
         ];
@@ -30,7 +30,7 @@ export class SweepStage extends Stage {
     }
 
     override leave(): void {
-        for (const stop of this.stopListening) stop();
+        for (const stop of this._stopListening) stop();
     }
 
     private done(): void {

@@ -1,38 +1,39 @@
-import { SceneEntity, UiButton } from "omega-game-engine";
-import type { LevelProgress } from "../rules/progress";
-import { levelTitle } from "../rules/progress";
+import { ClassMetadata, ClassType, Color, entity, header, SceneEntity, ScriptBehaviour, tooltip, UiButton, UiPanel, UiText } from "omega-game-engine";
+import { LevelProgress, levelTitle } from "../rules/progress";
 import { diamonds } from "./diamonds";
-import { Looks } from "./Looks";
-import { sides, UiKit } from "./UiKit";
+import { part } from "./parts";
 
-export interface LevelEntry {
-    name: string;
-    progress: LevelProgress;
-    /** It can be played. */
-    open: boolean;
-    /** The colour of its world. */
-    ink: string;
-}
+/** A level on the map. For a new level, copy a button and write the name of its scene. */
+export class LevelButton extends ScriptBehaviour {
+    static metadata: ClassMetadata = {
+        name: "LevelButton", type: ClassType.EntityBehaviour, path: "Platformer/UI",
+        description: "Opens a level. The number and the title come from the name of its scene.",
+    };
 
-/** A level on the map: its number, name, big coins and best score. */
-export class LevelButton {
-    readonly entity: SceneEntity;
+    @tooltip("The scene it opens, such as \"1-2 Hills\".")
+    level = "";
 
-    constructor(kit: UiKit, parent: SceneEntity, { name, progress, open, ink }: LevelEntry, play: () => void) {
-        const { number, title } = levelTitle(name), { fg, gold, muted, line } = Looks.INK;
-        const button = Object.assign(new UiButton(), { interactable: open });
-        button.onClick.subscribe(play);
-        const glass = Looks.glass(12, progress.done ? ink : line, 0.6);
-        this.entity = kit.stack(parent, name, { direction: "row", gap: 9, padding: sides(11, 8) }, (rect) => { rect.fitHeight = true; }, glass, button);
-        kit.text(this.entity, number, Looks.display(16, ink));
-        const words = kit.stack(this.entity, "Words", { align: "start", gap: 1 }, (rect) => {
-            rect.size.x = 0;
-            rect.grow = 1;
-            rect.fitHeight = true;
-        });
-        kit.text(words, title, Looks.body(14, fg, { weight: 700 }));
-        const note = !open ? "Locked" : progress.best ? `Best: ${progress.best} points` : "New";
-        kit.text(words, note, Looks.body(11, muted));
-        kit.text(this.entity, diamonds(progress.big), Looks.body(14, gold));
+    @tooltip("The colour of the edge once the level is finished.")
+    doneColor = new Color(0.455, 0.824, 0.298, 1);
+
+    @header("Texts")
+    @entity(UiText) number: SceneEntity | null = null;
+    @entity(UiText) title: SceneEntity | null = null;
+    @entity(UiText) note: SceneEntity | null = null;
+    @entity(UiText) bigCoins: SceneEntity | null = null;
+
+    get button(): UiButton {
+        return this.parent.getBehaviour(UiButton)!;
+    }
+
+    /** Shows what was done in the level, and whether it can be played. */
+    show(progress: LevelProgress, isOpen: boolean): void {
+        const { number, title } = levelTitle(this.level);
+        part(this.number, UiText).text = number;
+        part(this.title, UiText).text = title;
+        part(this.bigCoins, UiText).text = diamonds(progress.big);
+        part(this.note, UiText).text = !isOpen ? "Locked" : progress.best ? `Best: ${progress.best} points` : "New";
+        this.button.interactable = isOpen;
+        if (progress.done) this.parent.getBehaviour(UiPanel)!.borderColor = this.doneColor;
     }
 }

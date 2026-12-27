@@ -1,0 +1,149 @@
+import { ClassMetadata, ClassType, Texture, UiElement, UiNode, UiPainter } from "omega-game-engine";
+import { GolfGame } from "../gameplay/GolfGame";
+import { RINGS } from "../rules/rings";
+import { Spot } from "../rules/surfaces";
+import { paintCourse } from "./courseTexture";
+import { MapView } from "./MapView";
+import { Ink, Pen, Point } from "./Pen";
+
+/** Nearer to the flag than this the map shows only the way to it. Metres. */
+const NEAR = 70;
+/** What is seen around the hole, and around the last metres. */
+const MARGIN = 34, NEAR_MARGIN = 0.35;
+const WHITE: Ink = [1, 1, 1, 1], BLUE: Ink = [0.09, 0.41, 1, 1], GOLD: Ink = [1, 0.76, 0.12, 1];
+const CYAN: Ink = [0.18, 0.89, 1, 1], PINK: Ink = [1, 0.24, 0.65, 1], YELLOW: Ink = [1, 0.82, 0.25, 1];
+
+/** Draws the hole from above, with the flag up: the ball, where it is aimed, and where each marked power sends it. */
+export class MapDrawing extends UiElement {
+    static metadata: ClassMetadata = {
+        name: "MapDrawing", type: ClassType.EntityBehaviour, path: "Golf/UI",
+        description: "Draws the hole as seen from above.",
+    };
+
+    override get savedFields(): readonly string[] {
+        return [];
+    }
+
+    private readonly _pen = new Pen();
+    private readonly _arrow = Pen.polygon([[0, -0.9], [0.62, 0.8], [0, 0.4], [-0.62, 0.8]], CYAN);
+    private readonly _pennant = Pen.polygon([[-0.9, -0.7], [0.9, 0], [-0.9, 0.7]], [1, 0.18, 0.27, 1]);
+    private _course: Texture | null = null;
+    private _view!: MapView;
+    /** What the course was painted for. */
+    private _painted = "";
+    /** Units per pixel of the painted course. */
+    private _unit = 1;
+
+    private get game(): GolfGame {
+        return this.parent.scene.findBehaviour(GolfGame)!;
+    }
+
+    override destroy(): void {
+        for (const texture of [this._course, this._arrow, this._pennant]) texture?.destroy();
+        this._course = null;
+        super.destroy();
+    }
+
+    override paint(painter: UiPainter, node: UiNode): void {
+        // In the editor there is no game to draw.
+        if (!this.parent.scene?.isRunning) return;
+        const { stage, target, parts } = this.game;
+        if (!target || stage === "menu" || node.width < 8 || node.height < 8) return;
+        this.prepare(node, painter.pixels);
+        // A long line stops at the edge of the map.
+        const inside = { ...node, clip: painter.within(node, 0) }, pen = this._pen.use(painter, inside);
+        painter.use(inside);
+        painter.image(this._course!.glTexture!, { x: 0, y: 0, width: node.width, height: node.height, color: WHITE, radius: 6 });
+        for (const spot of parts.hole.targets) this.drawTarget(pen, spot);
+        if (stage === "aim" || stage === "swing") this.drawAim(pen);
+        if (parts.hole.flag) this.drawFlag(pen, this.toMap(target.field.cup));
+        this.drawWaiting(pen);
+        this.drawBall(pen);
+    }
+
+    /** Picks what to show, and paints the course when that changed. */
+    private prepare(node: UiNode, pixels: number): void {
+        const width = Math.round(node.width * pixels), height = Math.round(node.height * pixels);
+        const size = `${width}x${height}`;
+        // The view stays put while the ball moves.
+        const moving = ["swing", "flight", "result"].includes(this.game.stage);
+        if (moving && this._course && this._painted.startsWith(size)) return;
+
+        const { x, z } = this.game.parts.ball.spot;
+        const near = this.isNearFlag;
+        const wanted = near ? `${size} ${x.toFixed(2)} ${z.toFixed(2)}` : `${size} hole`;
+        if (wanted === this._painted) return;
+        this._painted = wanted;
+        this._unit = node.width / width;
+        this._view = near ? this.viewOfLastMetres(width, height) : this.viewOfHole(width, height);
+        this._course?.destroy();
+        this._course = paintCourse(this.game.target.field, this._view);
+    }
+
+    private get isNearFlag(): boolean {
+        const isRange = this.game.parts.hole.targets.length > 0;
+        return !isRange && this.game.metresLeft < NEAR;
+    }
+
+    /** The ball and the flag, close. */
+    private viewOfLastMetres(width: number, height: number): MapView {
+        const { parts, target, metresLeft } = this.game, { cup } = target.field;
+        const margin = Math.max(4, metresLeft * NEAR_MARGIN);
+        return MapView.around([parts.ball.spot, cup], cup, margin, width, height);
+    }
+
+    /** All of the hole, from the tee to the flag, or to the last target of the range. */
+    private viewOfHole(width: number, height: number): MapView {
+        const { parts, target } = this.game, { tee, targets } = parts.hole;
+        const goal = targets.length ? targets[targets.length - 1] : target.field.cup;
+        return MapView.around([tee, ...target.fairway, ...targets, goal], goal, MARGIN, width, height);
+    }
+
+    private toMap(spot: Spot): Point {
+        const [x, y] = this._view.toMap(spot);
+        return [x * this._unit, y * this._unit];
+    }
+
+    private drawAim(pen: Pen): void {
+        const { stance, parts } = this.game;
+        const points = [parts.ball.spot, ...stance.reach].map((spot) => this.toMap(spot));
+        // A blue line with a white edge, and a dot at each marked power but the last.
+        pen.path(points, 5, [1, 1, 1, 0.8]);
+        pen.path(points, 3, BLUE);
+        for (const at of points.slice(1, -1)) pen.dot(at, 2.8, WHITE, 0.8);
+        pen.diamond(this.toMap(parts.marker.spot), 7, GOLD);
+    }
+
+    /** The ball: an arrow along the aim, or a dot on its way. */
+    private drawBall(pen: Pen): void {
+        const { stage, stance, parts } = this.game, at = this.toMap(parts.ball.spot);
+        if (stage === "aim" || stage === "swing") pen.shape(this._arrow, at, 22, this._view.angle(stance.aim));
+        else pen.dot(at, 3.5, WHITE, 1);
+    }
+
+    /** The balls of the others, in their colours. */
+    private drawWaiting(pen: Pen): void {
+        const { match, parts } = this.game;
+        for (const { player, spot } of match.waiting) {
+            const [red, green, blue] = parts.colors.of(player);
+            pen.dot(this.toMap(spot), 3.5, [red, green, blue, 1], 1);
+        }
+    }
+
+    private drawFlag(pen: Pen, cup: Point): void {
+        const [x, y] = cup, top = y - 26;
+        pen.dot(cup, 2.5, [0.13, 0.13, 0.13, 1]);
+        pen.line(cup, [x, top], 2, WHITE);
+        pen.shape(this._pennant, [x + 8, top + 6], 17);
+    }
+
+    private drawTarget(pen: Pen, target: Spot): void {
+        const at = this.toMap(target), unitsPerMetre = this._view.scale * this._unit;
+        const colors = [CYAN, YELLOW, PINK];
+        // From the widest ring to the smallest, each over the one before.
+        [...RINGS].reverse().forEach(({ radius }, i) => {
+            const smallest = (colors.length - i) * 1.5;
+            pen.dot(at, Math.max(smallest, radius * unitsPerMetre), colors[i], 1);
+        });
+    }
+}

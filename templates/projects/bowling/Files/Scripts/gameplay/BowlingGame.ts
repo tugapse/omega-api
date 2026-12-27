@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange, PhysicsWorld, ScriptBehaviour, Signal } from "omega-game-engine";
+import { ClassMetadata, ClassType, hidden, PhysicsWorld, range, ScriptBehaviour, Signal } from "omega-game-engine";
 import { createStages } from "../flow/createStages";
 import { Stage, StageName } from "../flow/Stage";
 import { ArcadeGame, multiplierFor } from "../rules/arcade";
@@ -39,21 +39,23 @@ export class BowlingGame extends ScriptBehaviour {
     };
 
     /** How long a result stays on the screen. Seconds. */
-    resultTime = new NumberRange(1.8, 0.5, 6, 0.1);
+    @range(0.5, 6, 0.1)
+    resultTime = 1.8;
     /** Show strikes and hard spares again in slow motion. */
     replays = true;
     /** How far to the side a throw can be aimed. Radians. */
-    maxAim = new NumberRange(0.07, 0.01, 0.2, 0.005);
+    @range(0.01, 0.2, 0.005)
+    maxAim = 0.07;
 
-    readonly onStage = new Signal<StageName>();
-    readonly onScore = new Signal();
-    readonly onPins = new Signal();
-    readonly onThrow = new Signal<ThrowParams>();
-    readonly onResult = new Signal<RollResult>();
-    readonly onSweep = new Signal();
-    readonly onAnnounce = new Signal<string>();
-    readonly onPaused = new Signal<boolean>();
-    readonly onReplayImpact = new Signal<Impact>();
+    @hidden readonly onStage = new Signal<StageName>();
+    @hidden readonly onScore = new Signal();
+    @hidden readonly onPins = new Signal();
+    @hidden readonly onThrow = new Signal<ThrowParams>();
+    @hidden readonly onResult = new Signal<RollResult>();
+    @hidden readonly onSweep = new Signal();
+    @hidden readonly onAnnounce = new Signal<string>();
+    @hidden readonly onPaused = new Signal<boolean>();
+    @hidden readonly onReplayImpact = new Signal<Impact>();
 
     private _parts!: GameParts;
     private _stages!: Map<StageName, Stage>;
@@ -63,6 +65,7 @@ export class BowlingGame extends ScriptBehaviour {
     private _spots: { x: number; aim: number }[] = [{ x: 0, aim: 0 }];
     private _shown = 0;
     private _paused = false;
+    private _controls!: PlayerControls;
 
     protected override onStart(): void {
         this._parts = {
@@ -72,7 +75,7 @@ export class BowlingGame extends ScriptBehaviour {
         };
         this._stages = createStages(this);
         this._stage = this._stages.get("menu")!;
-        const controls = this.need(PlayerControls);
+        const controls = this._controls = this.need(PlayerControls);
         const input = <T>(signal: Signal<T>, act: (value: T) => void) => {
             this.own(signal.on((value) => { if (!this._paused) act(value); }));
         };
@@ -159,6 +162,7 @@ export class BowlingGame extends ScriptBehaviour {
 
     startMatch(setup: MatchSetup = this._setup): void {
         this.setPaused(false);
+        this._controls.drop();
         this._setup = setup;
         this._match = Match.withPlayers(setup.names.length, setup.mode.newGame, setup.cpu);
         this._match.players.forEach((player, i) => { if (!player.cpu) player.name = setup.names[i] || player.name; });
@@ -181,6 +185,7 @@ export class BowlingGame extends ScriptBehaviour {
     setPaused(paused: boolean): void {
         if (paused === this._paused || (paused && (this.stage === "menu" || this.stage === "over"))) return;
         this._paused = paused;
+        this._controls.drop();
         PhysicsWorld.main!.paused = paused || this._parts.replay.isPlaying;
         this._parts.sweeper.active = this._parts.replay.active = !paused;
         this._parts.bowler.paused = paused;
@@ -216,7 +221,7 @@ export class BowlingGame extends ScriptBehaviour {
     }
 
     aim(angle: number): void {
-        this.spot.aim = Math.min(this.maxAim.value, Math.max(-this.maxAim.value, angle));
+        this.spot.aim = Math.min(this.maxAim, Math.max(-this.maxAim, angle));
         this.takeSpot();
     }
 

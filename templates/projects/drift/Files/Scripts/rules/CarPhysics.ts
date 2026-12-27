@@ -29,10 +29,10 @@ export class CarPhysics {
     static readonly HANDBRAKE_TURN = 1.5;
     static readonly HANDBRAKE_LIMIT = 1.8;
 
-    private readonly drifting: DriftHandling;
+    private readonly _drifting: DriftHandling;
 
     constructor(readonly car: CarState) {
-        this.drifting = new DriftHandling(car);
+        this._drifting = new DriftHandling(car);
     }
 
     step(input: CarInput, dt = CarPhysics.STEP): void {
@@ -40,8 +40,8 @@ export class CarPhysics {
         car.boost = Math.max(0, car.boost - dt);
         this.revEngine(input, dt);
         this.turnWheels(input, dt);
-        if (car.handling === "drift") this.drifting.drift(input, dt);
-        else if (car.handling === "spin") this.drifting.spinning(input, dt);
+        if (car.handling === "drift") this._drifting.drift(input, dt);
+        else if (car.handling === "spin") this._drifting.spinning(input, dt);
         else this.grip(input, dt);
         car.x += car.vx * dt;
         car.y += car.vy * dt;
@@ -58,7 +58,7 @@ export class CarPhysics {
         forward = this.pushAlong(forward, input, dt);
         side = this.holdSideways(side, input, dt);
         car.setVelocity(forward, side);
-        this.drifting.tryStart(input);
+        this._drifting.tryStart(input);
     }
 
     /**

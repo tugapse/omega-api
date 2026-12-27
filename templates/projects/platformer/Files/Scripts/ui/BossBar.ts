@@ -1,34 +1,29 @@
-import { SceneEntity, UiProgress, UiText } from "omega-game-engine";
-import type { Boss } from "../enemies/Boss";
+import { ClassMetadata, ClassType, entity, header, SceneEntity, ScriptBehaviour, UiProgress, UiText } from "omega-game-engine";
+import { Boss } from "../enemies/Boss";
 import { BOSS } from "../rules/bosses/boss";
-import { Looks } from "./Looks";
-import { fit, UiKit } from "./UiKit";
+import { part } from "./parts";
 
-/** The name of the boss and what is left of it, at the bottom of the screen during a fight. */
-export class BossBar {
-    private readonly box: SceneEntity;
-    private readonly name: UiText;
-    private readonly bar: UiProgress;
+/** The name of the boss and the hits it still takes. It is seen only during a fight. */
+export class BossBar extends ScriptBehaviour {
+    static metadata: ClassMetadata = {
+        name: "BossBar", type: ClassType.EntityBehaviour, path: "Platformer/UI",
+        description: "Shows the boss and the hits it still takes, during a fight.",
+    };
 
-    constructor(kit: UiKit, parent: SceneEntity) {
-        const { pink, dark, fg } = Looks.INK;
-        this.box = kit.stack(parent, "Boss", { gap: 5 }, (rect) => {
-            fit(rect);
-            rect.anchorTo("top", { x: 0, y: 56 });
-        });
-        this.name = kit.text(this.box, "", Looks.display(16, fg, Looks.glow(pink)));
-        this.bar = Object.assign(new UiProgress(), {
-            max: BOSS.hits, value: BOSS.hits, radius: 7, trackColor: Looks.color(dark, 0.8), fillColor: Looks.color(pink), smooth: 0.25,
-        });
-        kit.add(this.box, "Hits left", (rect) => { rect.size = { x: 220, y: 14 }; }, this.bar);
-        this.box.active = false;
+    @header("Parts")
+    @entity box: SceneEntity | null = null;
+    @entity(UiText) bossName: SceneEntity | null = null;
+    @entity(UiProgress) hitsLeft: SceneEntity | null = null;
+
+    protected override onStart(): void {
+        part(this.hitsLeft, UiProgress).max = BOSS.hits;
     }
 
-    refresh(boss: Boss | undefined): void {
-        const fighting = !!boss?.fighting;
-        if (this.box.active !== fighting) this.box.active = fighting;
-        if (!boss || !fighting) return;
-        this.name.text = boss.title;
-        this.bar.value = boss._state.hits;
+    override update(): void {
+        const boss = this.find(Boss);
+        this.box!.active = !!boss?.fighting;
+        if (!boss?.fighting) return;
+        part(this.bossName, UiText).text = boss.title;
+        part(this.hitsLeft, UiProgress).value = boss._state.hits;
     }
 }

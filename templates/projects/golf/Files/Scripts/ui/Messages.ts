@@ -1,102 +1,98 @@
-import { Color, SceneEntity, UiAppear, UiLayout, UiPanel, UiText } from "omega-game-engine";
+import { ClassMetadata, ClassType, Color, entity, header, SceneEntity, ScriptBehaviour, tooltip, UiAppear, UiCanvas, UiPanel, UiText, unit } from "omega-game-engine";
 import type { Outcome } from "../rules/outcome";
 import { Fader } from "./Fader";
-import { Looks } from "./Looks";
-import { fit, UiKit } from "./UiKit";
+import { part } from "./parts";
 
-const HINTS = [["↔", "drag to aim"], ["↓", "drag down for power"], ["↑", "flick up to hit"], ["↗", "slant it to curve"]];
-/** Seconds that a turn is announced for. */
-const BANNER = 1.2;
+/** The words in the middle and at the bottom of the screen: the hole, the results, the turns and the controls. */
+export class Messages extends ScriptBehaviour {
+    static metadata: ClassMetadata = {
+        name: "Messages", type: ClassType.EntityBehaviour, path: "Golf/UI",
+        description: "Shows the hole, the results, the turns and the controls.",
+    };
 
-/** The words in the middle and bottom of the screen: the hole, the results, the turns and the controls. */
-export class Messages {
-    private readonly result: SceneEntity;
-    private readonly title: UiText;
-    private readonly note: UiText;
-    private readonly pop = Object.assign(new UiAppear(), { offset: { x: 0, y: 0 }, ease: "back", duration: 0.45 });
-    private readonly intro: Fader;
-    private readonly introTexts: UiText[];
-    private readonly banner: Fader;
-    private readonly bannerText: UiText;
-    private readonly bannerLine = Object.assign(new UiPanel(), { radius: 2, blocksPointer: false });
-    private readonly hint: SceneEntity;
+    @header("Result of a shot")
+    @tooltip("For most shots.")
+    @entity(UiText) result: SceneEntity | null = null;
 
-    constructor(private readonly kit: UiKit, parent: SceneEntity) {
-        const { fg, gold, cyan } = Looks.INK;
-        this.result = this.middle(parent, "Result", 0.28, 8);
-        this.result.addBehaviour(this.pop);
-        this.title = kit.text(this.result, "", Looks.display(38, gold));
-        this.note = kit.text(kit.chip(this.result, "Note"), "", Looks.body(16, fg, { weight: 700 }));
-        this.result.active = false;
+    @tooltip("For the best shots.")
+    @entity(UiText) greatResult: SceneEntity | null = null;
 
-        const intro = this.middle(parent, "Intro", 0.2, 2), small = Looks.display(15, gold, { letterSpacing: 0.1, ...Looks.lifted });
-        this.introTexts = [small, Looks.display(40, fg, Looks.glow(cyan)), small].map((look) => kit.text(intro, "", look));
-        this.intro = new Fader(intro);
+    @entity(UiText) resultNote: SceneEntity | null = null;
 
-        const banner = this.middle(parent, "Turn", 0.28, 10);
-        this.bannerText = kit.text(banner, "", Looks.display(26, fg, Looks.lifted));
-        kit.add(banner, "Colour", (rect) => { rect.size = { x: 140, y: 4 }; }, this.bannerLine);
-        this.banner = new Fader(banner);
+    @header("Before a hole")
+    @entity(UiText) introOver: SceneEntity | null = null;
+    @entity(UiText) introTitle: SceneEntity | null = null;
+    @entity(UiText) introUnder: SceneEntity | null = null;
 
-        this.hint = kit.stack(parent, "Controls", { direction: "row", gap: 6 }, (rect) => {
-            fit(rect);
-            rect.anchorTo("bottom", { x: 0, y: 78 });
-        });
-        for (const pair of [HINTS.slice(0, 2), HINTS.slice(2)]) this.addHints(pair);
-    }
+    @header("Whose turn it is")
+    @entity(UiText) turn: SceneEntity | null = null;
 
-    /** A column in the middle, with its top at a part of the screen's height. */
-    private middle(parent: SceneEntity, name: string, top: number, gap: number): SceneEntity {
-        return this.kit.stack(parent, name, { gap }, (rect) => {
-            fit(rect);
-            rect.anchorMin = { x: 0.5, y: top };
-            rect.anchorMax = { x: 0.5, y: top };
-            rect.pivot = { x: 0.5, y: 0 };
-        });
-    }
+    @tooltip("The line in the player's colour.")
+    @entity(UiPanel) turnLine: SceneEntity | null = null;
 
-    private addHints(hints: string[][]): void {
-        const row = this.kit.stack(this.hint, "Row", { direction: "row", gap: 6 });
-        for (const [icon, text] of hints) {
-            const chip = this.kit.chip(row, text);
-            this.kit.text(chip, icon, Looks.body(12, Looks.INK.cyan, { weight: 700 }));
-            this.kit.text(chip, text, Looks.body(12, Looks.INK.muted));
-        }
-    }
+    @tooltip("How long a turn is announced for.")
+    @unit("s")
+    turnTime = 1.2;
 
-    /** The controls take two lines on a narrow screen. */
-    arrange(narrow: boolean): void {
-        this.hint.getBehaviour(UiLayout)!.direction = narrow ? "column" : "row";
+    @header("How to play")
+    @entity controls: SceneEntity | null = null;
+
+    @tooltip("On a lower screen there is no room for the controls.")
+    @unit("px")
+    controlsNeed = 440;
+
+    private _intro!: Fader;
+    private _turn!: Fader;
+    private _hint = false;
+
+    protected override onStart(): void {
+        this._intro = new Fader(Messages.boxOf(this.introTitle!));
+        this._turn = new Fader(Messages.boxOf(this.turn!));
+        this.hideResult();
     }
 
     showResult({ title, note, joy }: Outcome): void {
-        const { pink, gold } = Looks.INK, great = joy > 1, ink = great ? pink : gold;
-        this.title.text = title;
-        this.note.text = note;
-        Object.assign(this.title, { size: great ? 52 : 38, color: Looks.color(ink) }, great ? Looks.glow(pink) : Looks.lifted);
-        this.pop.scale = great ? 0.4 : 0.85;
-        this.result.active = true;
+        const isGreat = joy > 1, box = Messages.boxOf(this.result!);
+        this.result!.active = !isGreat;
+        this.greatResult!.active = isGreat;
+        part(isGreat ? this.greatResult : this.result, UiText).text = title;
+        part(this.resultNote, UiText).text = note;
+        // The best shots come in from farther away.
+        box.getBehaviour(UiAppear)!.scale = isGreat ? 0.4 : 0.85;
+        box.active = true;
     }
 
     hideResult(): void {
-        this.result.active = false;
+        Messages.boxOf(this.result!).active = false;
     }
 
     showIntro(over: string, title: string, under: string): void {
-        [over, title, under].forEach((text, i) => { this.introTexts[i].text = text; });
+        part(this.introOver, UiText).text = over;
+        part(this.introTitle, UiText).text = title;
+        part(this.introUnder, UiText).text = under;
     }
 
     set introVisible(visible: boolean) {
-        void (visible ? this.intro.show() : this.intro.hide());
+        void (visible ? this._intro.show() : this._intro.hide());
     }
 
     announce(text: string, [r, g, b]: number[]): void {
-        this.bannerText.text = text;
-        this.bannerLine.color = new Color(r, g, b);
-        void this.banner.show(BANNER);
+        part(this.turn, UiText).text = text;
+        part(this.turnLine, UiPanel).color = new Color(r, g, b);
+        void this._turn.show(this.turnTime);
     }
 
     set hintVisible(visible: boolean) {
-        this.hint.active = visible;
+        this._hint = visible;
+    }
+
+    override update(): void {
+        const height = UiCanvas.of(this.parent)?.height ?? 0;
+        this.controls!.active = this._hint && height > this.controlsNeed;
+    }
+
+    /** The column a text is in. */
+    private static boxOf(text: SceneEntity): SceneEntity {
+        return text.transform.parent!.parentEntity!;
     }
 }

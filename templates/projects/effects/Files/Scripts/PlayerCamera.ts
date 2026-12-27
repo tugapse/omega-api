@@ -9,11 +9,11 @@ const shortest = (angle: number): number => ((((angle + 180) % 360) + 360) % 360
 /** A number that goes after another like something with weight: it starts gently and stops gently. */
 class Follower {
     value = 0;
-    private speed = 0;
+    private _speed = 0;
 
     reset(value: number): void {
         this.value = value;
-        this.speed = 0;
+        this._speed = 0;
     }
 
     /** One frame closer to `target`; `time` is about how many seconds it stays behind. The same at any frame rate. */
@@ -21,8 +21,8 @@ class Follower {
         const pull = 2 / Math.max(time, 0.001);
         const left = Math.exp(-pull * dt);
         const away = this.value - target;
-        const push = (this.speed + pull * away) * dt;
-        this.speed = (this.speed - pull * push) * left;
+        const push = (this._speed + pull * away) * dt;
+        this._speed = (this._speed - pull * push) * left;
         this.value = target + (away + push) * left;
     }
 }

@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, ScriptBehaviour, SpriteRendererBehaviour } from "omega-game-engine";
+import { ClassMetadata, ClassType, entity, range, SceneEntity, ScriptBehaviour, SpriteRendererBehaviour, tooltip } from "omega-game-engine";
 import { RpgGame } from "../game/RpgGame";
 import { Hero } from "../hero/Hero";
 import { Pickup } from "../items/Pickup";
@@ -9,8 +9,7 @@ import { World } from "../world/World";
 /**
  * A slime: hops about, chases the hero who comes near and hurts them by
  * touch. Each sword hit knocks it back; with no hit points left it is gone,
- * and drops the pickup whose entity is named in `drop` (one left hidden in
- * the scene for it).
+ * and leaves the pickup of `drop` where it stood.
  */
 export class Slime extends ScriptBehaviour {
     static metadata: ClassMetadata = {
@@ -18,9 +17,12 @@ export class Slime extends ScriptBehaviour {
         description: "An enemy that chases the hero; the sword beats it.",
     };
 
+    @tooltip("How many hits of the sword it takes.")
+    @range(1, 10, 1)
     hitPoints = 2;
-    /** The name of the hidden pickup it drops when beaten ("" for none). */
-    drop = "";
+
+    @tooltip("What it leaves behind when beaten: a pickup of the scene with Dropped on.")
+    @entity(Pickup) drop: SceneEntity | null = null;
 
     private _brain = new SlimeBrain();
     private _hp = 2;
@@ -50,6 +52,7 @@ export class Slime extends ScriptBehaviour {
         this._flash = 0.15;
         const dx = this.x - fromX, dy = this.y - fromY, d = Math.hypot(dx, dy) || 1;
         this._push = [(dx / d) * 10, (dy / d) * 10];
+        this.need(RpgGame).onSlimeHit.emit({ x: this.x, y: this.y, beaten: this._hp <= 0 });
         if (this._hp <= 0) this.beaten();
     }
 
@@ -88,8 +91,6 @@ export class Slime extends ScriptBehaviour {
     private beaten(): void {
         this._alive = false;
         this.parent.show = false;
-        if (!this.drop) return;
-        const pickup = this.scene.objects.find((e) => e.name === this.drop)?.getBehaviour(Pickup);
-        pickup?.drop(this.x, this.y - 0.1);
+        this.drop?.getBehaviour(Pickup)?.drop(this.x, this.y - 0.1);
     }
 }

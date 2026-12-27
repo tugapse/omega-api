@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange, RigidBodyBehaviour, ScriptBehaviour } from "omega-game-engine";
+import { ClassMetadata, ClassType, range, RigidBodyBehaviour, ScriptBehaviour } from "omega-game-engine";
 import { Quats, Vec, Vec3 } from "../core/Vec";
 import { Lane } from "./Lane";
 
@@ -15,7 +15,8 @@ export class Pin extends ScriptBehaviour {
     /** 1 at the front, 7 to 10 at the back. */
     number = 1;
     /** Tilted more than this, it is down. Degrees. */
-    fallAngle = new NumberRange(45, 5, 90, 1);
+    @range(5, 90, 1)
+    fallAngle = 45;
 
     private _body!: RigidBodyBehaviour;
     private _lane!: Lane;
@@ -35,7 +36,7 @@ export class Pin extends ScriptBehaviour {
     get isDown(): boolean {
         const p = this.position;
         const up = Vec.rotate([0, 1, 0], this.transform.worldRotationQuat)[1];
-        return up < Math.cos(this.fallAngle.value * Math.PI / 180) || p[1] < -0.03 || !this._lane.covers(p);
+        return up < Math.cos(this.fallAngle * Math.PI / 180) || p[1] < -0.03 || !this._lane.covers(p);
     }
 
     get isStill(): boolean {

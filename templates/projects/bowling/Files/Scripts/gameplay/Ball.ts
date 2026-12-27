@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange, PhysicsWorld, RigidBodyBehaviour, ScriptBehaviour } from "omega-game-engine";
+import { ClassMetadata, ClassType, PhysicsWorld, range, RigidBodyBehaviour, ScriptBehaviour } from "omega-game-engine";
 import { Quats, Vec, Vec3 } from "../core/Vec";
 import { BALL, ThrowParams } from "../rules/throwing";
 import { Lane } from "./Lane";
@@ -15,7 +15,8 @@ export class Ball extends ScriptBehaviour {
     };
 
     /** The share of rolling speed it has when it leaves the hand: the rest is gained on the lane. */
-    releaseRoll = new NumberRange(0.85, 0, 1, 0.01);
+    @range(0, 1, 0.01)
+    releaseRoll = 0.85;
 
     private _body!: RigidBodyBehaviour;
     private _lane!: Lane;
@@ -57,7 +58,7 @@ export class Ball extends ScriptBehaviour {
         const forward: Vec3 = [Math.sin(t.angle), 0, -Math.cos(t.angle)];
         const left: Vec3 = [-forward[2], 0, forward[0]];
         // Side spin about the way it goes, plus a forward roll about the axis across it.
-        const roll = -this.releaseRoll.value * t.speed / BALL.radius;
+        const roll = -this.releaseRoll * t.speed / BALL.radius;
         this._body.setLinearVelocity(Vec.scale(forward, t.speed));
         this._body.setAngularVelocity(Vec.add(Vec.scale(forward, -t.spin), left, roll));
     }

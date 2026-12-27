@@ -19,7 +19,7 @@ const SQUARE = 8;
 
 /** Trees kept by the square of ground they stand over, so a ball only meets the few around it. */
 export class Forest {
-    private readonly squares = new Map<string, Tree[]>();
+    private readonly _squares = new Map<string, Tree[]>();
 
     constructor(readonly trees: readonly Tree[]) {
         for (const tree of trees) {
@@ -32,14 +32,14 @@ export class Forest {
 
     private square(i: number, j: number): Tree[] {
         const key = `${i},${j}`;
-        let trees = this.squares.get(key);
-        if (!trees) this.squares.set(key, trees = []);
+        let trees = this._squares.get(key);
+        if (!trees) this._squares.set(key, trees = []);
         return trees;
     }
 
     /** The trees that may touch a ball at a spot. */
     near(x: number, z: number): readonly Tree[] {
-        return this.squares.get(`${Math.floor(x / SQUARE)},${Math.floor(z / SQUARE)}`) ?? [];
+        return this._squares.get(`${Math.floor(x / SQUARE)},${Math.floor(z / SQUARE)}`) ?? [];
     }
 }
 

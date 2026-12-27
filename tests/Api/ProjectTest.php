@@ -47,12 +47,12 @@ class ProjectTest extends ApiTestCase
         $index = $this->json('GET', "/api/projects/{$project['id']}/assets", null, $token);
         $byPath = array_column($index['assets'], null, 'virtualPath');
         self::assertSame('project', $byPath['Settings/Project.project']['assetType']);
-        self::assertSame('scene', $byPath['Scenes/Main.scene']['assetType']);
-        self::assertSame('code', $byPath['Scripts/PlayerController.ts']['assetType']);
+        self::assertSame('scene', $byPath['Scenes/1 Meadow.scene']['assetType']);
+        self::assertSame('code', $byPath['Scripts/player/PlayerController.ts']['assetType']);
 
         $settings = json_decode(file_get_contents($this->projectDir($user, $project).'/Settings/Project.project'), true);
         self::assertSame('2d', $settings['data']['dimension']);
-        $scene = file_get_contents($this->projectDir($user, $project).'/Scenes/Main.scene');
+        $scene = file_get_contents($this->projectDir($user, $project).'/Scenes/1 Meadow.scene');
         self::assertStringNotContainsString('project://', $scene);
         self::assertStringContainsString('asset://'.$byPath['Textures/player.png']['id'], $scene);
     }
@@ -63,15 +63,16 @@ class ProjectTest extends ApiTestCase
         $project = $this->createProject($token, ['name' => 'Starter', 'template' => 'starter-2d']);
 
         $index = $this->json('GET', "/api/projects/{$project['id']}/assets", null, $token);
-        self::assertSame(10, $index['totalAssets']);
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(dirname(__DIR__, 2).'/templates/projects/starter-2d/Files', \FilesystemIterator::SKIP_DOTS));
+        self::assertSame(iterator_count($files), $index['totalAssets']);
         $byPath = array_column($index['assets'], null, 'virtualPath');
-        $scene = $byPath['Scenes/Main.scene'];
+        $scene = $byPath['Scenes/1 Meadow.scene'];
         self::assertSame('scene', $scene['assetType']);
         self::assertSame('application/json', $scene['mimeType']);
         self::assertSame('image', $byPath['Textures/tiles.png']['assetType']);
         self::assertSame('image/png', $byPath['Textures/tiles.png']['mimeType']);
 
-        $text = file_get_contents($this->projectDir($user, $project).'/Scenes/Main.scene');
+        $text = file_get_contents($this->projectDir($user, $project).'/Scenes/1 Meadow.scene');
         self::assertStringNotContainsString('project://', $text);
         self::assertStringContainsString('asset://'.$byPath['Textures/tiles.png']['id'], $text);
         self::assertSame(hash('sha256', $text), $scene['sha256']);

@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.16.0 (2026-12-27)
+
+### Added
+
+- Visual scripts: `.vscript` files are assets of their own type, `vscript`.
+
+### Changed
+
+- **Every example is made in the editor**, to be taken apart: its interface and its world are objects and prefabs of the scenes, not made by scripts, and its scripts are shorter and written to be read. They use the project's `Input` actions, the engine's UI, particles and post-processing. Needs editor 0.34.0.
+- "2D Starter" is a small platformer in two levels, a meadow and crystal caves: Bit runs and jumps past enemies, springs, spikes, moving platforms and checkpoints. The camera keeps still in small jumps and on low platforms.
+- "Drift": the tracks, their buildings and their landscape are in the scenes, piece by piece, and each kind of track has its own look.
+- "Bowling" and "Mini RPG" are played by Bit and robots like Bit.
+- "Platformer": the ground and the stones are prefabs of 1 to 16 metres, to put side by side.
+- "Golf": the balls of the players who wait are a prefab of the scenes.
+
 ## 1.15.0 (2026-12-27)
 
 ### Changed

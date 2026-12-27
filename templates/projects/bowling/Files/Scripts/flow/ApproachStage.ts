@@ -7,7 +7,7 @@ import { Turn } from "./Turn";
 /** The bowler walks up, until the arm reaches the release. */
 export class ApproachStage extends Stage {
     readonly name = "approach";
-    private stopListening = () => { };
+    private _stopListening = () => { };
 
     constructor(game: BowlingGame, private readonly turnState: Turn) {
         super(game);
@@ -15,12 +15,12 @@ export class ApproachStage extends Stage {
 
     protected override enter(): void {
         const { bowler } = this.game.parts;
-        this.stopListening = bowler.onRelease.on((hand) => this.release(hand));
+        this._stopListening = bowler.onRelease.on((hand) => this.release(hand));
         bowler.throw();
     }
 
     override leave(): void {
-        this.stopListening();
+        this._stopListening();
     }
 
     /** The real ball takes over from the one in the hand. */

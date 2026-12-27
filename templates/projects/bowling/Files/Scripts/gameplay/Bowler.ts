@@ -1,11 +1,11 @@
-import { Animator, ClassMetadata, ClassType, Color, MeshRendererBehaviour, NumberRange, SceneEntity, ScriptBehaviour, Signal } from "omega-game-engine";
+import { Animator, ClassMetadata, ClassType, Color, MeshRendererBehaviour, range, SceneEntity, ScriptBehaviour, Signal } from "omega-game-engine";
 import { Vec, Vec3 } from "../core/Vec";
 import { BALL } from "../rules/throwing";
 
 /** The order of the Animator's clips. */
 const IDLE = 0, THROW = 1;
 
-/** The figure that walks up and lets the ball go. */
+/** Bit, who walks up and lets the ball go. */
 export class Bowler extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "Bowler", type: ClassType.EntityBehaviour, path: "Bowling",
@@ -13,12 +13,13 @@ export class Bowler extends ScriptBehaviour {
     };
 
     /** When the ball leaves the hand, in seconds into the throw. */
-    releaseTime = new NumberRange(1.38, 0, 3, 0.01);
+    @range(0, 3, 0.01)
+    releaseTime = 1.38;
     /** The entity in the hand that shows the ball. */
     ballName = "Held ball";
-    hipsName = "Hips";
-    /** The material that takes the player's colour. */
-    shirtMaterial = "Shirt";
+    hipsName = "mixamorig_Hips";
+    /** The material that takes the player's colour: the bands around the head, the waist, the wrists and the legs. */
+    bandMaterial = "Bit Band";
 
     /** The ball leaves the hand, at this place. */
     readonly onRelease = new Signal<Vec3>();
@@ -50,7 +51,7 @@ export class Bowler extends ScriptBehaviour {
     private measureReach(): void {
         const before = Vec.of(this.transform.worldPosition);
         this._animator.play(THROW, { loop: false });
-        this._animator.time = this.releaseTime.value;
+        this._animator.time = this.releaseTime;
         this._reach = Vec.sub(this.worldPositionOf(this._ball), before);
     }
 
@@ -94,12 +95,12 @@ export class Bowler extends ScriptBehaviour {
     wear(color: ArrayLike<number>): void {
         for (const entity of this.parent.tree()) {
             const material = entity.getBehaviour(MeshRendererBehaviour)?.shader?.material as { name: string; color: Color } | undefined;
-            if (material?.name === this.shirtMaterial) material.color = new Color(color[0], color[1], color[2], 1);
+            if (material?.name === this.bandMaterial) material.color = new Color(color[0], color[1], color[2], 1);
         }
     }
 
     override update(): void {
-        if (!this._throwing || this._animator.time < this.releaseTime.value) return;
+        if (!this._throwing || this._animator.time < this.releaseTime) return;
         this._throwing = false;
         this._ball.show = false;
         this.onRelease.emit(this.worldPositionOf(this._ball));

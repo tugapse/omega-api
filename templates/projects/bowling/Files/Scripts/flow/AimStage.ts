@@ -11,7 +11,7 @@ const CPU_STEPS_AT = 0.6, CPU_BOWLS_AT = 1.6;
 /** The player, or the computer, takes a spot, aims and bowls. */
 export class AimStage extends Stage {
     readonly name = "aim";
-    private cpu: { plan: CpuPlan; bowlAt: number; placed: boolean } | null = null;
+    private _cpu: { plan: CpuPlan; bowlAt: number; placed: boolean } | null = null;
 
     constructor(game: BowlingGame, private readonly turnState: Turn) {
         super(game);
@@ -23,7 +23,7 @@ export class AimStage extends Stage {
         bowler.ready(this.game.spot.x);
         course.rise();
         this.game.takeSpot();
-        this.cpu = this.game.player.cpu ? this.planCpu() : null;
+        this._cpu = this.game.player.cpu ? this.planCpu() : null;
     }
 
     override leave(): void {
@@ -31,25 +31,25 @@ export class AimStage extends Stage {
     }
 
     override move(dx: number): void {
-        if (!this.cpu) this.game.moveTo(this.game.spot.x + dx);
+        if (!this._cpu) this.game.moveTo(this.game.spot.x + dx);
     }
 
     override turn(angle: number): void {
-        if (!this.cpu) this.game.aim(this.game.spot.aim + angle);
+        if (!this._cpu) this.game.aim(this.game.spot.aim + angle);
     }
 
     override aimAt(x: number, z: number): void {
         // Too close to the ball to give a direction.
-        if (this.cpu || z > BALL.startZ - 2) return;
+        if (this._cpu || z > BALL.startZ - 2) return;
         this.game.aim(Math.atan2(x - this.game.spot.x, BALL.startZ - z));
     }
 
     override bowl(t: ThrowParams): void {
-        if (!this.cpu) this.throw(t);
+        if (!this._cpu) this.throw(t);
     }
 
     protected override update(): void {
-        const cpu = this.cpu;
+        const cpu = this._cpu;
         if (!cpu) return;
         if (!cpu.placed && this.time > CPU_STEPS_AT) {
             cpu.placed = true;
@@ -73,7 +73,7 @@ export class AimStage extends Stage {
         const standing = deck.standing.map((pin) => ({ x: pin.position[0], z: pin.position[2] }));
         const plan = planThrow(skill, standing, Math.random, fixedDiscs(course.layout), sweepDiscs(course.layout));
         // Moving obstacles have to be out of the way when the ball gets there.
-        const wait = cpuWait(skill, course.layout, course.clock, CPU_BOWLS_AT + bowler.releaseTime.value, plan, Math.random);
+        const wait = cpuWait(skill, course.layout, course.clock, CPU_BOWLS_AT + bowler.releaseTime, plan, Math.random);
         return { plan, bowlAt: CPU_BOWLS_AT + wait, placed: false };
     }
 }

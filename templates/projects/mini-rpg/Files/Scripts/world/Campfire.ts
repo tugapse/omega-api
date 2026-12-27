@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, PointLight, SceneEntity, ScriptBehaviour, SpriteRendererBehaviour } from "omega-game-engine";
+import { ClassMetadata, ClassType, PointLight, range, SceneEntity, ScriptBehaviour, SpriteRendererBehaviour, tooltip } from "omega-game-engine";
 import { Depth } from "../view/Depth";
 import { World } from "./World";
 
@@ -13,9 +13,12 @@ export class Campfire extends ScriptBehaviour {
         description: "Animated flames and a flickering light that casts 2D shadows.",
     };
 
-    /** Frames a second of the flames. */
+    @tooltip("Pictures of the flames a second.")
+    @range(0, 24)
     fps = 8;
-    /** How much the light's strength and reach waver: 0 is steady. */
+
+    @tooltip("How much the light wavers. 0 is steady.")
+    @range(0, 1)
     flicker = 0.12;
 
     private _time = 0;

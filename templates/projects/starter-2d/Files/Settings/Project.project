@@ -8,6 +8,106 @@
       "Default",
       "Foreground"
     ],
-    "pixelsPerUnit": 16
+    "pixelsPerUnit": 16,
+    "input": {
+      "maps": {
+        "gameplay": {
+          "enabled": true,
+          "actions": [
+            {
+              "name": "move",
+              "type": "axis",
+              "bindings": [
+                {
+                  "device": "keyboard",
+                  "negative": "arrowleft",
+                  "positive": "arrowright"
+                },
+                {
+                  "device": "keyboard",
+                  "negative": "a",
+                  "positive": "d"
+                },
+                {
+                  "device": "controller",
+                  "axis": "leftStickX"
+                },
+                {
+                  "device": "controller",
+                  "negativeButton": "dpadLeft",
+                  "positiveButton": "dpadRight"
+                }
+              ]
+            },
+            {
+              "name": "jump",
+              "type": "button",
+              "bindings": [
+                {
+                  "device": "keyboard",
+                  "key": " "
+                },
+                {
+                  "device": "keyboard",
+                  "key": "arrowup"
+                },
+                {
+                  "device": "keyboard",
+                  "key": "w"
+                },
+                {
+                  "device": "controller",
+                  "button": "south"
+                }
+              ]
+            },
+            {
+              "name": "run",
+              "type": "button",
+              "bindings": [
+                {
+                  "device": "keyboard",
+                  "key": "shift"
+                },
+                {
+                  "device": "keyboard",
+                  "key": "j"
+                },
+                {
+                  "device": "controller",
+                  "button": "east"
+                },
+                {
+                  "device": "controller",
+                  "button": "west"
+                },
+                {
+                  "device": "controller",
+                  "button": "triggerR"
+                }
+              ]
+            },
+            {
+              "name": "pause",
+              "type": "button",
+              "bindings": [
+                {
+                  "device": "keyboard",
+                  "key": "escape"
+                },
+                {
+                  "device": "keyboard",
+                  "key": "p"
+                },
+                {
+                  "device": "controller",
+                  "button": "start"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
   }
 }
