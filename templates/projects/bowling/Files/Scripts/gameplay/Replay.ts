@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange, PhysicsWorld, SceneEntity, ScriptBehaviour, Signal } from "omega-game-engine";
+import { ClassMetadata, ClassType, PhysicsWorld, range, SceneEntity, ScriptBehaviour, Signal } from "omega-game-engine";
 import { Quat, Quats, Vec, Vec3 } from "../core/Vec";
 import { Impact, Impacts } from "./Impacts";
 
@@ -14,10 +14,13 @@ export class Replay extends ScriptBehaviour {
         description: "Shows the best rolls again, slowly.",
     };
 
-    speed = new NumberRange(0.35, 0.05, 1, 0.05);
+    @range(0.05, 1, 0.05)
+    speed = 0.35;
     /** How much to show before and after the ball reaches the pins. Seconds. */
-    before = new NumberRange(0.9, 0, 3, 0.1);
-    after = new NumberRange(2.2, 0.5, 5, 0.1);
+    @range(0, 3, 0.1)
+    before = 0.9;
+    @range(0.5, 5, 0.1)
+    after = 2.2;
 
     /** The hits, at the moment they are shown. */
     readonly onImpact = new Signal<Impact>();
@@ -69,7 +72,7 @@ export class Replay extends ScriptBehaviour {
     /** Plays the roll around its impact. The bodies of the physics stay where they are. */
     play(): void {
         PhysicsWorld.main!.paused = true;
-        const from = Math.max(0, this._impactTime - this.before.value);
+        const from = Math.max(0, this._impactTime - this.before);
         this._playing = from;
         this._next = this._impacts.findIndex((i) => i.time >= from);
         if (this._next < 0) this._next = this._impacts.length;
@@ -86,9 +89,9 @@ export class Replay extends ScriptBehaviour {
     override update(dt: number): void {
         if (this._recording) this.capture(dt);
         if (!this.isPlaying) return;
-        this._playing += dt * this.speed.value;
+        this._playing += dt * this.speed;
         while (this._impacts[this._next]?.time <= this._playing) this.onImpact.emit(this._impacts[this._next++].impact);
-        const end = Math.min(this._clock, this._impactTime + this.after.value);
+        const end = Math.min(this._clock, this._impactTime + this.after);
         this.pose(Math.min(this._playing, end));
         if (this._playing > end + 0.3) this.stop();
     }

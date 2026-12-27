@@ -10,12 +10,12 @@ const LAYERS: Record<string, Surface> = {
 
 /** Asks the terrain, once, for what the ball needs to know: sculpt or paint it in the editor and the ball plays it. */
 export class TerrainReader {
-    private readonly surfaces: Surface[];
-    private readonly weights = new Float32Array(8);
+    private readonly _surfaces: Surface[];
+    private readonly _weights = new Float32Array(8);
 
     /** The terrain may be moved, but not turned or scaled. */
     constructor(private readonly terrain: TerrainBehaviour) {
-        this.surfaces = terrain.material.layers.map((layer) => LAYERS[layer.name.toLowerCase()] ?? "rough");
+        this._surfaces = terrain.material.layers.map((layer) => LAYERS[layer.name.toLowerCase()] ?? "rough");
     }
 
     /** The ground, with what lies on it: `over` says when a spot is something else than its layer. */
@@ -44,10 +44,10 @@ export class TerrainReader {
     }
 
     private paintedSurface(x: number, z: number): Surface {
-        const weights = this.terrain.layerWeightsAt(x, z, this.weights);
+        const weights = this.terrain.layerWeightsAt(x, z, this._weights);
         let strongest = 0;
-        for (let i = 1; i < this.surfaces.length; i++) if (weights[i] > weights[strongest]) strongest = i;
-        return this.surfaces[strongest];
+        for (let i = 1; i < this._surfaces.length; i++) if (weights[i] > weights[strongest]) strongest = i;
+        return this._surfaces[strongest];
     }
 
     /** The trees that grow on the terrain, as obstacles. */

@@ -1,36 +1,35 @@
-import { SceneEntity, UiButton } from "omega-game-engine";
-import { Looks } from "./Looks";
-import { share, UiKit } from "./UiKit";
+import { ClassMetadata, ClassType, hidden, ScriptBehaviour, Signal, UiButton } from "omega-game-engine";
+import { ButtonLight } from "./ButtonLight";
+import { partsIn } from "./parts";
 
-/** A row of buttons with one of them chosen. */
-export class Choice<T> {
-    private readonly buttons: { value: T; entity: SceneEntity }[];
+/** A row of buttons with one of them chosen. The first button is number 0. */
+export class Choice extends ScriptBehaviour {
+    static metadata: ClassMetadata = {
+        name: "Choice", type: ClassType.EntityBehaviour, path: "Golf/UI",
+        description: "One of the buttons under this entity is always the chosen one.",
+    };
 
-    constructor(kit: UiKit, parent: SceneEntity, label: string, options: { text: string; value: T }[], onPick: (value: T) => void) {
-        const box = kit.stack(parent, label, { gap: 5, align: "stretch" });
-        kit.text(box, label.toUpperCase(), Looks.body(11, Looks.INK.muted, { weight: 700, letterSpacing: 0.14 }));
-        const row = kit.stack(box, "Options", { direction: "row", gap: 5 });
-        this.buttons = options.map(({ text, value }) => ({
-            value,
-            entity: kit.button(row, text, () => {
-                this.show(value);
-                onPick(value);
-            }, share, 13),
-        }));
+    /** The player picked a button. */
+    @hidden readonly onPick = new Signal<number>();
+
+    protected override onStart(): void {
+        this.buttons.forEach((button, i) => this.own(button.onClick.subscribe(() => {
+            this.show(i);
+            this.onPick.emit(i);
+        })));
     }
 
-    show(value: T): void {
-        const { lime, dark, muted, line } = Looks.INK;
-        for (const button of this.buttons) {
-            const on = button.value === value, panel = UiKit.panelOf(button.entity);
-            panel.color = Looks.color(on ? lime : dark, on ? 1 : 0.4);
-            panel.borderColor = Looks.color(on ? lime : line);
-            UiKit.labelOf(button.entity).color = Looks.color(on ? dark : muted);
-        }
+    /** Lights a button and puts out the others. */
+    show(chosen: number): void {
+        partsIn(this.parent, ButtonLight).forEach((light, i) => { light.on = i === chosen; });
     }
 
-    /** Whether an option can be picked. */
-    allow(value: T, allowed: boolean): void {
-        for (const button of this.buttons) if (button.value === value) button.entity.getBehaviour(UiButton)!.interactable = allowed;
+    /** Whether a button can be picked. */
+    allow(button: number, allowed: boolean): void {
+        this.buttons[button].interactable = allowed;
+    }
+
+    private get buttons(): UiButton[] {
+        return partsIn(this.parent, UiButton);
     }
 }

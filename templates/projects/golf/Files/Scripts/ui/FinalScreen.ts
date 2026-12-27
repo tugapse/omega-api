@@ -1,64 +1,72 @@
-import { Color, SceneEntity, UiPanel, UiText } from "omega-game-engine";
+import { ClassMetadata, ClassType, entity, header, SceneEntity, tooltip, UiButton, UiText } from "omega-game-engine";
 import { Save } from "../core/Save";
-import type { GolfGame } from "../gameplay/GolfGame";
+import { GolfGame } from "../gameplay/GolfGame";
 import type { GolfPlayer } from "../rules/match";
+import { part, partsIn } from "./parts";
+import { RankingRow } from "./RankingRow";
 import { formatScore } from "./scores";
-import { Looks } from "./Looks";
 import { Screen } from "./Screen";
-import { fit, UiKit } from "./UiKit";
 
 /** The end of a round: everyone's score, best first, and the record of who plays alone. */
 export class FinalScreen extends Screen {
-    private readonly heading: UiText;
-    private readonly ranking: SceneEntity;
-    private readonly record: UiText;
+    static metadata: ClassMetadata = {
+        name: "FinalScreen", type: ClassType.EntityBehaviour, path: "Golf/UI",
+        description: "The scores at the end of a game.",
+    };
 
-    constructor(kit: UiKit, private readonly save: Save, private readonly game: GolfGame) {
-        super(kit, "Final score");
-        this.heading = this.title("");
-        this.ranking = kit.stack(this.card, "Ranking", { align: "stretch", gap: 8 });
-        this.record = this.paragraph(Looks.INK.cyan);
-        kit.mainButton(this.card, "Play again", () => game.restart());
-        kit.button(this.card, "Menu", () => game.openMenu());
+    @header("Texts")
+    @entity(UiText) heading: SceneEntity | null = null;
+    @entity(UiText) record: SceneEntity | null = null;
+
+    @header("Scores")
+    @tooltip("Holds a row for each player.")
+    @entity ranking: SceneEntity | null = null;
+
+    @header("Buttons")
+    @entity(UiButton) again: SceneEntity | null = null;
+    @entity(UiButton) menu: SceneEntity | null = null;
+
+    private readonly _save = new Save("omega-golf");
+
+    protected override onStart(): void {
+        super.onStart();
+        const game = this.need(GolfGame);
+        this.own(part(this.again, UiButton).onClick.subscribe(() => game.restart()));
+        this.own(part(this.menu, UiButton).onClick.subscribe(() => game.openMenu()));
+        this.own(game.onStage.on((stage) => {
+            this.visible = stage === "over";
+            if (this.visible) this.fill();
+        }));
     }
 
-    show(): void {
-        const { match } = this.game, ranking = match.ranking();
-        this.heading.text = this.headingOf(ranking);
-        this.kit.clear(this.ranking);
-        for (const player of ranking) this.line(player);
+    private fill(): void {
+        const { match, parts } = this.need(GolfGame), ranking = match.ranking();
+        part(this.heading, UiText).text = this.headingOf(ranking);
+        partsIn(this.ranking!, RankingRow).forEach((row, i) => {
+            const player = ranking[i];
+            row.parent.active = !!player;
+            if (!player) return;
+            const toPar = match.scoring === "strokes" ? formatScore(match, player, true) : "";
+            row.fill(player.name, parts.colors.of(match.players.indexOf(player)), formatScore(match, player), toPar);
+        });
         // A record only means something for one person on their own, over a whole game.
-        const alone = match.players.length === 1 && match.turns > 1;
-        this.record.text = alone ? this.recordLine(match.total(match.players[0])) : "";
-        this.record.parent.active = !!this.record.text;
-        this.visible = true;
+        const isAlone = match.players.length === 1 && match.turns > 1;
+        const record = isAlone ? this.recordLine(match.total(match.players[0])) : "";
+        part(this.record, UiText).text = record;
+        this.record!.active = !!record;
     }
 
     private headingOf([first, second]: GolfPlayer[]): string {
-        const { match } = this.game;
+        const { match } = this.need(GolfGame);
         if (!second) return "Final score";
         return match.total(first) === match.total(second) ? "It's a tie!" : `${first.name} wins!`;
     }
 
-    private line(player: GolfPlayer): void {
-        const { kit } = this, { match, parts } = this.game, { fg, muted, gold } = Looks.INK;
-        const [r, g, b] = parts.colors.of(match.players.indexOf(player));
-        const dot = Object.assign(new UiPanel(), { color: new Color(r, g, b), radius: 5 });
-        const line = kit.stack(this.ranking, player.name, { direction: "row", gap: 8 });
-        kit.add(line, "Colour", (rect) => { rect.size = { x: 10, y: 10 }; }, dot);
-        kit.text(line, player.name, Looks.body(17, fg, { weight: 700 }));
-        if (match.scoring === "strokes") kit.text(line, formatScore(match, player, true), Looks.body(12, muted));
-        kit.text(line, formatScore(match, player), Looks.body(22, gold, { weight: 800, align: "right" }), (rect) => {
-            fit(rect);
-            rect.grow = 1;
-        });
-    }
-
     private recordLine(total: number): string {
-        const { mode, match } = this.game.round, key = `best.${mode.id}`, best = this.save.get<number | null>(key, null);
-        const better = best === null || (match.scoring === "points" ? total > best : total < best);
-        if (!better) return `Your record: ${match.scoring === "metres" ? best.toFixed(1) : best}`;
-        this.save.set(key, total);
+        const { mode, match } = this.need(GolfGame).round, key = `best.${mode.id}`, best = this._save.get<number | null>(key, null);
+        const isBetter = best === null || (match.scoring === "points" ? total > best : total < best);
+        if (!isBetter) return `Your record: ${match.scoring === "metres" ? best.toFixed(1) : best}`;
+        this._save.set(key, total);
         return best === null ? "" : "New record!";
     }
 }

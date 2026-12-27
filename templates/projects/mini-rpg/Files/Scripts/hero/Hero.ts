@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, SceneEntity, ScriptBehaviour, SpriteRendererBehaviour } from "omega-game-engine";
+import { ClassMetadata, ClassType, entity, header, Input, range, SceneEntity, ScriptBehaviour, SpriteRendererBehaviour, tooltip, unit } from "omega-game-engine";
 import { Slime } from "../enemies/Slime";
 import { RpgGame } from "../game/RpgGame";
 import { Pickup } from "../items/Pickup";
@@ -6,14 +6,14 @@ import { Interactable } from "../npc/Interactable";
 import { Facing, FACING_STEP, Facings } from "../rules/Facing";
 import { Depth } from "../view/Depth";
 import { World } from "../world/World";
-import { HeroInput } from "./HeroInput";
 
 /**
  * The hero: walks through the World, swings a sword at slimes, talks to people
  * and uses things in front of them, picks up what they walk over, and blinks
  * for a moment after a hit. Its sprite is a character sheet (3 columns:
  * stand, left foot, right foot; a row per facing: down, up, left, right).
- * A child entity named "Slash" is the sword's swing.
+ * The controls are the project's Input actions (Window ▸ Input): "move",
+ * "attack" and "use".
  */
 export class Hero extends ScriptBehaviour {
     static metadata: ClassMetadata = {
@@ -21,14 +21,23 @@ export class Hero extends ScriptBehaviour {
         description: "The player: walks, swings a sword, talks and picks things up.",
     };
 
-    /** Walking speed, in units a second. */
+    @header("Walking")
+    @tooltip("In tiles a second.")
+    @range(1, 8)
     speed = 3.6;
-    /** How far in front the sword reaches, in units. */
+
+    @header("Sword")
+    @tooltip("How far in front of the hero it reaches, in tiles.")
+    @range(0.5, 3)
     swordReach = 1.1;
-    /** Seconds between two swings. */
+
+    @tooltip("The time between two swings.")
+    @unit("s")
     swingTime = 0.35;
 
-    private readonly _input = new HeroInput();
+    @tooltip("The picture of the swing. It is hidden until the hero uses the sword.")
+    @entity(SpriteRendererBehaviour) slash: SceneEntity | null = null;
+
     private _facing = Facing.Down;
     private _walked = 0;
     private _swing = 0;
@@ -44,7 +53,7 @@ export class Hero extends ScriptBehaviour {
 
     protected override onStart(): void {
         this._start = [this.x, this.y];
-        const slash = this.slash();
+        const slash = this.slash;
         if (!slash) return;
         slash.show = false;
         // A hidden sprite is not drawn, so it would load its picture only at the first swing.
@@ -54,12 +63,12 @@ export class Hero extends ScriptBehaviour {
     override update(dt: number): void {
         const game = this.need(RpgGame);
         if (game.paused) {
-            if (this._input.use() || this._input.attack()) game.dialogue.next();
+            if (Input.isActionPressed("use") || Input.isActionPressed("attack")) game.dialogue.next();
             this.animate(false);
             return;
         }
         this._cooldown = Math.max(0, this._cooldown - dt);
-        const [ix, iy] = this._input.walk();
+        const [ix, iy] = this.steps();
         this._facing = Facings.of(ix, iy, this._facing);
         const length = Math.hypot(ix, iy) || 1;
         let dx = (ix / length) * this.speed * dt, dy = (iy / length) * this.speed * dt;
@@ -70,9 +79,9 @@ export class Hero extends ScriptBehaviour {
         this.animate(ix !== 0 || iy !== 0);
         this.blink(game);
 
-        if (this._input.attack() && this._cooldown === 0) this.swingSword();
+        if (Input.isActionPressed("attack") && this._cooldown === 0) this.swingSword();
         this.updateSwing(dt);
-        if (this._input.use()) this.useNearest(game);
+        if (Input.isActionPressed("use")) this.useNearest(game);
         for (const pickup of this.findAll(Pickup)) if (pickup.available && this.near(pickup.parent, 0.7)) pickup.take(game);
     }
 
@@ -89,7 +98,7 @@ export class Hero extends ScriptBehaviour {
         }
     }
 
-    /** What the hero could use now with E, and its prompt. */
+    /** What the hero could use now, and what the interface says about it. */
     nearest(game: RpgGame): { target: Interactable; prompt: string } | null {
         let best: { target: Interactable; prompt: string; score: number } | null = null;
         const [fx, fy] = FACING_STEP[this._facing];
@@ -103,6 +112,12 @@ export class Hero extends ScriptBehaviour {
             if (!best || score < best.score) best = { target, prompt, score };
         }
         return best;
+    }
+
+    /** The way the hero walks: -1, 0 or 1 across and up. A stick has the same eight ways as the keys, and its y goes down. */
+    private steps(): [number, number] {
+        const move = Input.getVector2("move"), step = (value: number) => (Math.abs(value) < 0.4 ? 0 : Math.sign(value));
+        return [step(move.x), step(-move.y)];
     }
 
     private walk(dx: number, dy: number): void {
@@ -124,10 +139,6 @@ export class Hero extends ScriptBehaviour {
         this.parent.show = !game.health.safe || Math.floor(performance.now() / 90) % 2 === 0;
     }
 
-    private slash(): SceneEntity | undefined {
-        return this.parent.findChild("Slash");
-    }
-
     private swingSword(): void {
         this._cooldown = this.swingTime;
         this._swing = 0.18;
@@ -136,7 +147,7 @@ export class Hero extends ScriptBehaviour {
         for (const slime of this.findAll(Slime)) {
             if (slime.alive && Math.hypot(slime.x - hitX, slime.y - hitY) < this.swordReach * 0.75) slime.hit(this.x, this.y);
         }
-        const slash = this.slash();
+        const slash = this.slash;
         if (!slash) return;
         slash.transform.setLocalPosition(fx * 0.75, fy * 0.75 - 0.1, 0);
         // The swing's picture sweeps to the right: turn it to face the swing.
@@ -146,7 +157,7 @@ export class Hero extends ScriptBehaviour {
     }
 
     private updateSwing(dt: number): void {
-        const slash = this.slash();
+        const slash = this.slash;
         if (!slash || this._swing <= 0) return;
         this._swing -= dt;
         const sprite = slash.getBehaviour(SpriteRendererBehaviour);

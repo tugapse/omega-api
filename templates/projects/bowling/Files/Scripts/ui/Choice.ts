@@ -1,28 +1,35 @@
-import { element } from "./Dom";
+import { ClassMetadata, ClassType, hidden, ScriptBehaviour, Signal, UiButton } from "omega-game-engine";
+import { ButtonLight } from "./ButtonLight";
+import { partsIn } from "../core/parts";
 
-/** A row of buttons with one of them chosen. */
-export class Choice<T> {
-    readonly root: HTMLElement;
-    private readonly buttons: HTMLButtonElement[];
+/** A row of buttons with one of them chosen. The first button is number 0. */
+export class Choice extends ScriptBehaviour {
+    static metadata: ClassMetadata = {
+        name: "Choice", type: ClassType.EntityBehaviour, path: "Bowling/UI",
+        description: "One of the buttons under this entity is always the chosen one.",
+    };
 
-    constructor(parent: HTMLElement, label: string, private readonly options: { text: string; value: T }[], onPick: (value: T) => void) {
-        element("span", { class: "label", text: label, parent });
-        this.root = element("div", { class: "choice", parent });
-        this.buttons = options.map(({ text, value }) => element("button", {
-            text, parent: this.root,
-            onClick: () => {
-                this.show(value);
-                onPick(value);
-            },
-        }));
+    /** The player picked a button. */
+    @hidden readonly onPick = new Signal<number>();
+
+    protected override onStart(): void {
+        this.buttons.forEach((button, i) => this.own(button.onClick.subscribe(() => {
+            this.show(i);
+            this.onPick.emit(i);
+        })));
     }
 
-    show(value: T): void {
-        this.buttons.forEach((button, i) => button.classList.toggle("on", this.options[i].value === value));
+    /** Lights a button and puts out the others. */
+    show(chosen: number): void {
+        partsIn(this.parent, ButtonLight).forEach((light, i) => { light.on = i === chosen; });
     }
 
-    /** Whether an option can be picked. */
-    allow(value: T, allowed: boolean): void {
-        this.buttons.forEach((button, i) => { if (this.options[i].value === value) button.disabled = !allowed; });
+    /** Whether a button can be picked. */
+    allow(button: number, allowed: boolean): void {
+        this.buttons[button].interactable = allowed;
+    }
+
+    private get buttons(): UiButton[] {
+        return partsIn(this.parent, UiButton);
     }
 }

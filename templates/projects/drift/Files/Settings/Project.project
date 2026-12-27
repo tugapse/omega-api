@@ -1,0 +1,211 @@
+{
+  "format": "omega.project",
+  "version": 1,
+  "data": {
+    "dimension": "3d",
+    "sortingLayers": [
+      "Default"
+    ],
+    "pixelsPerUnit": 100,
+    "pixelArt": false,
+    "camera2D": {
+      "size": 5,
+      "background": [
+        0.19,
+        0.3,
+        0.47
+      ]
+    },
+    "scene3D": {
+      "sky": true,
+      "sun": true,
+      "ambientLight": false,
+      "camera": false,
+      "fieldOfView": 60,
+      "farPlane": 2000
+    },
+    "physics": {
+      "gravity": [
+        0,
+        -9.81,
+        0
+      ],
+      "stepsPerSecond": 60,
+      "maxStepsPerFrame": 5
+    },
+    "input": {
+      "version": 1,
+      "keyboardSlot": 0,
+      "defaultJoyConMode": "horizontal",
+      "maps": {
+        "gameplay": {
+          "enabled": true,
+          "actions": [
+            {
+              "name": "steer",
+              "type": "axis",
+              "bindings": [
+                {
+                  "device": "keyboard",
+                  "negative": "arrowleft",
+                  "positive": "arrowright"
+                },
+                {
+                  "device": "keyboard",
+                  "negative": "a",
+                  "positive": "d"
+                },
+                {
+                  "device": "controller",
+                  "axis": "leftStickX"
+                },
+                {
+                  "device": "controller",
+                  "negativeButton": "dpadLeft",
+                  "positiveButton": "dpadRight"
+                }
+              ]
+            },
+            {
+              "name": "throttle",
+              "type": "button",
+              "bindings": [
+                {
+                  "device": "keyboard",
+                  "key": "arrowup"
+                },
+                {
+                  "device": "keyboard",
+                  "key": "w"
+                },
+                {
+                  "device": "controller",
+                  "button": "triggerR"
+                },
+                {
+                  "device": "controller",
+                  "button": "south"
+                }
+              ]
+            },
+            {
+              "name": "brake",
+              "type": "button",
+              "bindings": [
+                {
+                  "device": "keyboard",
+                  "key": "arrowdown"
+                },
+                {
+                  "device": "keyboard",
+                  "key": "s"
+                },
+                {
+                  "device": "controller",
+                  "button": "triggerL"
+                },
+                {
+                  "device": "controller",
+                  "button": "west"
+                }
+              ]
+            },
+            {
+              "name": "pedals",
+              "type": "axis",
+              "bindings": [
+                {
+                  "device": "controller",
+                  "axis": "rightStickY",
+                  "invert": true
+                }
+              ]
+            },
+            {
+              "name": "handbrake",
+              "type": "button",
+              "bindings": [
+                {
+                  "device": "keyboard",
+                  "key": " "
+                },
+                {
+                  "device": "keyboard",
+                  "key": "shift"
+                },
+                {
+                  "device": "controller",
+                  "button": "east"
+                },
+                {
+                  "device": "controller",
+                  "button": "shoulderR"
+                }
+              ]
+            },
+            {
+              "name": "putBack",
+              "type": "button",
+              "bindings": [
+                {
+                  "device": "keyboard",
+                  "key": "r"
+                },
+                {
+                  "device": "controller",
+                  "button": "select"
+                }
+              ]
+            },
+            {
+              "name": "pause",
+              "type": "button",
+              "bindings": [
+                {
+                  "device": "keyboard",
+                  "key": "escape"
+                },
+                {
+                  "device": "keyboard",
+                  "key": "p"
+                },
+                {
+                  "device": "controller",
+                  "button": "start"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "calibration": {
+        "version": 1,
+        "defaultProfile": {
+          "leftStick": {
+            "deadzone": 0.12,
+            "offsetX": 0,
+            "offsetY": 0,
+            "invertX": false,
+            "invertY": false
+          },
+          "rightStick": {
+            "deadzone": 0.12,
+            "offsetX": 0,
+            "offsetY": 0,
+            "invertX": false,
+            "invertY": false
+          },
+          "gyro": {
+            "deadzone": 0.5,
+            "offsetX": 0,
+            "offsetY": 0,
+            "offsetZ": 0
+          }
+        },
+        "byKind": {},
+        "bySlot": {},
+        "byDeviceId": {}
+      }
+    }
+  }
+}

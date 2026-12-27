@@ -8,6 +8,79 @@
       "Default",
       "Foreground"
     ],
-    "pixelsPerUnit": 16
+    "pixelsPerUnit": 16,
+    "input": {
+      "maps": {
+        "gameplay": {
+          "enabled": true,
+          "actions": [
+            {
+              "name": "move",
+              "type": "vector2",
+              "bindings": [
+                {
+                  "device": "keyboard",
+                  "up": "arrowup",
+                  "down": "arrowdown",
+                  "left": "arrowleft",
+                  "right": "arrowright"
+                },
+                {
+                  "device": "keyboard",
+                  "up": "w",
+                  "down": "s",
+                  "left": "a",
+                  "right": "d"
+                },
+                {
+                  "device": "controller",
+                  "stick": "leftStick"
+                },
+                {
+                  "device": "controller",
+                  "dpad": true
+                }
+              ]
+            },
+            {
+              "name": "attack",
+              "type": "button",
+              "bindings": [
+                {
+                  "device": "keyboard",
+                  "key": " "
+                },
+                {
+                  "device": "keyboard",
+                  "key": "j"
+                },
+                {
+                  "device": "controller",
+                  "button": "west"
+                }
+              ]
+            },
+            {
+              "name": "use",
+              "type": "button",
+              "bindings": [
+                {
+                  "device": "keyboard",
+                  "key": "e"
+                },
+                {
+                  "device": "keyboard",
+                  "key": "enter"
+                },
+                {
+                  "device": "controller",
+                  "button": "south"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
   }
 }

@@ -37,14 +37,14 @@ export class GolfMatch {
     /** The par of the holes seen so far. */
     readonly pars: number[] = [];
     /** Who plays the first shots of this turn, from the first to the last. */
-    private order: number[];
+    private _order: number[];
     /** Each player's ball on this hole; nothing before their first shot. */
-    private lies: (Lie | undefined)[] = [];
+    private _lies: (Lie | undefined)[] = [];
 
     constructor(names: string[], readonly turns: number, readonly scoring: Scoring = "strokes", cpu?: CpuSkill) {
         this.players = names.map((name) => ({ name, scores: [] }));
         if (cpu) this.players.push({ name: "Computer", cpu, scores: [] });
-        this.order = this.players.map((_, player) => player);
+        this._order = this.players.map((_, player) => player);
     }
 
     get player(): GolfPlayer {
@@ -57,20 +57,20 @@ export class GolfMatch {
 
     /** The ball of the current player, or nothing before their first shot. */
     get lie(): Lie | undefined {
-        return this.lies[this.current];
+        return this._lies[this.current];
     }
 
     /** The balls of the others that are still on the hole. */
     get waiting(): { player: number; spot: Spot }[] {
         return this.stillPlaying().flatMap((player) => {
-            const lie = this.lies[player];
+            const lie = this._lies[player];
             return lie && player !== this.current ? [{ player, spot: lie.spot }] : [];
         });
     }
 
     /** The current player's ball stopped short of the cup. Whose turn it is may change. */
     leaveBall(lie: Lie): void {
-        this.lies[this.current] = lie;
+        this._lies[this.current] = lie;
         this.current = this.nextPlayer();
     }
 
@@ -86,24 +86,24 @@ export class GolfMatch {
     }
 
     private startNextTurn(): void {
-        if (this.scoring === "strokes") this.order = this.bestFirst();
-        this.current = this.order[0];
-        this.lies = [];
+        if (this.scoring === "strokes") this._order = this.bestFirst();
+        this.current = this._order[0];
+        this._lies = [];
         this.turn++;
     }
 
     /** The players by their strokes on this hole. With the same, they keep the order they had. */
     private bestFirst(): number[] {
         const strokes = (player: number) => this.players[player].scores[this.turn];
-        return [...this.order].sort((a, b) => strokes(a) - strokes(b));
+        return [...this._order].sort((a, b) => strokes(a) - strokes(b));
     }
 
     /** Whoever has not played yet, in order; then the farthest from the flag. */
     private nextPlayer(): number {
         const playing = this.stillPlaying();
-        const first = this.order.find((player) => playing.includes(player) && !this.lies[player]);
+        const first = this._order.find((player) => playing.includes(player) && !this._lies[player]);
         if (first !== undefined) return first;
-        const metresLeft = (player: number) => this.lies[player]!.metresLeft;
+        const metresLeft = (player: number) => this._lies[player]!.metresLeft;
         // As far as each other: the first of the list.
         return playing.reduce((farthest, player) => (metresLeft(player) > metresLeft(farthest) ? player : farthest));
     }

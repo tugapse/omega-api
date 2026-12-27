@@ -1,60 +1,54 @@
-import { SceneEntity, UiLayout, UiPanel, UiScroll } from "omega-game-engine";
-import { Looks } from "./Looks";
-import { RectEdit, sides, UiKit } from "./UiKit";
+import { entity, header, SceneEntity, ScriptBehaviour, tooltip, UiCanvas, UiLayout, UiRect, UiScroll, unit } from "omega-game-engine";
+import { part } from "./parts";
 
-/** Space left around the card, and inside it. */
-const AROUND = 12, INSIDE = 18;
+/** On a screen lower than this the card's lines come closer together. */
+const LOW = 560, LOW_GAP = 7;
 
-/** A screen over the game: a veil and a card in the middle, with its content in a column that slides when it does not fit. */
-export abstract class Screen {
-    protected readonly card: SceneEntity;
-    private readonly root: SceneEntity;
-    private readonly scroll = new UiScroll();
-    private readonly layout: UiLayout;
+/**
+ * A screen over the game: a card in the middle of a canvas of its own. The
+ * canvas is saved hidden (the eye in the scene tree shows it, to change it).
+ */
+export abstract class Screen extends ScriptBehaviour {
+    @header("Card")
+    @entity(UiScroll)
+    card: SceneEntity | null = null;
 
-    constructor(protected readonly kit: UiKit, name: string, private readonly widest = 380) {
-        this.root = kit.canvas(name, 10, true);
-        const veil = Object.assign(new UiPanel(), { radius: 0, color: Looks.color("#07050d", 0.6) });
-        kit.add(this.root, "Veil", (rect) => rect.anchorTo("stretch"), veil);
-        const glass = Looks.glass(16, Looks.INK.lime, 0.9);
-        glass.borderColor = Looks.color(Looks.INK.lime, 0.5);
-        this.card = kit.stack(this.root, "Card", { align: "stretch", justify: "start", gap: 10, padding: sides(INSIDE) }, (rect) => rect.anchorTo("center"), glass, this.scroll);
-        this.layout = this.card.getBehaviour(UiLayout)!;
-        this.root.active = false;
+    @tooltip("The card is this wide, or as wide as a narrower screen lets it be.")
+    @unit("px")
+    widest = 380;
+
+    @tooltip("The space around the card.")
+    @unit("px")
+    around = 12;
+
+    private _gap = 0;
+
+    protected override onStart(): void {
+        this._gap = part(this.card, UiLayout).gap;
+        this.visible = false;
     }
 
     get visible(): boolean {
-        return this.root.active;
+        return this.parent.show;
     }
 
     set visible(visible: boolean) {
-        this.root.active = visible;
-        if (visible) this.fitScreen();
+        this.parent.show = visible;
     }
 
     /** The width of what is in the card. */
     protected get inside(): number {
-        return Math.min(this.widest, this.kit.width - 2 * AROUND) - 2 * INSIDE;
+        const { left, right } = part(this.card, UiLayout).padding;
+        return part(this.card, UiRect).size.x - left - right;
     }
 
-    /** Keeps the card inside the screen; call it every frame. */
-    fitScreen(): void {
-        if (!this.root.active) return;
-        const rect = UiKit.rectOf(this.card), room = this.kit.height - 2 * AROUND, short = this.kit.height < 560;
-        this.layout.gap = short ? 7 : 10;
-        rect.size = { x: this.inside + 2 * INSIDE, y: room };
-        rect.fitHeight = this.scroll.content.y <= room;
-    }
-
-    protected title(text: string): ReturnType<UiKit["text"]> {
-        return this.kit.text(this.card, text, Looks.display(26, Looks.INK.gold));
-    }
-
-    /** A text of several lines. */
-    protected paragraph(ink: string, edit?: RectEdit): ReturnType<UiKit["text"]> {
-        return this.kit.text(this.card, "", Looks.body(13, ink, { wrap: true }), (rect) => {
-            rect.fitHeight = true;
-            edit?.(rect);
-        });
+    /** Keeps the card inside the screen. What does not fit slides. */
+    override update(_dt: number): void {
+        const canvas = this.parent.getBehaviour(UiCanvas)!;
+        if (!this.visible || !canvas.width) return;
+        const rect = part(this.card, UiRect), room = canvas.height - 2 * this.around;
+        rect.size = { x: Math.min(this.widest, canvas.width - 2 * this.around), y: room };
+        rect.fitHeight = part(this.card, UiScroll).content.y <= room;
+        part(this.card, UiLayout).gap = canvas.height < LOW ? LOW_GAP : this._gap;
     }
 }

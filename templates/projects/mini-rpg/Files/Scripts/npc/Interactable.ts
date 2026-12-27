@@ -1,21 +1,22 @@
-import { ScriptBehaviour } from "omega-game-engine";
+import { range, ScriptBehaviour, tooltip } from "omega-game-engine";
 import { RpgGame } from "../game/RpgGame";
 import { World } from "../world/World";
 import { Depth } from "../view/Depth";
 
 /**
- * Something the hero uses with E when standing close: a person to talk to,
+ * Something the hero uses when standing close: a person to talk to,
  * a gate, a chest. It blocks the cell it stands on while `blocks` is true.
  */
 export abstract class Interactable extends ScriptBehaviour {
-    /** How close the hero must be, in units. */
+    @tooltip("How close the hero must be, in tiles.")
+    @range(0.5, 4)
     reach = 1.3;
 
     private _blocking = false;
 
-    /** What the HUD offers ("Talk to the Elder"), or "" when there is nothing to do. */
+    /** What the interface offers ("Talk to the Elder"), or "" when there is nothing to do. */
     abstract prompt(game: RpgGame): string;
-    /** The hero pressed E here. */
+    /** The hero used it. */
     abstract interact(game: RpgGame, heroX: number, heroY: number): void;
 
     /** Whether it stands in the way. */

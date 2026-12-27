@@ -3,7 +3,7 @@ import { Cup, CupRace, CUPS } from "./Cup";
 /** A cup being played. Racer 0 is the player and the others are the rivals, in their order. */
 export class Championship {
     readonly points = [0, ...Cup.RIVALS.map(() => 0)];
-    private readonly results: number[][] = [];
+    private readonly _results: number[][] = [];
 
     constructor(readonly index: number) { }
 
@@ -13,7 +13,7 @@ export class Championship {
 
     /** Races done. */
     get done(): number {
-        return this.results.length;
+        return this._results.length;
     }
 
     get isOver(): boolean {
@@ -28,12 +28,12 @@ export class Championship {
     /** Adds the order in which the racers finished. */
     add(order: number[]): void {
         order.forEach((racer, place) => { this.points[racer] += Cup.POINTS[place] ?? 0; });
-        this.results.push([...order]);
+        this._results.push([...order]);
     }
 
     /** The racers by points; between equals, the better last race wins. */
     table(): number[] {
-        const last = this.results[this.results.length - 1] ?? [];
+        const last = this._results[this._results.length - 1] ?? [];
         return this.points.map((_, i) => i).sort((a, b) => this.points[b] - this.points[a] || last.indexOf(a) - last.indexOf(b));
     }
 

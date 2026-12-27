@@ -1,9 +1,9 @@
-import { ClassMetadata, ClassType, header, range, ScriptBehaviour, tooltip, unit } from "omega-game-engine";
+import { ClassMetadata, ClassType, entity, header, ParticleSystemBehaviour, range, SceneEntity, ScriptBehaviour, tooltip, unit } from "omega-game-engine";
 import { RaceField } from "../gameplay/RaceField";
 import { Racer } from "../gameplay/Racer";
 import { CarState } from "../rules/CarState";
+import { part } from "../core/parts";
 import { SkidMarks } from "./SkidMarks";
-import { TyreSmoke } from "./TyreSmoke";
 
 /** Where a rear wheel is, on the plane of the track. */
 interface WheelSpot {
@@ -19,6 +19,10 @@ export class TyreEffects extends ScriptBehaviour {
     };
 
     @header("Smoke")
+    @tooltip("The particle system of the smoke: change there how a puff looks.")
+    @entity(ParticleSystemBehaviour)
+    smoke: SceneEntity | null = null;
+
     @tooltip("Puffs a second, when a car slides its most.")
     @range(0, 60, 1)
     puffs = 16;
@@ -52,14 +56,14 @@ export class TyreEffects extends ScriptBehaviour {
             const car = racer.car.state, slide = TyreEffects.slideOf(car), wheels = this.wheels(car);
             this.mark(racer, wheels, slide);
             const near = Math.hypot(car.x - player.x, car.y - player.y) < this.smokeReach;
-            if (near && slide > 0.55) this.smoke(car, wheels, slide * dt);
+            if (near && slide > 0.55) this.leaveSmoke(car, wheels, slide * dt);
         }
     }
 
     private clear(): void {
         this._last.clear();
         this.need(SkidMarks).clear();
-        this.need(TyreSmoke).clear();
+        part(this.smoke, ParticleSystemBehaviour).stop({ clear: true });
     }
 
     /** How hard the rear tyres slide, 0 to 1. */
@@ -88,13 +92,12 @@ export class TyreEffects extends ScriptBehaviour {
         }));
     }
 
-    private smoke(car: CarState, wheels: WheelSpot[], slide: number): void {
-        const jitter = (size: number) => (Math.random() - 0.5) * size;
+    private leaveSmoke(car: CarState, wheels: WheelSpot[], slide: number): void {
+        const smoke = part(this.smoke, ParticleSystemBehaviour);
         for (this._owed += slide * this.puffs; this._owed >= 1; this._owed--) {
             const wheel = wheels[Math.random() < 0.5 ? 0 : 1];
-            const at: [number, number, number] = [wheel.x + jitter(0.4), 0.35, -wheel.y + jitter(0.4)];
-            const drift: [number, number, number] = [car.vx * 0.15 + jitter(1), 0.9, -car.vy * 0.15 + jitter(1)];
-            this.need(TyreSmoke).puff(at, drift);
+            // It goes a little of the way with the car.
+            smoke.emit(1, { origin: [wheel.x, 0.35, -wheel.y], push: [car.vx * 0.15, 0, -car.vy * 0.15] });
         }
     }
 }

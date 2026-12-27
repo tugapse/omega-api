@@ -4,7 +4,7 @@ import { directionTo, Spot, spotAlong } from "../rules/surfaces";
 export class MapView {
     private constructor(
         readonly width: number, readonly height: number,
-        private readonly centre: Spot, private readonly up: number, /** Pixels per metre. */ readonly scale: number,
+        private readonly _centre: Spot, private readonly up: number, /** Pixels per metre. */ readonly scale: number,
     ) { }
 
     /** Shows all these spots and `margin` metres around them, going up from the first one to `goal`. */
@@ -28,14 +28,14 @@ export class MapView {
     }
 
     toMap(spot: Spot): [number, number] {
-        const [right, ahead] = MapView.turned(spot, this.centre, this.up);
+        const [right, ahead] = MapView.turned(spot, this._centre, this.up);
         return [this.width / 2 + right * this.scale, this.height / 2 - ahead * this.scale];
     }
 
     toCourse(x: number, y: number): Spot {
         const right = (x - this.width / 2) / this.scale, ahead = (this.height / 2 - y) / this.scale;
         const sin = Math.sin(this.up), cos = Math.cos(this.up);
-        return { x: this.centre.x + right * cos + ahead * sin, z: this.centre.z + right * sin - ahead * cos };
+        return { x: this._centre.x + right * cos + ahead * sin, z: this._centre.z + right * sin - ahead * cos };
     }
 
     /** A direction of the course as an angle on the map, clockwise from its up. */

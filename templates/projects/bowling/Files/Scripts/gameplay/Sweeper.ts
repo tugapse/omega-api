@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange, ScriptBehaviour, Signal, Smooth } from "omega-game-engine";
+import { ClassMetadata, ClassType, range, ScriptBehaviour, Signal, Smooth } from "omega-game-engine";
 import { Vec, Vec3 } from "../core/Vec";
 import { Pin } from "./Pin";
 import { PinDeck } from "./PinDeck";
@@ -25,9 +25,11 @@ export class Sweeper extends ScriptBehaviour {
     };
 
     /** How far towards the pit it pushes. Metres. */
-    reach = new NumberRange(1.85, 0.5, 3, 0.05);
+    @range(0.5, 3, 0.05)
+    reach = 1.85;
     /** How high it lifts the pins that stay. Metres. */
-    lift = new NumberRange(0.32, 0.1, 1, 0.01);
+    @range(0.1, 1, 0.01)
+    lift = 0.32;
 
     /** The fallen pins are off the deck: what stands on the lane can change out of sight. */
     readonly onCleared = new Signal();
@@ -74,11 +76,11 @@ export class Sweeper extends ScriptBehaviour {
         const [x, y, z] = this._rest;
         const down = Smooth.step(0, 1, t / 0.3) - Smooth.step(0, 1, (t - 0.8) / 0.3);
         const back = Smooth.step(0, 1, (t - 0.3) / 0.5) - Smooth.step(0, 1, (t - 1) / 0.2);
-        this.transform.setLocalPosition(x, y - down * (y - 0.08), z - back * this.reach.value);
+        this.transform.setLocalPosition(x, y - down * (y - 0.08), z - back * this.reach);
     }
 
     private movePins(t: number): void {
-        const up = this.lift.value * (Smooth.step(0, 1, (t - 0.05) / 0.25) - Smooth.step(0, 1, (t - 1.1) / 0.25));
+        const up = this.lift * (Smooth.step(0, 1, (t - 0.05) / 0.25) - Smooth.step(0, 1, (t - 1.1) / 0.25));
         for (const { pin, spot } of this._lifted) pin.stand([spot[0], up, spot[2]]);
     }
 

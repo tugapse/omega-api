@@ -36,25 +36,25 @@ export class Ghost {
 
 /** Records a lap as it is driven. */
 export class GhostRecorder {
-    private data: number[] = [];
-    private next = 0;
+    private _data: number[] = [];
+    private _next = 0;
 
     /** Starts a new lap at race time `t`. */
     begin(t: number): void {
-        this.data = [];
-        this.next = t;
+        this._data = [];
+        this._next = t;
     }
 
     /** Adds where the car is, if a sample is due at race time `t`. */
     add(t: number, spot: CarSpot): void {
-        while (t >= this.next) {
-            this.data.push(Math.round(spot.x * 100), Math.round(spot.y * 100), Math.round(spot.heading * 1000));
-            this.next += 1 / Ghost.RATE;
+        while (t >= this._next) {
+            this._data.push(Math.round(spot.x * 100), Math.round(spot.y * 100), Math.round(spot.heading * 1000));
+            this._next += 1 / Ghost.RATE;
         }
     }
 
     /** The lap so far, as a ghost of `time` s. */
     finish(time: number): Ghost {
-        return new Ghost(time, this.data.slice());
+        return new Ghost(time, this._data.slice());
     }
 }

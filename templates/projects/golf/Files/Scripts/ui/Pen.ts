@@ -1,27 +1,32 @@
-import { Affine, Resources, Texture, UiNode, UiPainter } from "omega-game-engine";
+import { Affine, Color, Resources, Texture, UiNode, UiPainter } from "omega-game-engine";
 
 export type Point = readonly [number, number];
 /** Red, green, blue and alpha, from 0 to 1. */
 export type Ink = readonly [number, number, number, number];
+
+/** A colour of the inspector, as the pen takes it. */
+export function inkOf({ r, g, b, a }: Color): Ink {
+    return [r, g, b, a];
+}
 
 /** Pixels across the picture of a shape. */
 const SIZE = 64;
 
 /** Draws lines, dots and small shapes in an element, in its own units, with the boxes and images the engine draws. */
 export class Pen {
-    private painter!: UiPainter;
-    private node!: UiNode;
+    private _painter!: UiPainter;
+    private _node!: UiNode;
 
     /** What is drawn next is in this element. */
     use(painter: UiPainter, node: UiNode): this {
-        this.painter = painter;
-        this.node = node;
+        this._painter = painter;
+        this._node = node;
         return this;
     }
 
     line([x0, y0]: Point, [x1, y1]: Point, width: number, color: Ink, round = false): void {
         const length = Math.hypot(x1 - x0, y1 - y0) + (round ? width : 0);
-        this.painter.box({
+        this._painter.box({
             x: (x0 + x1 - length) / 2, y: (y0 + y1 - width) / 2, width: length, height: width, color, radius: round ? width / 2 : 0,
         }, (-Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI);
     }
@@ -36,17 +41,17 @@ export class Pen {
 
     dot([x, y]: Point, radius: number, color: Ink, border = 0): void {
         const r = radius + border;
-        this.painter.box({ x: x - r, y: y - r, width: 2 * r, height: 2 * r, radius: r, color, border, borderColor: [0, 0, 0, 0.55] });
+        this._painter.box({ x: x - r, y: y - r, width: 2 * r, height: 2 * r, radius: r, color, border, borderColor: [0, 0, 0, 0.55] });
     }
 
     diamond([x, y]: Point, radius: number, color: Ink): void {
         const side = radius * Math.SQRT2;
-        this.painter.box({ x: x - side / 2, y: y - side / 2, width: side, height: side, radius: 1, color, border: 1.2, borderColor: [0.25, 0.15, 0, 0.8] }, 45);
+        this._painter.box({ x: x - side / 2, y: y - side / 2, width: side, height: side, radius: 1, color, border: 1.2, borderColor: [0.25, 0.15, 0, 0.8] }, 45);
     }
 
     /** A shape's picture centred on a point, turned clockwise by an angle in radians. */
     shape(texture: Texture, [x, y]: Point, size: number, turn = 0): void {
-        const { node, painter } = this, turned = Affine.about(x, y, (-turn * 180) / Math.PI, 1, 1, size / 2, size / 2);
+        const node = this._node, painter = this._painter, turned = Affine.about(x, y, (-turn * 180) / Math.PI, 1, 1, size / 2, size / 2);
         painter.use({ ...node, matrix: Affine.multiply(node.matrix, turned) });
         painter.image(texture.glTexture!, { x: 0, y: 0, width: size, height: size, color: [1, 1, 1, 1] });
         painter.use(node);

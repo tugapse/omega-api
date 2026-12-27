@@ -1,4 +1,4 @@
-import { Camera, ClassMetadata, ClassType, ScriptBehaviour } from "omega-game-engine";
+import { Camera, ClassMetadata, ClassType, range, ScriptBehaviour, tooltip } from "omega-game-engine";
 import { Hero } from "../hero/Hero";
 import { World } from "../world/World";
 import { CameraBounds } from "../rules/CameraBounds";
@@ -13,7 +13,8 @@ export class TopDownCamera extends ScriptBehaviour {
         description: "Follows the hero from above, inside the map.",
     };
 
-    /** How fast it catches up: higher is tighter. */
+    @tooltip("How fast it catches up with the hero. Higher is tighter.")
+    @range(0.5, 20)
     follow = 6;
 
     protected override onReady(): void {
