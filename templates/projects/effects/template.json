@@ -1,0 +1,8 @@
+{
+    "name": "Effects",
+    "description": "Particles and post-processing around a campfire at dusk: fire, coins, snow and fireworks, contact shadows, a focus that follows the player, and places with a mood of their own.",
+    "order": 45,
+    "category": "example",
+    "dimension": "3d",
+    "startScene": "Scenes/Effects.scene"
+}

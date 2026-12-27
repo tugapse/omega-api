@@ -4,6 +4,7 @@
 
 ### Added
 
+- "Effects", an example: Bit around a campfire at dusk, with fire, coins, debris, snow and fireworks made of particles, and post-processing for the whole scene and for places with a mood of their own (contact shadows, depth of field that follows Bit, automatic exposure, a colour table). Needs engine 9.10.0.
 - "Golf": particles for the grass, the sand, the water, the leaves and the bark, confetti in the cup and fireworks for the best shots. They are in one prefab, `Effects`. Needs engine 9.10.0.
 
 ### Changed
