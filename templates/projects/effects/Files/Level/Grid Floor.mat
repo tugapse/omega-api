@@ -1,0 +1,40 @@
+{
+  "type": "GraphMaterial",
+  "name": "Grid Floor",
+  "className": "GraphMaterial",
+  "uuid": "e6dcc799-d8db-4d98-9e6f-17df74cd5b8c",
+  "color": {
+    "type": "Color",
+    "name": "",
+    "className": "Color",
+    "uuid": "1723f3dd-e5c0-468f-8854-e6656fffcf3c",
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1
+  },
+  "uvScale": [
+    1,
+    1
+  ],
+  "uvOffset": [
+    0,
+    0
+  ],
+  "alphaCutoff": 0,
+  "specularStrength": 0.25,
+  "roughness": 0.8,
+  "normalMapStrength": 0.1,
+  "reflection": 0,
+  "metallic": 0,
+  "graphUri": "project://Level/Grid.shader.json",
+  "values": {
+    "Color": [
+      0.62,
+      0.66,
+      0.7,
+      1
+    ]
+  },
+  "graphTextures": {}
+}

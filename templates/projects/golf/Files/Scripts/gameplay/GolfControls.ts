@@ -56,52 +56,76 @@ export class GolfControls extends ScriptBehaviour {
     private readonly _gestures = new Map<number, Gesture>();
     private _canvas!: HTMLCanvasElement;
     /** Seconds "swing" has been down. */
-    private _held = 0;
+    private _heldTime = 0;
     private _curve = 0;
     /** "swing" must come up before it can swing again. */
-    private _spent = false;
+    private _mustRelease = false;
 
     protected override onStart(): void {
         this._canvas = Resources.for().gl!.canvas as HTMLCanvasElement;
-        this.own(Pointer.onDown((p) => this.down(p)));
-        this.own(Pointer.onMove((p) => this.move(p)));
-        this.own(Pointer.onUp((p) => this.up(p)));
+        this.own(Pointer.onDown((pointer) => this.down(pointer)));
+        this.own(Pointer.onMove((pointer) => this.move(pointer)));
+        this.own(Pointer.onUp((pointer) => this.up(pointer)));
     }
 
     /** Forgets what is being held, so a press that went on to the next moment is not also a swing there. */
     drop(): void {
         for (const gesture of this._gestures.values()) gesture.mode = "done";
-        this._spent = true;
-        this._held = this._curve = 0;
+        this._mustRelease = true;
+        this._heldTime = this._curve = 0;
     }
 
-    private down(p: PointerState): void {
+    // --- Fingers and the mouse ---
+
+    private down(pointer: PointerState): void {
         // On a button or a menu: not for the course.
-        if (p.overUi) return;
-        this._gestures.set(p.id, { mode: "undecided", path: [{ x: p.x, y: p.y, time: performance.now() }] });
+        if (pointer.overUi) return;
+        this._gestures.set(pointer.id, { mode: "undecided", path: [{ x: pointer.x, y: pointer.y, time: performance.now() }] });
         this.onContinue.emit();
     }
 
-    private move(p: PointerState): void {
-        const gesture = this._gestures.get(p.id);
+    private move(pointer: PointerState): void {
+        const gesture = this._gestures.get(pointer.id);
         if (!gesture) return;
-        const dx = p.x - p.startX, dy = p.y - p.startY, { path } = gesture;
-        if (gesture.mode === "undecided" && Math.hypot(dx, dy) > TAP) gesture.mode = Math.abs(dx) > Math.abs(dy) * 1.2 ? "aim" : "swing";
-        if (gesture.mode === "aim") this.onTurn.emit((p.x - path[path.length - 1].x) / this._canvas.clientWidth * this.dragTurn);
-        path.push({ x: p.x, y: p.y, time: performance.now() });
-        if (gesture.mode !== "swing") return;
-        // The ball goes the moment the finger turns back up, without waiting for it to lift.
-        const swing = gestureToSwing(path, this._canvas.clientHeight);
-        if (!swing) return this.onBackswing.emit(backswingPower(path, this._canvas.clientHeight));
-        gesture.mode = "done";
-        this.onSwing.emit(swing);
+        const last = gesture.path[gesture.path.length - 1];
+        gesture.path.push({ x: pointer.x, y: pointer.y, time: performance.now() });
+
+        if (gesture.mode === "undecided") gesture.mode = this.modeOf(pointer);
+        if (gesture.mode === "aim") this.dragAim(pointer.x - last.x);
+        if (gesture.mode === "swing") this.dragSwing(gesture);
     }
 
-    private up(p: PointerState): void {
-        const gesture = this._gestures.get(p.id);
-        this._gestures.delete(p.id);
+    /** What a drag is for, as soon as it is long enough to tell: sideways to aim, up or down to swing. */
+    private modeOf(pointer: PointerState): Gesture["mode"] {
+        const across = Math.abs(pointer.x - pointer.startX), down = Math.abs(pointer.y - pointer.startY);
+        if (Math.hypot(across, down) <= TAP) return "undecided";
+        return across > down * 1.2 ? "aim" : "swing";
+    }
+
+    private dragAim(pixels: number): void {
+        this.onTurn.emit((pixels / this._canvas.clientWidth) * this.dragTurn);
+    }
+
+    /** The ball goes the moment the finger turns back up, without waiting for it to lift. */
+    private dragSwing(gesture: Gesture): void {
+        const screenHeight = this._canvas.clientHeight;
+        const swing = gestureToSwing(gesture.path, screenHeight);
+        if (swing) {
+            gesture.mode = "done";
+            this.onSwing.emit(swing);
+        } else {
+            this.onBackswing.emit(backswingPower(gesture.path, screenHeight));
+        }
+    }
+
+    /** Lifted before the flick: no swing. */
+    private up(pointer: PointerState): void {
+        const gesture = this._gestures.get(pointer.id);
+        this._gestures.delete(pointer.id);
         if (gesture?.mode === "swing") this.onBackswing.emit(null);
     }
+
+    // --- Keys and controllers ---
 
     override update(dt: number): void {
         const side = Input.getAxis("aim");
@@ -110,23 +134,29 @@ export class GolfControls extends ScriptBehaviour {
         if (Input.isActionPressed("shorterClub")) this.onClub.emit(1);
         if (Input.isActionPressed("map")) this.onMap.emit();
         if (Input.isActionPressed("pause")) this.onPause.emit();
-        this.heldSwing(dt);
+        if (Input.isActionPressed("swing")) this.onContinue.emit();
+
+        const isDown = Input.isActionDown("swing");
+        if (!isDown) this._mustRelease = false;
+        if (isDown && !this._mustRelease) this.holdSwing(dt);
+        else if (this._heldTime) this.releaseSwing();
     }
 
-    /** "swing" takes the club back for as long as it is down, and hits when it is let go. */
-    private heldSwing(dt: number): void {
-        const down = Input.isActionDown("swing");
-        if (!down) this._spent = false;
-        if (Input.isActionPressed("swing")) this.onContinue.emit();
-        if (down && !this._spent) {
-            this._held += dt;
-            // The last side asked for stays until the ball is hit.
-            this._curve = Input.getAxis("curve") * this.keyCurve || this._curve;
-            this.onBackswing.emit(Math.min(1, this._held / this.keyBackswing));
-        } else if (this._held) {
-            const swing = { power: Math.min(1, this._held / this.keyBackswing), curve: this._curve };
-            this._held = this._curve = 0;
-            this.onSwing.emit(swing);
-        }
+    /** The club goes back for as long as "swing" is down. */
+    private holdSwing(dt: number): void {
+        this._heldTime += dt;
+        // The last side asked for stays until the ball is hit.
+        this._curve = Input.getAxis("curve") * this.keyCurve || this._curve;
+        this.onBackswing.emit(this.heldPower);
+    }
+
+    private releaseSwing(): void {
+        const swing: Swing = { power: this.heldPower, curve: this._curve };
+        this._heldTime = this._curve = 0;
+        this.onSwing.emit(swing);
+    }
+
+    private get heldPower(): number {
+        return Math.min(1, this._heldTime / this.keyBackswing);
     }
 }

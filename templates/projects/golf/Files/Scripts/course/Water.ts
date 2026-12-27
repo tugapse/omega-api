@@ -10,6 +10,11 @@ export class Water extends ScriptBehaviour {
     @tooltip("An ellipse. Otherwise a rectangle.")
     round = true;
 
+    /** How high its surface is. */
+    get level(): number {
+        return this.transform.worldPosition[1];
+    }
+
     /** Whether there is water over ground of this height. */
     covers(x: number, ground: number, z: number): boolean {
         const m = this.transform.modelMatrix;

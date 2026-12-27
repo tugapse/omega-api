@@ -6,7 +6,7 @@ import type { BallState, Shot } from "../rules/ballFlight";
 import { HoleMap } from "../rules/HoleMap";
 import type { GolfMatch, GolfPlayer } from "../rules/match";
 import { holeScenes, modeOf, RANGE_SCENE } from "../rules/modes";
-import { judgeNearest, judgeRange, judgeStroke, Outcome } from "../rules/outcome";
+import { EndedShot, judgeNearest, judgeRange, judgeStroke, Outcome } from "../rules/outcome";
 import { ringPoints } from "../rules/rings";
 import { Round, RoundSetup } from "../rules/Round";
 import { distance, dropSpot, Spot } from "../rules/surfaces";
@@ -17,6 +17,7 @@ import { Golfer } from "./Golfer";
 import { LandingMarker } from "./LandingMarker";
 import { PlayerColors } from "./PlayerColors";
 import { Stance } from "./Stance";
+import { WaitingBalls } from "./WaitingBalls";
 
 /**
  * The game on this hole: whose turn it is and which stage it is in. Each stage
@@ -44,7 +45,7 @@ export class GolfGame extends ScriptBehaviour {
     poleDistance = 6;
 
     @hidden readonly onStage = new Signal<StageName>();
-    /** A player starts on this hole: the camera cuts to them. */
+    /** The turn went to a player: the camera cuts to them. */
     @hidden readonly onTurn = new Signal();
     /** How far the flight over the hole is: 0 to 1. */
     @hidden readonly onIntro = new Signal<number>();
@@ -58,6 +59,7 @@ export class GolfGame extends ScriptBehaviour {
     private _stages!: Map<StageName, Stage>;
     private _stage!: Stage;
     private _stance!: Stance;
+    private _waiting!: WaitingBalls;
     private _round!: Round;
     private _target!: HoleMap;
     private _strokes = 0;
@@ -75,6 +77,8 @@ export class GolfGame extends ScriptBehaviour {
             marker: this.need(LandingMarker), colors: this.need(PlayerColors), controls: this.need(GolfControls),
         };
         this._stance = new Stance(this);
+        this._waiting = new WaitingBalls(this);
+        this.own(() => this._waiting.remove());
         this._stages = createStages(this);
         this._stage = this._stages.get("menu")!;
         this.listen(this._parts);
@@ -114,7 +118,7 @@ export class GolfGame extends ScriptBehaviour {
 
     private begin(): void {
         if (this._menuFirst) this.go("menu");
-        else this.startTurn(true);
+        else this.startHole(true);
     }
 
     override update(dt: number): void {
@@ -218,7 +222,14 @@ export class GolfGame extends ScriptBehaviour {
         if (this.sceneName !== RANGE_SCENE && Scenes.names.includes(RANGE_SCENE)) return void this.travelTo(RANGE_SCENE);
         this.setPaused(false);
         this._parts.ball.place(this._target.field, this._parts.hole.tee);
+        this._waiting.hide();
         this.go("menu");
+    }
+
+    /** The flight over the hole has ended. */
+    endIntro(): void {
+        this.go("aim");
+        this.announceTurn();
     }
 
     /** The club comes down. */
@@ -231,11 +242,23 @@ export class GolfGame extends ScriptBehaviour {
 
     /** On from the result: the next shot, the next player or the scorecard. */
     goOn(): void {
-        const { next, done, score } = this._outcome!, { ball } = this._parts, { field } = this._target;
-        if (done) return this.finishTurn(score);
-        if (next === "drop") ball.place(field, dropSpot(field.ground, this._shotFrom, ball.spot));
-        if (next === "again") ball.place(field, this._shotFrom);
+        const { match } = this, outcome = this._outcome!;
+        if (outcome.done) return this.finishHole(outcome.score);
+
+        const { field } = this._target, player = match.current;
+        const spot = this.nextSpot(outcome);
+        match.leaveBall({ spot, metresLeft: distance(spot, field.cup), strokes: this._strokes });
+        if (match.current !== player) return this.startTurn();
+        // Still the farthest, or alone: the same player goes on.
+        if (outcome.next !== "here") this._parts.ball.place(field, spot);
         this.go("aim");
+    }
+
+    /** Where the next shot of the current player is from. */
+    private nextSpot({ next }: Outcome): Spot {
+        const { spot } = this._parts.ball;
+        if (next === "again") return this._shotFrom;
+        return next === "drop" ? dropSpot(this._target.field.ground, this._shotFrom, spot) : spot;
     }
 
     leaveCard(): void {
@@ -251,7 +274,7 @@ export class GolfGame extends ScriptBehaviour {
         this._round = round;
         if (round.stop.scene === this.sceneName) {
             this._parts.hole.changeWind();
-            return this.startTurn(round.mode.id !== "range" || round.match.turn === 0);
+            return this.startHole(round.mode.id !== "range" || round.match.turn === 0);
         }
         round.travel();
         await this.travelTo(round.stop.scene);
@@ -268,28 +291,44 @@ export class GolfGame extends ScriptBehaviour {
         }
     }
 
-    /** The current player gets to the tee. The first one sees the hole from above. */
-    private startTurn(first: boolean): void {
-        const { hole, golfer, ball, colors } = this._parts, { match } = this;
-        this._strokes = 0;
-        match.pars[match.turn] = hole.par;
-        if (hole.targets.length) this.pickTarget();
-        ball.place(this._target.field, hole.startOf(this._round.stop.from));
-        golfer.wear(colors.of(match.current));
-        if (first) this.go("intro");
-        else this.go("aim");
+    /** Everyone gets to the tee. `intro`: the hole is seen from above first. */
+    private startHole(intro: boolean): void {
+        this.match.pars[this.match.turn] = this._parts.hole.par;
+        if (!intro) return this.startTurn();
+        this.showPlayer();
+        this.go("intro");
         this.onTurn.emit();
-        if (!first && match.players.length > 1) this.announceTurn();
+    }
+
+    /** It is the current player's turn, from the tee or from where their ball lies. */
+    private startTurn(): void {
+        this.showPlayer();
+        this.go("aim");
+        this.onTurn.emit();
+        this.announceTurn();
+    }
+
+    /** Puts the current player at their ball, and shows the balls of the others. */
+    private showPlayer(): void {
+        const { hole, golfer, ball, colors } = this._parts, { current, lie, waiting } = this.match;
+        if (hole.targets.length) this.pickTarget();
+        this._strokes = lie?.strokes ?? 0;
+        ball.place(this._target.field, lie?.spot ?? hole.startOf(this._round.stop.from));
+        golfer.wear(colors.of(current));
+        this._waiting.show(waiting);
     }
 
     /** At the range people start on the middle target, and the computer tries any of them. */
     private pickTarget(): void {
         const { targets, map } = this._parts.hole;
-        const cup = targets[this.player.cpu ? Math.floor(Math.random() * targets.length) : targets.length >> 1];
+        const middle = Math.floor(targets.length / 2), any = Math.floor(Math.random() * targets.length);
+        const cup = targets[this.player.cpu ? any : middle];
         this._target = { field: { ...map.field, cup }, fairway: [] };
     }
 
+    /** Who plays alone knows. */
     private announceTurn(): void {
+        if (this.match.players.length < 2) return;
         this.onAnnounce.emit(this.player.cpu ? "The computer's turn" : `${this.player.name}'s turn`);
     }
 
@@ -302,20 +341,35 @@ export class GolfGame extends ScriptBehaviour {
         this.go("flight");
     }
 
+    /** The ball stopped: what the shot was worth. */
     private judge({ phase }: BallState): void {
-        const { ball, hole } = this._parts, { x, z } = ball.spot, { scoring } = this.match;
-        const ended = { phase, lie: this._target.field.ground.surface(x, z), length: distance(this._shotFrom, ball.spot), left: this.metresLeft };
-        if (scoring === "strokes") this._outcome = judgeStroke(ended, this._strokes, hole.par);
-        else if (scoring === "metres") this._outcome = judgeNearest(ended);
-        else this._outcome = judgeRange(ended, phase === "rest" ? ringPoints(hole.targets, ball.spot) : 0);
-        if (scoring === "strokes") this._strokes = this._outcome.score;
+        const { ball } = this._parts;
+        const shot: EndedShot = {
+            phase,
+            lie: this._target.field.ground.surface(ball.spot.x, ball.spot.z),
+            length: distance(this._shotFrom, ball.spot),
+            left: this.metresLeft,
+        };
+        this._outcome = this.outcomeOf(shot);
+        // A ball lost counts one stroke more.
+        if (this.match.scoring === "strokes") this._strokes = this._outcome.score;
         this.onResult.emit(this._outcome);
         this.go("result");
     }
 
-    private finishTurn(score: number): void {
+    private outcomeOf(shot: EndedShot): Outcome {
+        const { hole, ball } = this._parts;
+        switch (this.match.scoring) {
+            case "strokes": return judgeStroke(shot, this._strokes, hole.par);
+            case "metres": return judgeNearest(shot);
+            default: return judgeRange(shot, shot.phase === "rest" ? ringPoints(hole.targets, ball.spot) : 0);
+        }
+    }
+
+    /** The current player is done with this hole. */
+    private finishHole(score: number): void {
         const next = this.match.finish(score);
-        if (next === "player") this.startTurn(false);
+        if (next === "player") this.startTurn();
         // The balls of the range follow one another; their card comes at the end.
         else if (next === "turn" && this._round.mode.id === "range") void this.play(this._round);
         else this.go("card");

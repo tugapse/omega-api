@@ -80,33 +80,50 @@ export class GolfBall extends ScriptBehaviour {
 
     override update(dt: number): void {
         if (!this._field || !this.moving) return;
-        this._pending += dt * (this._state.phase === "flying" ? this.flySpeed : this.rollSpeed);
-        for (let steps = 0; this._pending >= BALL.step && steps < MAX_STEPS && this.moving; steps++) {
-            this._pending -= BALL.step;
-            this.step(this._field);
-            if (steps % TRAIL_STEPS === 0 && this._state.phase === "flying") this._trail.push([...this._state.pos]);
-        }
+        const isFlying = this._state.phase === "flying";
+        this._pending += dt * (isFlying ? this.flySpeed : this.rollSpeed);
+        this.takeSteps(this._field);
         this.turn(dt);
         this.show();
         this.onMoved.emit(dt);
         if (!this.moving) this.onStopped.emit(this._state);
     }
 
+    /** The rules move the ball in steps of the same length, so a slow device plays the same shot. */
+    private takeSteps(field: Playfield): void {
+        for (let steps = 0; this._pending >= BALL.step && steps < MAX_STEPS && this.moving; steps++) {
+            this._pending -= BALL.step;
+            this.step(field);
+            if (steps % TRAIL_STEPS === 0 && this._state.phase === "flying") this._trail.push([...this._state.pos]);
+        }
+    }
+
+    /** One step, and the news of what happened in it. */
     private step(field: Playfield): void {
         const ball = this._state, { landed, trunkHits, inLeaves } = ball;
         stepBall(ball, field);
-        if (!landed && ball.landed) this.onLand.emit({ surface: field.ground.surface(ball.pos[0], ball.pos[2]), speed: Math.hypot(...ball.vel) });
+        if (!landed && ball.landed) {
+            this.onLand.emit({ surface: field.ground.surface(this.spot.x, this.spot.z), speed: Math.hypot(...ball.vel) });
+        }
         if (ball.trunkHits > trunkHits) this.onTrunk.emit();
         if (ball.inLeaves && !inLeaves) this.onLeaves.emit();
     }
 
     /** Turns as it rolls, or with the spin of the shot; no faster than the eye can follow. */
     private turn(dt: number): void {
-        const { vel, spin, phase } = this._state, pace = this.rollSpeed / (BALL.radius + this.lift);
-        const about: Vec3 = phase === "rolling" ? [vel[2] * pace, 0, -vel[0] * pace] : [spin[0], spin[1], spin[2]], speed = Math.hypot(...about);
+        const turning = this.turning, speed = Math.hypot(...turning);
         if (speed < 1e-3) return;
-        this._turned = Quats.multiply(Quats.around(Vec.scale(about, 1 / speed), Math.min(speed, this.maxTurn) * dt), this._turned);
+        const axis = Vec.scale(turning, 1 / speed), angle = Math.min(speed, this.maxTurn) * dt;
+        this._turned = Quats.multiply(Quats.around(axis, angle), this._turned);
         this.transform.setLocalRotationQuat(this._turned);
+    }
+
+    /** The axis it turns around, as long as its speed in rad/s. */
+    private get turning(): Vec3 {
+        const { vel, spin, phase } = this._state;
+        if (phase !== "rolling") return [spin[0], spin[1], spin[2]];
+        const turnsPerMetre = this.rollSpeed / (BALL.radius + this.lift);
+        return [vel[2] * turnsPerMetre, 0, -vel[0] * turnsPerMetre];
     }
 
     private show(): void {

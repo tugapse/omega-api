@@ -5,7 +5,8 @@ import { GolfGame } from "./GolfGame";
 
 /** The clip of each club at the ball. */
 const STRIKES: Record<ClubId, string> = { driver: "wood", wood: "wood", iron: "iron", wedge: "iron", putter: "putt" };
-const JOYS = ["", "", "good", "great", "best"];
+/** The jingle of each joy of a result, from 0 to 4. The first two have none. */
+const JINGLES = ["", "", "good", "great", "best"];
 
 /** Plays the swings, the ball and the jingles on the emitter beside it. */
 export class GolfSounds extends ScriptBehaviour {
@@ -34,7 +35,7 @@ export class GolfSounds extends ScriptBehaviour {
             if (phase === "water") this.play("splash");
             if (phase === "water" || phase === "out") this.play("miss");
         }));
-        this.own(game.onResult.on(({ joy }) => { if (JOYS[joy]) this.play(JOYS[joy]); }));
+        this.own(game.onResult.on(({ joy }) => { if (JINGLES[joy]) this.play(JINGLES[joy]); }));
     }
 
     private play(name: string, volume = 1): void {

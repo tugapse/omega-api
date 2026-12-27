@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.14.0 (2026-12-27)
+
+### Added
+
+- "Effects", an example: Bit around a campfire at dusk, with fire, coins, debris, snow and fireworks made of particles, and post-processing for the whole scene and for places with a mood of their own (contact shadows, depth of field that follows Bit, automatic exposure, a colour table). Needs engine 9.10.0.
+- "Golf": particles for the grass, the sand, the water, the leaves and the bark, confetti in the cup and fireworks for the best shots. They are in one prefab, `Effects`. Needs engine 9.10.0.
+
+### Changed
+
+- "Golf", with more than one player: everyone plays a first shot, then it is the turn of the ball farthest from the flag, and the best on a hole starts the next one. The balls of the others are seen on the course and on the minimap, in their colours.
+- "Golf": its scripts are easier to read, and the camera stays above the water when the ball sinks.
+
 ## 1.13.0 (2026-12-26)
 
 ### Changed

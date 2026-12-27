@@ -38,22 +38,39 @@ export function backswingPower(path: readonly PathPoint[], screenHeight: number)
  */
 export function gestureToSwing(path: readonly PathPoint[], screenHeight: number): Swing | null {
     if (path.length < 3) return null;
+    const lowest = lowestPoint(path);
+    const start = path[0], turn = path[lowest], end = path[path.length - 1];
+    const down = turn.y - start.y, up = turn.y - end.y;
+
+    const wentDown = down >= screenHeight * 0.03;
+    const cameBackUp = up >= Math.max(down * SWING.trigger, screenHeight * 0.02);
+    if (!wentDown || !cameBackUp) return null;
+    if (flickSpeed(path, lowest) / screenHeight < SWING.minFlick) return null;
+
+    const slant = (Math.atan2(end.x - turn.x, up) * 180) / Math.PI;
+    return { power: backswingPower(path, screenHeight), curve: slantToCurve(slant) };
+}
+
+/** Which point of the path is the lowest on the screen: the last one, if there are several. */
+function lowestPoint(path: readonly PathPoint[]): number {
     let lowest = 0;
     path.forEach((point, i) => { if (point.y >= path[lowest].y) lowest = i; });
-    const turn = path[lowest], end = path[path.length - 1];
-    const back = turn.y - path[0].y, up = turn.y - end.y;
-    if (back < screenHeight * 0.03 || up < Math.max(back * SWING.trigger, screenHeight * 0.02)) return null;
-    if (flickSpeed(path, lowest) / screenHeight < SWING.minFlick) return null;
-    const slant = (Math.atan2(end.x - turn.x, up) * 180) / Math.PI;
-    const k = Math.min(1, Math.max(0, (Math.abs(slant) - SWING.deadZone) / (SWING.fullCurve - SWING.deadZone)));
-    return { power: backswingPower(path, screenHeight), curve: Math.sign(slant) * k * k || 0 };
+    return lowest;
+}
+
+/** From degrees off straight up to a curve of -1 to 1. Small slants do nothing, and it grows slowly at first. */
+function slantToCurve(slant: number): number {
+    const { deadZone, fullCurve } = SWING;
+    const share = Math.min(1, Math.max(0, (Math.abs(slant) - deadZone) / (fullCurve - deadZone)));
+    return Math.sign(slant) * share * share || 0;
 }
 
 /** How fast the finger went up over its last 80 ms, in pixels per second. */
 function flickSpeed(path: readonly PathPoint[], lowest: number): number {
-    const end = path[path.length - 1];
-    let i = path.length - 1;
-    while (i > lowest && end.time - path[i - 1].time < 80) i--;
-    const from = path[Math.max(lowest, i - 1)];
-    return (from.y - end.y) / Math.max(0.016, (end.time - from.time) / 1000);
+    const last = path.length - 1, end = path[last];
+    let first = last;
+    while (first > lowest && end.time - path[first - 1].time < 80) first--;
+    const from = path[Math.max(lowest, first - 1)];
+    const seconds = Math.max(0.016, (end.time - from.time) / 1000);
+    return (from.y - end.y) / seconds;
 }

@@ -24,8 +24,7 @@ export class FinalScreen extends Screen {
 
     show(): void {
         const { match } = this.game, ranking = match.ranking();
-        const tied = ranking.length > 1 && match.total(ranking[0]) === match.total(ranking[1]);
-        this.heading.text = ranking.length < 2 ? "Final score" : tied ? "It's a tie!" : `${ranking[0].name} wins!`;
+        this.heading.text = this.headingOf(ranking);
         this.kit.clear(this.ranking);
         for (const player of ranking) this.line(player);
         // A record only means something for one person on their own, over a whole game.
@@ -35,10 +34,18 @@ export class FinalScreen extends Screen {
         this.visible = true;
     }
 
+    private headingOf([first, second]: GolfPlayer[]): string {
+        const { match } = this.game;
+        if (!second) return "Final score";
+        return match.total(first) === match.total(second) ? "It's a tie!" : `${first.name} wins!`;
+    }
+
     private line(player: GolfPlayer): void {
         const { kit } = this, { match, parts } = this.game, { fg, muted, gold } = Looks.INK;
-        const line = kit.stack(this.ranking, player.name, { direction: "row", gap: 8 }), [r, g, b] = parts.colors.of(match.players.indexOf(player));
-        kit.add(line, "Colour", (rect) => { rect.size = { x: 10, y: 10 }; }, Object.assign(new UiPanel(), { color: new Color(r, g, b), radius: 5 }));
+        const [r, g, b] = parts.colors.of(match.players.indexOf(player));
+        const dot = Object.assign(new UiPanel(), { color: new Color(r, g, b), radius: 5 });
+        const line = kit.stack(this.ranking, player.name, { direction: "row", gap: 8 });
+        kit.add(line, "Colour", (rect) => { rect.size = { x: 10, y: 10 }; }, dot);
         kit.text(line, player.name, Looks.body(17, fg, { weight: 700 }));
         if (match.scoring === "strokes") kit.text(line, formatScore(match, player, true), Looks.body(12, muted));
         kit.text(line, formatScore(match, player), Looks.body(22, gold, { weight: 800, align: "right" }), (rect) => {
