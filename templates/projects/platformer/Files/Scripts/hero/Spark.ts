@@ -23,6 +23,11 @@ export class Spark extends Actor {
         return !this._present;
     }
 
+    /** Its middle, in the level. */
+    get middle(): [number, number] {
+        return [this._body.x, this._body.y + SPARK.size / 2];
+    }
+
     override reset(_fresh: boolean): void {
         this._present = false;
     }

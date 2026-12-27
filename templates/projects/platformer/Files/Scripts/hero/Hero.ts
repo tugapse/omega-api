@@ -1,4 +1,4 @@
-import { ClassMetadata, ClassType, NumberRange } from "omega-game-engine";
+import { ClassMetadata, ClassType, range } from "omega-game-engine";
 import { Actor } from "../level/Actor";
 import { Platform } from "../level/Platform";
 import { Body, boxBlocked, someTile } from "../rules/body";
@@ -24,11 +24,15 @@ export class Hero extends Actor {
     };
 
     override readonly _order = 10;
-    walkSpeed = new NumberRange(HERO_TUNING.walk, 1, 15, 0.1);
-    runSpeed = new NumberRange(HERO_TUNING.run, 1, 20, 0.1);
-    jumpSpeed = new NumberRange(HERO_TUNING.jump, 5, 30, 0.1);
+    @range(1, 15, 0.1)
+    walkSpeed = HERO_TUNING.walk;
+    @range(1, 20, 0.1)
+    runSpeed = HERO_TUNING.run;
+    @range(5, 30, 0.1)
+    jumpSpeed = HERO_TUNING.jump;
     /** How hard it falls. */
-    fallGravity = new NumberRange(HERO_TUNING.gravityFall, 10, 150, 1);
+    @range(10, 150, 1)
+    fallGravity = HERO_TUNING.gravityFall;
 
     _motion: HeroMotion = makeHero(0, 0);
     _mood: HeroMood = "play";
@@ -64,7 +68,7 @@ export class Hero extends Actor {
         this._riding = null;
         this._platforms = this.level.actors(Platform);
         this._tuning = {
-            ...HERO_TUNING, walk: this.walkSpeed.value, run: this.runSpeed.value, jump: this.jumpSpeed.value, gravityFall: this.fallGravity.value,
+            ...HERO_TUNING, walk: this.walkSpeed, run: this.runSpeed, jump: this.jumpSpeed, gravityFall: this.fallGravity,
         };
         this.need(HeroControls).clear();
         this._power.reset();

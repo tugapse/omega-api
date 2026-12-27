@@ -11,7 +11,7 @@ export class Battery extends Item {
 
     constructor() {
         super();
-        this.speed.value = 3;
+        this.speed = 3;
     }
 
     protected give(hero: Hero): void {

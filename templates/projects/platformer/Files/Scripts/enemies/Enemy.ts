@@ -1,4 +1,4 @@
-import { NumberRange } from "omega-game-engine";
+import { range } from "omega-game-engine";
 import { Hero } from "../hero/Hero";
 import { Actor } from "../level/Actor";
 import { Body, Contacts, makeBody, moveBody, overlap } from "../rules/body";
@@ -18,7 +18,8 @@ const WAKE_AHEAD = 2;
  */
 export abstract class Enemy extends Actor {
     override readonly _order: number = 50;
-    speed = new NumberRange(2, 0, 10, 0.1);
+    @range(0, 10, 0.1)
+    speed = 2;
     _body: Body = makeBody(0, 0, 0.8, 0.8);
     protected _direction = -1;
     /** Seconds in the present mood. */

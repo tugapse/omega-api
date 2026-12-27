@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- "Platformer" (Omega Run) uses the engine's newer parts. Its interface is made with the engine's UI, the keyboard and controllers are read through the project's `Input` actions, and what flies about is made of particle systems, in the prefab `Effects`. Each world has air and post-processing of its own, a boss has a bar with what is left of it, and the fields of the scripts have sliders and descriptions in the inspector. Needs engine 9.10.0.
+
+### Fixed
+
+- "Platformer": the arrow keys and Shift work again, and at the end of a level the camera comes down the pole with Bit.
+
 ## 1.14.0 (2026-12-27)
 
 ### Added
