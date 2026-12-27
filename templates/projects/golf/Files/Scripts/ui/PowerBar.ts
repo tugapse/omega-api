@@ -4,7 +4,7 @@ import { metres } from "../rules/outcome";
 import { POWER_MARKS } from "../rules/powerMarks";
 import { distance } from "../rules/surfaces";
 import { Looks } from "./Looks";
-import { Pen } from "./Pen";
+import { Ink, Pen } from "./Pen";
 import { fit, UiKit } from "./UiKit";
 
 const WIDTH = 18, BORDER = 2;
@@ -76,13 +76,25 @@ class PowerFill extends UiElement {
     }
 
     override paint(painter: UiPainter, node: UiNode): void {
-        const { width, height } = node, { cyan, gold, pink } = Looks.INK, full = height * (this.power ?? 0), cut = full * MIDDLE;
-        const [low, middle, high] = [cyan, gold, pink].map((ink) => Looks.color(ink).toVec4()), gradient = QuadGradient.Vertical;
-        // One unit under the other, so no line shows where they meet.
-        if (full > 1) painter.box({ x: 0, y: height - cut - 1, width, height: cut + 1, color: middle, color2: low, gradient });
-        painter.box({ x: 0, y: height - full, width, height: full - cut, color: high, color2: middle, gradient });
         const pen = this._pen.use(painter, node);
-        for (const mark of POWER_MARKS) if (mark < 1) pen.dot([width / 2, height * (1 - mark)], 3.5, [1, 1, 1, 1], 0.8);
-        pen.diamond([-18, height * (1 - (this.power ?? 1))], 8, Looks.color(gold).toVec4() as [number, number, number, number]);
+        this.paintFill(painter, node);
+        for (const mark of POWER_MARKS) {
+            if (mark < 1) pen.dot([node.width / 2, node.height * (1 - mark)], 3.5, [1, 1, 1, 1], 0.8);
+        }
+        pen.diamond([-18, node.height * (1 - (this.power ?? 1))], 8, inkOf(Looks.INK.gold));
     }
+
+    /** Up to the power: cyan at the bottom, gold at `MIDDLE`, and pink at the top. */
+    private paintFill(painter: UiPainter, { width, height }: UiNode): void {
+        const { cyan, gold, pink } = Looks.INK, gradient = QuadGradient.Vertical;
+        const full = height * (this.power ?? 0), lower = full * MIDDLE;
+        // One unit under the other, so no line shows where they meet.
+        if (full > 1) painter.box({ x: 0, y: height - lower - 1, width, height: lower + 1, color: inkOf(gold), color2: inkOf(cyan), gradient });
+        painter.box({ x: 0, y: height - full, width, height: full - lower, color: inkOf(pink), color2: inkOf(gold), gradient });
+    }
+}
+
+function inkOf(color: string): Ink {
+    const { r, g, b, a } = Looks.color(color);
+    return [r, g, b, a];
 }

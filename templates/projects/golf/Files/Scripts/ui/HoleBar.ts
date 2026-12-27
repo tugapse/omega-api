@@ -56,19 +56,31 @@ export class HoleBar {
     }
 
     refresh(): void {
-        const { game } = this, { match, round, player } = game, { hole, ball, colors } = game.parts;
-        const { scoring } = match, strokes = scoring === "strokes", [r, g, b] = colors.of(match.current);
-        this.hole.text = strokes ? `${hole.number} · ${hole.title}` : `${round.mode.turnName} ${match.turn + 1} of ${match.turns}`;
+        const { match, round, player, strokes, metresLeft, target, parts } = this.game;
+        const { hole, ball } = parts;
+        const countsStrokes = match.scoring === "strokes";
+        this.hole.text = countsStrokes ? `${hole.number} · ${hole.title}` : `${round.mode.turnName} ${match.turn + 1} of ${match.turns}`;
+        this.show("Par", countsStrokes ? String(hole.par) : null);
+        this.show("Strokes", countsStrokes ? String(strokes) : null);
+        this.show("Total", player.scores.length ? formatScore(match, player, true) : null);
+        this.show("Flag", match.scoring === "points" ? null : metres(metresLeft));
+        this.show("On", lieName(target.field.ground.surface(ball.spot.x, ball.spot.z)));
+        this.refreshPlayer();
+        this.refreshWind();
+    }
+
+    /** Whose turn it is, in their colour. Who plays alone knows. */
+    private refreshPlayer(): void {
+        const { match, player, parts } = this.game, [r, g, b] = parts.colors.of(match.current);
         this.player.chip.active = match.players.length > 1;
         this.player.name.text = player.name;
         Object.assign(UiKit.panelOf(this.player.chip), { border: 2, borderColor: new Color(r, g, b) });
-        this.show("Par", strokes ? String(hole.par) : null);
-        this.show("Strokes", strokes ? String(game.strokes) : null);
-        this.show("Total", player.scores.length ? formatScore(match, player, true) : null);
-        this.show("Flag", scoring === "points" ? null : metres(game.metresLeft));
-        this.show("On", lieName(game.target.field.ground.surface(ball.spot.x, ball.spot.z)));
-        this.wind.text = `${hole.wind.speed.toFixed(1)} m/s`;
-        // The arrow points where the wind blows, as seen from behind the ball.
-        this.arrow.parent.transform.setLocalRotation(0, 0, ((game.stance.aim - hole.wind.direction) * 180) / Math.PI);
+    }
+
+    /** The arrow points where the wind blows, as seen from behind the ball. */
+    private refreshWind(): void {
+        const { wind } = this.game.parts.hole, fromBehind = this.game.stance.aim - wind.direction;
+        this.wind.text = `${wind.speed.toFixed(1)} m/s`;
+        this.arrow.parent.transform.setLocalRotation(0, 0, (fromBehind * 180) / Math.PI);
     }
 }

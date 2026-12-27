@@ -118,20 +118,30 @@ export class GolfHud extends ScriptBehaviour {
     }
 
     private showStage(stage: StageName): void {
-        const game = this._game, playing = !["menu", "card", "over"].includes(stage), aiming = stage === "aim" && !game.player.cpu;
-        this._start.visible = stage === "menu";
-        this._bar.visible = playing;
-        this._clubs.visible = playing && stage !== "intro";
-        this._pauseButton.active = playing;
-        this._mapButton.active = aiming;
-        this._messages.introVisible = stage === "intro";
-        this._messages.hintVisible = aiming && this.shots < this.hintShots && this._kit.height > LOW;
-        if (stage === "intro") this.introduce();
-        if (stage !== "result") this._messages.hideResult();
-        if (stage === "card") this._card.show(); else this._card.visible = false;
-        if (stage === "over") this._final.show(); else this._final.visible = false;
-        this._map.visible = playing && stage !== "intro" && !game.mapView;
+        const isIntro = stage === "intro", onCourse = !["menu", "card", "over"].includes(stage);
+        const isPlaying = onCourse && !isIntro;
+        const isAiming = stage === "aim" && !this._game.player.cpu;
+
+        // The numbers and the buttons.
+        this._bar.visible = onCourse;
+        this._pauseButton.active = onCourse;
+        this._clubs.visible = isPlaying;
+        this._map.visible = isPlaying && !this._game.mapView;
+        this._mapButton.active = isAiming;
         this._power.visible = stage === "aim" || stage === "swing";
+
+        // The messages.
+        if (isIntro) this.introduce();
+        this._messages.introVisible = isIntro;
+        this._messages.hintVisible = isAiming && this.shots < this.hintShots && this._kit.height > LOW;
+        if (stage !== "result") this._messages.hideResult();
+
+        // The screens over the game.
+        this._start.visible = stage === "menu";
+        if (stage === "card") this._card.show();
+        else this._card.visible = false;
+        if (stage === "over") this._final.show();
+        else this._final.visible = false;
     }
 
     private introduce(): void {

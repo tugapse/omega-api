@@ -33,10 +33,15 @@ export class MiniMap {
 
     /** Takes the room between the numbers above and the buttons below. */
     arrange(width: number, height: number, narrow: boolean): void {
-        const rect = UiKit.rectOf(this.root), top = narrow ? 112 : 50;
+        const rect = UiKit.rectOf(this.root), top = narrow ? 112 : 50, buttons = 76;
+        const tallest = narrow ? 250 : 430;
         rect.position = { x: -14, y: top };
-        rect.size = { x: Math.min(250, Math.max(92, width * 0.24)), y: Math.max(80, Math.min(narrow ? 250 : 430, height - top - 76)) };
+        rect.size = { x: clamp(width * 0.24, 92, 250), y: clamp(height - top - buttons, 80, tallest) };
     }
+}
+
+function clamp(value: number, min: number, max: number): number {
+    return Math.max(min, Math.min(max, value));
 }
 
 /** What is on the map. */
@@ -68,7 +73,7 @@ class MapDrawing extends UiElement {
     override paint(painter: UiPainter, node: UiNode): void {
         const { stage, target, parts } = this._game;
         if (!target || stage === "menu" || node.width < 8 || node.height < 8) return;
-        this.look(node, painter.pixels);
+        this.prepare(node, painter.pixels);
         // A long line stops at the edge of the map.
         const inside = { ...node, clip: painter.within(node, 0) }, pen = this._pen.use(painter, inside);
         painter.use(inside);
@@ -76,26 +81,46 @@ class MapDrawing extends UiElement {
         for (const spot of parts.hole.targets) this.drawTarget(pen, spot);
         if (stage === "aim" || stage === "swing") this.drawAim(pen);
         if (parts.hole.flag) this.drawFlag(pen, this.toMap(target.field.cup));
+        this.drawWaiting(pen);
         this.drawBall(pen);
     }
 
-    /** Picks what to show, and paints the course when that changed. The view stays put while the ball moves. */
-    private look(node: UiNode, pixels: number): void {
-        const { _game: game } = this, { hole, ball } = game.parts, { field, fairway } = game.target;
-        const width = Math.round(node.width * pixels), height = Math.round(node.height * pixels), size = `${width}x${height}`;
-        const moving = game.stage === "swing" || game.stage === "flight" || game.stage === "result";
-        if (this._course && moving && this._painted.startsWith(size)) return;
-        const near = !hole.targets.length && game.metresLeft < NEAR, { x, z } = ball.spot;
-        const key = near ? `${size} ${x.toFixed(2)} ${z.toFixed(2)}` : `${size} hole`;
-        if (key === this._painted) return;
-        this._painted = key;
+    /** Picks what to show, and paints the course when that changed. */
+    private prepare(node: UiNode, pixels: number): void {
+        const width = Math.round(node.width * pixels), height = Math.round(node.height * pixels);
+        const size = `${width}x${height}`;
+        // The view stays put while the ball moves.
+        const moving = ["swing", "flight", "result"].includes(this._game.stage);
+        if (moving && this._course && this._painted.startsWith(size)) return;
+
+        const { x, z } = this._game.parts.ball.spot;
+        const near = this.isNearFlag;
+        const wanted = near ? `${size} ${x.toFixed(2)} ${z.toFixed(2)}` : `${size} hole`;
+        if (wanted === this._painted) return;
+        this._painted = wanted;
         this._unit = node.width / width;
-        const goal = hole.targets.length ? hole.targets[hole.targets.length - 1] : field.cup;
-        this._view = near
-            ? MapView.around([ball.spot, field.cup], field.cup, Math.max(4, game.metresLeft * NEAR_MARGIN), width, height)
-            : MapView.around([hole.tee, ...fairway, ...hole.targets, goal], goal, MARGIN, width, height);
+        this._view = near ? this.viewOfLastMetres(width, height) : this.viewOfHole(width, height);
         this._course?.destroy();
-        this._course = paintCourse(field, this._view);
+        this._course = paintCourse(this._game.target.field, this._view);
+    }
+
+    private get isNearFlag(): boolean {
+        const isRange = this._game.parts.hole.targets.length > 0;
+        return !isRange && this._game.metresLeft < NEAR;
+    }
+
+    /** The ball and the flag, close. */
+    private viewOfLastMetres(width: number, height: number): MapView {
+        const { parts, target, metresLeft } = this._game, { cup } = target.field;
+        const margin = Math.max(4, metresLeft * NEAR_MARGIN);
+        return MapView.around([parts.ball.spot, cup], cup, margin, width, height);
+    }
+
+    /** All of the hole, from the tee to the flag, or to the last target of the range. */
+    private viewOfHole(width: number, height: number): MapView {
+        const { parts, target } = this._game, { tee, targets } = parts.hole;
+        const goal = targets.length ? targets[targets.length - 1] : target.field.cup;
+        return MapView.around([tee, ...target.fairway, ...targets, goal], goal, MARGIN, width, height);
     }
 
     private toMap(spot: Spot): Point {
@@ -104,10 +129,11 @@ class MapDrawing extends UiElement {
     }
 
     private drawAim(pen: Pen): void {
-        const { stance, parts } = this._game, points = [parts.ball.spot, ...stance.reach].map((spot) => this.toMap(spot));
-        for (const [width, color] of [[5, [1, 1, 1, 0.8]], [3, BLUE]] as [number, Ink][]) {
-            for (let i = 1; i < points.length; i++) pen.line(points[i - 1], points[i], width, color);
-        }
+        const { stance, parts } = this._game;
+        const points = [parts.ball.spot, ...stance.reach].map((spot) => this.toMap(spot));
+        // A blue line with a white edge, and a dot at each marked power but the last.
+        pen.path(points, 5, [1, 1, 1, 0.8]);
+        pen.path(points, 3, BLUE);
         for (const at of points.slice(1, -1)) pen.dot(at, 2.8, WHITE, 0.8);
         pen.diamond(this.toMap(parts.marker.spot), 7, GOLD);
     }
@@ -119,6 +145,15 @@ class MapDrawing extends UiElement {
         else pen.dot(at, 3.5, WHITE, 1);
     }
 
+    /** The balls of the others, in their colours. */
+    private drawWaiting(pen: Pen): void {
+        const { match, parts } = this._game;
+        for (const { player, spot } of match.waiting) {
+            const [red, green, blue] = parts.colors.of(player);
+            pen.dot(this.toMap(spot), 3.5, [red, green, blue, 1], 1);
+        }
+    }
+
     private drawFlag(pen: Pen, cup: Point): void {
         const [x, y] = cup, top = y - 26;
         pen.dot(cup, 2.5, [0.13, 0.13, 0.13, 1]);
@@ -127,7 +162,12 @@ class MapDrawing extends UiElement {
     }
 
     private drawTarget(pen: Pen, target: Spot): void {
-        const at = this.toMap(target), scale = this._view.scale * this._unit;
-        [...RINGS].reverse().forEach(({ radius }, i) => pen.dot(at, Math.max((3 - i) * 1.5, radius * scale), [CYAN, YELLOW, PINK][i], 1));
+        const at = this.toMap(target), unitsPerMetre = this._view.scale * this._unit;
+        const colors = [CYAN, YELLOW, PINK];
+        // From the widest ring to the smallest, each over the one before.
+        [...RINGS].reverse().forEach(({ radius }, i) => {
+            const smallest = (colors.length - i) * 1.5;
+            pen.dot(at, Math.max(smallest, radius * unitsPerMetre), colors[i], 1);
+        });
     }
 }

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- "Golf": particles for the grass, the sand, the water, the leaves and the bark, confetti in the cup and fireworks for the best shots. They are in one prefab, `Effects`. Needs engine 9.10.0.
+
+### Changed
+
+- "Golf", with more than one player: everyone plays a first shot, then it is the turn of the ball farthest from the flag, and the best on a hole starts the next one. The balls of the others are seen on the course and on the minimap, in their colours.
+- "Golf": its scripts are easier to read, and the camera stays above the water when the ball sinks.
+
 ## 1.13.0 (2026-12-26)
 
 ### Changed

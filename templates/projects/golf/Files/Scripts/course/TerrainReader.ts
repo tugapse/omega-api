@@ -1,5 +1,5 @@
 import { TerrainBehaviour, TerrainVegetationBehaviour } from "omega-game-engine";
-import { GroundGrid } from "../rules/GroundGrid";
+import { GridArea, GroundGrid } from "../rules/GroundGrid";
 import { Surface } from "../rules/surfaces";
 import { Tree } from "../rules/trees";
 
@@ -20,17 +20,27 @@ export class TerrainReader {
 
     /** The ground, with what lies on it: `over` says when a spot is something else than its layer. */
     ground(over: (x: number, y: number, z: number) => Surface | null): GroundGrid {
-        const { size, resolution, splatResolution } = this.terrain.settings;
-        const cells = this.terrain.grid.all();
-        const [ox, , oz] = this.terrain.transform.worldPosition;
-        const left = Math.min(...cells.map((c) => c.cx)), far = Math.min(...cells.map((c) => c.cz));
-        const right = Math.max(...cells.map((c) => c.cx)) + 1, near = Math.max(...cells.map((c) => c.cz)) + 1;
-        const area = {
-            x: ox + left * size, z: oz + far * size, width: (right - left) * size, length: (near - far) * size,
-            heightStep: size / resolution, surfaceStep: size / splatResolution,
-        };
+        const [terrainX, , terrainZ] = this.terrain.transform.worldPosition;
         const height = (x: number, z: number) => this.terrain.heightAt(x, z) ?? 0;
-        return new GroundGrid(area, height, (x, z) => over(x, height(x, z), z) ?? this.paintedSurface(x - ox, z - oz));
+        const surface = (x: number, z: number) => over(x, height(x, z), z) ?? this.paintedSurface(x - terrainX, z - terrainZ);
+        return new GroundGrid(this.area(), height, surface);
+    }
+
+    /** The rectangle that has all the cells of the terrain. */
+    private area(): GridArea {
+        const { size, resolution, splatResolution } = this.terrain.settings;
+        const [terrainX, , terrainZ] = this.terrain.transform.worldPosition;
+        const cells = this.terrain.grid.all();
+        const columns = cells.map((cell) => cell.cx), rows = cells.map((cell) => cell.cz);
+        const firstColumn = Math.min(...columns), firstRow = Math.min(...rows);
+        return {
+            x: terrainX + firstColumn * size,
+            z: terrainZ + firstRow * size,
+            width: (Math.max(...columns) + 1 - firstColumn) * size,
+            length: (Math.max(...rows) + 1 - firstRow) * size,
+            heightStep: size / resolution,
+            surfaceStep: size / splatResolution,
+        };
     }
 
     private paintedSurface(x: number, z: number): Surface {

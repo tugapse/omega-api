@@ -46,19 +46,24 @@ export class GroundGrid implements Ground {
     }
 
     height(x: number, z: number): number {
-        const u = Math.max(0, Math.min(this.columns - 1.000001, (x - this.area.x) / this.area.heightStep));
-        const v = Math.max(0, Math.min(this.rows - 1.000001, (z - this.area.z) / this.area.heightStep));
-        const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j;
-        const at = j * this.columns + i, h = this.heights;
-        const near = h[at] * (1 - fu) + h[at + 1] * fu;
-        const far = h[at + this.columns] * (1 - fu) + h[at + this.columns + 1] * fu;
-        return near * (1 - fv) + far * fv;
+        // The place on the grid. Its whole part is a corner; the rest is how far it is to the next one.
+        const column = Math.max(0, Math.min(this.columns - 1.000001, (x - this.area.x) / this.area.heightStep));
+        const row = Math.max(0, Math.min(this.rows - 1.000001, (z - this.area.z) / this.area.heightStep));
+        const right = column - Math.floor(column), down = row - Math.floor(row);
+        const corner = Math.floor(row) * this.columns + Math.floor(column), below = corner + this.columns;
+
+        // Between the four corners around it.
+        const { heights } = this;
+        const upper = heights[corner] * (1 - right) + heights[corner + 1] * right;
+        const lower = heights[below] * (1 - right) + heights[below + 1] * right;
+        return upper * (1 - down) + lower * down;
     }
 
     normal(x: number, z: number, out: number[]): number[] {
-        const e = this.area.heightStep / 4;
-        const dx = (this.height(x + e, z) - this.height(x - e, z)) / (2 * e);
-        const dz = (this.height(x, z + e) - this.height(x, z - e)) / (2 * e);
+        // How much it rises over a short way in x, and in z.
+        const step = this.area.heightStep / 4;
+        const dx = (this.height(x + step, z) - this.height(x - step, z)) / (2 * step);
+        const dz = (this.height(x, z + step) - this.height(x, z - step)) / (2 * step);
         const length = Math.hypot(dx, 1, dz);
         out[0] = -dx / length;
         out[1] = 1 / length;
