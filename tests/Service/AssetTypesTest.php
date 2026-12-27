@@ -58,4 +58,12 @@ final class AssetTypesTest extends TestCase
         // The compiled graph the game reads is plain JSON.
         self::assertSame('text', AssetTypes::assetType('Shaders/Lava.shader.json'));
     }
+
+    public function testVisualScriptsAreTextJsonDocuments(): void
+    {
+        self::assertSame('vscript', AssetTypes::assetType('Scripts/Spinner.vscript'));
+        self::assertTrue(AssetTypes::isValidAssetType('vscript'));
+        self::assertTrue(AssetTypes::isText('Scripts/Spinner.vscript'));
+        self::assertSame('application/json', AssetTypes::mimeType('Scripts/Spinner.vscript'));
+    }
 }
