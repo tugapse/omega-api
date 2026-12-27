@@ -26,6 +26,14 @@ export class Pen {
         }, (-Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI);
     }
 
+    /** Lines from each point to the next. Where one is null the line breaks. */
+    path(points: readonly (Point | null)[], width: number, color: Ink): void {
+        for (let i = 1; i < points.length; i++) {
+            const from = points[i - 1], to = points[i];
+            if (from && to) this.line(from, to, width, color);
+        }
+    }
+
     dot([x, y]: Point, radius: number, color: Ink, border = 0): void {
         const r = radius + border;
         this.painter.box({ x: x - r, y: y - r, width: 2 * r, height: 2 * r, radius: r, color, border, borderColor: [0, 0, 0, 0.55] });
@@ -45,25 +53,43 @@ export class Pen {
     }
 
     /** The picture of a polygon with a dark edge. Its corners go from -1 to 1. */
-    static polygon(corners: readonly Point[], [r, g, b]: Ink): Texture {
-        const pixels = new Uint8Array(SIZE * SIZE * 4), edge = 0.13, soft = 2.5 / SIZE;
-        for (let i = 0; i < SIZE * SIZE; i++) {
-            const at: Point = [((i % SIZE) + 0.5) / SIZE * 2 - 1, (Math.floor(i / SIZE) + 0.5) / SIZE * 2 - 1];
-            const inside = Pen.depth(corners, at), light = Math.min(1, Math.max(0, (inside - edge) / soft + 0.5));
-            pixels.set([r * light * 255, g * light * 255, b * light * 255, Math.min(1, Math.max(0, inside / soft + 0.5)) * 255], i * 4);
+    static polygon(corners: readonly Point[], [red, green, blue]: Ink): Texture {
+        const edge = 0.13, softness = 2.5 / SIZE;
+        // From 0 to 1 where the depth goes past a limit, with no jagged steps.
+        const past = (depth: number, limit: number) => Math.min(1, Math.max(0, (depth - limit) / softness + 0.5));
+        const toShape = (pixel: number) => ((pixel + 0.5) / SIZE) * 2 - 1;
+
+        const pixels = new Uint8Array(SIZE * SIZE * 4);
+        for (let y = 0; y < SIZE; y++) {
+            for (let x = 0; x < SIZE; x++) {
+                const depth = Pen.depth(corners, [toShape(x), toShape(y)]);
+                const light = past(depth, edge), alpha = past(depth, 0);
+                pixels.set([red * light * 255, green * light * 255, blue * light * 255, alpha * 255], (y * SIZE + x) * 4);
+            }
         }
         return Texture.create(Resources.for().gl!, SIZE, SIZE, pixels);
     }
 
-    /** How far inside a polygon a point is; negative outside. */
-    private static depth(corners: readonly Point[], [x, y]: Point): number {
-        let inside = false, nearest = Infinity;
-        corners.forEach(([x1, y1], i) => {
-            const [x0, y0] = corners[(i || corners.length) - 1], dx = x1 - x0, dy = y1 - y0;
-            const t = Math.min(1, Math.max(0, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy)));
-            nearest = Math.min(nearest, Math.hypot(x - x0 - dx * t, y - y0 - dy * t));
-            if (y0 > y !== y1 > y && x < x0 + ((y - y0) / dy) * dx) inside = !inside;
+    /** How far inside a polygon a point is: the distance to its nearest side, negative outside. */
+    private static depth(corners: readonly Point[], point: Point): number {
+        let isInside = false, nearest = Infinity;
+        corners.forEach((to, i) => {
+            const from = corners[(i + corners.length - 1) % corners.length];
+            nearest = Math.min(nearest, Pen.distanceToSide(from, to, point));
+            // A line to the left from a point inside crosses the sides an odd number of times.
+            if (Pen.isCrossed(from, to, point)) isInside = !isInside;
         });
-        return inside ? nearest : -nearest;
+        return isInside ? nearest : -nearest;
+    }
+
+    private static distanceToSide([x0, y0]: Point, [x1, y1]: Point, [x, y]: Point): number {
+        const dx = x1 - x0, dy = y1 - y0;
+        const along = Math.min(1, Math.max(0, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy)));
+        return Math.hypot(x - x0 - dx * along, y - y0 - dy * along);
+    }
+
+    private static isCrossed([x0, y0]: Point, [x1, y1]: Point, [x, y]: Point): boolean {
+        const isAtHeight = y0 > y !== y1 > y;
+        return isAtHeight && x < x0 + ((y - y0) / (y1 - y0)) * (x1 - x0);
     }
 }

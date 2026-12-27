@@ -52,13 +52,15 @@ export class AimStage extends Stage {
 
     protected override update(): void {
         if (this.mine) return;
-        if (!this.plan) {
-            if (this.time > CPU_THINKS_AT) this.think();
-            return;
-        }
+        if (this.plan) this.playPlan(this.plan);
+        else if (this.time > CPU_THINKS_AT) this.think();
+    }
+
+    /** The computer's swing: back for a while, then the ball. */
+    private playPlan({ swing }: CpuPlan): void {
         const back = (this.time - CPU_SWINGS_AT) / CPU_BACKSWING;
-        if (back >= 1) this.game.hit(this.plan.swing);
-        else if (back > 0) this.game.stance.takeBack(back * this.plan.swing.power);
+        if (back >= 1) this.game.hit(swing);
+        else if (back > 0) this.game.stance.takeBack(back * swing.power);
     }
 
     /** A little every frame, until it knows what to play. */

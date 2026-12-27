@@ -9,18 +9,22 @@ export class MapView {
 
     /** Shows all these spots and `margin` metres around them, going up from the first one to `goal`. */
     static around(spots: readonly Spot[], goal: Spot, margin: number, width: number, height: number): MapView {
-        const [from] = spots, up = directionTo(from, goal);
-        const across = spots.map((spot) => MapView.turned(spot, from, up)[0]), along = spots.map((spot) => MapView.turned(spot, from, up)[1]);
-        const left = Math.min(...across), right = Math.max(...across), low = Math.min(...along), high = Math.max(...along);
-        const scale = Math.min(width / (right - left + 2 * margin), height / (high - low + 2 * margin));
-        const centre = spotAlong(spotAlong(from, up, (low + high) / 2), up + Math.PI / 2, (left + right) / 2);
+        const from = spots[0], up = directionTo(from, goal);
+        const places = spots.map((spot) => MapView.turned(spot, from, up));
+        const rights = places.map(([right]) => right), aheads = places.map(([, ahead]) => ahead);
+        const left = Math.min(...rights), right = Math.max(...rights);
+        const nearest = Math.min(...aheads), farthest = Math.max(...aheads);
+
+        const scale = Math.min(width / (right - left + 2 * margin), height / (farthest - nearest + 2 * margin));
+        const halfway = spotAlong(from, up, (nearest + farthest) / 2);
+        const centre = spotAlong(halfway, up + Math.PI / 2, (left + right) / 2);
         return new MapView(width, height, centre, up, scale);
     }
 
-    /** Metres to the right and ahead of `from`. */
+    /** Where a spot is seen from `from`, looking `up`: metres to the right, and metres ahead. */
     private static turned(spot: Spot, from: Spot, up: number): [number, number] {
-        const dx = spot.x - from.x, dz = spot.z - from.z, s = Math.sin(up), c = Math.cos(up);
-        return [dx * c + dz * s, dx * s - dz * c];
+        const dx = spot.x - from.x, dz = spot.z - from.z, sin = Math.sin(up), cos = Math.cos(up);
+        return [dx * cos + dz * sin, dx * sin - dz * cos];
     }
 
     toMap(spot: Spot): [number, number] {
@@ -29,8 +33,9 @@ export class MapView {
     }
 
     toCourse(x: number, y: number): Spot {
-        const right = (x - this.width / 2) / this.scale, ahead = (this.height / 2 - y) / this.scale, s = Math.sin(this.up), c = Math.cos(this.up);
-        return { x: this.centre.x + right * c + ahead * s, z: this.centre.z + right * s - ahead * c };
+        const right = (x - this.width / 2) / this.scale, ahead = (this.height / 2 - y) / this.scale;
+        const sin = Math.sin(this.up), cos = Math.cos(this.up);
+        return { x: this.centre.x + right * cos + ahead * sin, z: this.centre.z + right * sin - ahead * cos };
     }
 
     /** A direction of the course as an angle on the map, clockwise from its up. */

@@ -1,5 +1,5 @@
 import {
-    Animator, ClassMetadata, ClassType, Color, MeshRendererBehaviour, SceneEntity, ScriptBehaviour, Signal, Transform,
+    Animator, ClassMetadata, ClassType, Color, MeshRendererBehaviour, ScriptBehaviour, Signal, Transform,
     header, hidden, range, tooltip, unit,
 } from "omega-game-engine";
 import { ClubId } from "../rules/clubs";
@@ -92,8 +92,11 @@ export class Golfer extends ScriptBehaviour {
         // Acts the impact once, to fit the club to the hands' height and see where its head is.
         this.pose(this.impact);
         this.fit();
-        const [hx, , hz] = this.part(CLUB_LOOKS[club].head).worldPosition, [px, , pz] = this.transform.worldPosition;
-        const x = ball.x + px - hx - Math.sin(aim) * REACH, z = ball.z + pz - hz + Math.cos(aim) * REACH;
+        const [headX, , headZ] = this.part(CLUB_LOOKS[club].head).worldPosition;
+        const [bodyX, , bodyZ] = this.transform.worldPosition;
+        // The head goes just behind the ball, and the body stays as far from the head as it is now.
+        const x = ball.x - Math.sin(aim) * REACH + (bodyX - headX);
+        const z = ball.z + Math.cos(aim) * REACH + (bodyZ - headZ);
         this.transform.setLocalPosition(x, ground.height(x, z), z);
         this.rest();
     }
@@ -112,7 +115,8 @@ export class Golfer extends ScriptBehaviour {
 
     /** Brings the club down to the ball, from wherever it is. */
     swing(power: number): void {
-        if (this._animator.currentClip !== this._animator.clipList[this.clip]) this.takeBack(Math.max(0.3, power));
+        const isClubUp = this._animator.currentClip === this._animator.clipList[this.clip];
+        if (!isClubUp) this.takeBack(Math.max(0.3, power));
         this._down = { from: this._animator.time, time: 0 };
     }
 
@@ -137,6 +141,7 @@ export class Golfer extends ScriptBehaviour {
         if (!down || !this._animator.active) return;
         down.time += dt;
         const share = Math.min(1, down.time / this.downswing);
+        // Squared: it starts slowly and is fastest at the ball.
         this._animator.time = down.from + (this.impact - down.from) * share * share;
         if (share < 1) return;
         this._down = null;
@@ -169,14 +174,12 @@ export class Golfer extends ScriptBehaviour {
     /** Only the head of the club in hand is seen. */
     private showHead(): void {
         const head = this.parent.findChild(this.headName)!;
-        for (const part of this.children(head)) part.show = part.name === CLUB_LOOKS[this._club].head;
+        for (const part of head.tree()) {
+            if (part !== head) part.show = part.name === CLUB_LOOKS[this._club].head;
+        }
     }
 
     private part(name: string): Transform {
         return this.parent.findChild(name)!.transform;
-    }
-
-    private children(entity: SceneEntity): SceneEntity[] {
-        return entity.tree().filter((part) => part !== entity);
     }
 }

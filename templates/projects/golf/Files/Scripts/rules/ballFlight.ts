@@ -81,11 +81,11 @@ export function isMoving(ball: BallState): boolean {
 
 /** Starts a shot from a ball at rest. */
 export function hit(ball: BallState, shot: Shot): void {
-    const along = Math.cos(shot.launch) * shot.speed;
-    const fx = Math.sin(shot.direction), fz = -Math.cos(shot.direction);
+    const forwardX = Math.sin(shot.direction), forwardZ = -Math.cos(shot.direction);
+    const levelSpeed = Math.cos(shot.launch) * shot.speed, upSpeed = Math.sin(shot.launch) * shot.speed;
     Object.assign(ball, {
-        vel: [fx * along, Math.sin(shot.launch) * shot.speed, fz * along],
-        spin: [-fz * shot.backspin, -shot.sidespin, fx * shot.backspin],
+        vel: [forwardX * levelSpeed, upSpeed, forwardZ * levelSpeed],
+        spin: [-forwardZ * shot.backspin, -shot.sidespin, forwardX * shot.backspin],
         phase: shot.launch < 0.02 ? "rolling" : "flying",
         time: 0, landed: null, trunkHits: 0, inLeaves: 0, lipped: false,
     });
@@ -98,8 +98,8 @@ export function stepBall(ball: BallState, field: Playfield, dt = BALL.step): voi
     if (ball.phase === "flying") fly(ball, field, dt);
     else roll(ball, field, dt);
     if (field.trees) hitTrees(ball, field.trees, dt);
-    const { pos } = ball;
-    if ((ball.phase === "rest" || ball.phase === "rolling") && field.ground.surface(pos[0], pos[2]) === "out") stop(ball, "out");
+    const onGround = ball.phase === "rest" || ball.phase === "rolling";
+    if (onGround && field.ground.surface(ball.pos[0], ball.pos[2]) === "out") stop(ball, "out");
 }
 
 function stop(ball: BallState, phase: BallPhase): void {
@@ -108,102 +108,145 @@ function stop(ball: BallState, phase: BallPhase): void {
     ball.spin.fill(0);
 }
 
-/** Gravity, drag, and the lift of a spinning ball. */
+// --- In the air ---
+
 function fly(ball: BallState, field: Playfield, dt: number): void {
-    const { pos: p, vel: v, spin: s } = ball;
-    const air = [v[0] - (field.wind?.x ?? 0), v[1], v[2] - (field.wind?.z ?? 0)];
-    const speed = Math.hypot(...air);
-    const push = (0.5 * BALL.air * Math.PI * BALL.radius * BALL.radius * speed * speed) / BALL.mass;
-    const acceleration = [0, -BALL.gravity, 0];
-    if (speed > 1e-6) {
-        for (let k = 0; k < 3; k++) acceleration[k] -= (push * BALL.drag * air[k]) / speed;
-        const spin = Math.hypot(...s);
-        const lift = Math.min(BALL.maxLift, (BALL.liftPerSpin * BALL.radius * spin) / speed);
-        const side = [s[1] * air[2] - s[2] * air[1], s[2] * air[0] - s[0] * air[2], s[0] * air[1] - s[1] * air[0]];
-        const length = Math.hypot(...side);
-        if (length > 1e-9) for (let k = 0; k < 3; k++) acceleration[k] += (push * lift * side[k]) / length;
+    const { pos, vel, spin } = ball;
+    const acceleration = airForces(vel, spin, field.wind);
+    const spinKept = Math.pow(0.5, dt / BALL.spinHalfLife);
+    for (let axis = 0; axis < 3; axis++) {
+        vel[axis] += acceleration[axis] * dt;
+        pos[axis] += vel[axis] * dt;
+        spin[axis] *= spinKept;
     }
-    const decay = Math.pow(0.5, dt / BALL.spinHalfLife);
-    for (let k = 0; k < 3; k++) {
-        v[k] += acceleration[k] * dt;
-        p[k] += v[k] * dt;
-        s[k] *= decay;
-    }
-    const floor = field.ground.height(p[0], p[2]) + BALL.radius;
-    if (p[1] > floor) return;
-    p[1] = floor;
-    ball.landed ??= [...p];
+
+    const floor = field.ground.height(pos[0], pos[2]) + BALL.radius;
+    if (pos[1] > floor) return;
+    pos[1] = floor;
+    ball.landed ??= [...pos];
     touchDown(ball, field);
 }
 
+/** Gravity, the drag of the air, and the lift of a spinning ball. An acceleration, in m/s². */
+function airForces(vel: number[], spin: number[], wind: Spot = STILL_AIR): number[] {
+    const acceleration = [0, -BALL.gravity, 0];
+    // What counts is how fast it goes through the air, and the air may be moving.
+    const air = [vel[0] - wind.x, vel[1], vel[2] - wind.z];
+    const speed = Math.hypot(...air);
+    if (speed <= 1e-6) return acceleration;
+
+    const crossSection = Math.PI * BALL.radius * BALL.radius;
+    const push = (0.5 * BALL.air * crossSection * speed * speed) / BALL.mass;
+    const drag = push * BALL.drag;
+    for (let axis = 0; axis < 3; axis++) acceleration[axis] -= (drag * air[axis]) / speed;
+
+    // The lift goes across both the axis of the spin and the way of the ball: up with backspin, sideways with sidespin.
+    const side = [spin[1] * air[2] - spin[2] * air[1], spin[2] * air[0] - spin[0] * air[2], spin[0] * air[1] - spin[1] * air[0]];
+    const sideLength = Math.hypot(...side);
+    if (sideLength <= 1e-9) return acceleration;
+    const spinRatio = (BALL.radius * Math.hypot(...spin)) / speed;
+    const lift = push * Math.min(BALL.maxLift, BALL.liftPerSpin * spinRatio);
+    for (let axis = 0; axis < 3; axis++) acceleration[axis] += (lift * side[axis]) / sideLength;
+    return acceleration;
+}
+
+const STILL_AIR: Spot = { x: 0, z: 0 };
 const normal = [0, 1, 0];
 
 /** The ball meets the ground in flight: it bounces, or starts to roll. */
 function touchDown(ball: BallState, field: Playfield): void {
-    const { pos: p, vel: v, spin } = ball;
-    const surface = field.ground.surface(p[0], p[2]);
+    const { pos, vel, spin } = ball;
+    const surface = field.ground.surface(pos[0], pos[2]);
     if (surface === "water") return stop(ball, "water");
-    const n = field.ground.normal(p[0], p[2], normal);
-    const into = v[0] * n[0] + v[1] * n[1] + v[2] * n[2];
-    if (into >= 0) return;
-    if (cupDistance(p, field) < BALL.cupRadius && -into < 4) return drop(ball, field);
-    const feel = FEEL[surface];
+
+    const up = field.ground.normal(pos[0], pos[2], normal);
+    // The speed away from the ground: below 0 it goes into it.
+    const upSpeed = dot(vel, up);
+    if (upSpeed >= 0) return;
+    if (metresToCup(pos, field) < BALL.cupRadius && -upSpeed < 4) return drop(ball, field);
+
+    const { bounceKeep, restitution } = FEEL[surface];
     // Backspin bites: the faster it spins, the more speed along the ground it takes.
-    const keep = feel.bounceKeep * (1 - 0.6 * Math.min(1, Math.hypot(spin[0], spin[2]) / 900));
-    const out = -into * feel.restitution;
-    for (let k = 0; k < 3; k++) {
-        v[k] = (v[k] - into * n[k]) * keep + n[k] * out;
-        spin[k] *= 0.4;
+    const kept = bounceKeep * (1 - 0.6 * spinShare(spin, 900));
+    const bounceSpeed = -upSpeed * restitution;
+    for (let axis = 0; axis < 3; axis++) {
+        const alongGround = vel[axis] - upSpeed * up[axis];
+        vel[axis] = alongGround * kept + up[axis] * bounceSpeed;
+        spin[axis] *= 0.4;
     }
-    if (out >= BALL.rollBelow) return;
-    // From skidding to rolling it keeps 5/7 of its speed, and less with backspin left.
-    ball.phase = "rolling";
-    const along = v[0] * n[0] + v[1] * n[1] + v[2] * n[2];
-    const check = (5 / 7) * (1 - 0.6 * Math.min(1, Math.hypot(spin[0], spin[2]) / 250));
-    for (let k = 0; k < 3; k++) v[k] = (v[k] - along * n[k]) * check;
+    if (bounceSpeed < BALL.rollBelow) startRolling(ball, up);
 }
 
-/** The slope pulls the ball (5/7 of g for a rolling sphere) and the surface slows it. */
+/** From skidding to rolling it keeps 5/7 of its speed, and less with backspin left. */
+function startRolling(ball: BallState, up: number[]): void {
+    const { vel, spin } = ball;
+    const kept = (5 / 7) * (1 - 0.6 * spinShare(spin, 250));
+    const upSpeed = dot(vel, up);
+    ball.phase = "rolling";
+    for (let axis = 0; axis < 3; axis++) vel[axis] = (vel[axis] - upSpeed * up[axis]) * kept;
+}
+
+/** How much backspin it has: 1 at `most` rad/s and above. */
+function spinShare(spin: number[], most: number): number {
+    return Math.min(1, Math.hypot(spin[0], spin[2]) / most);
+}
+
+function dot(a: number[], b: number[]): number {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+// --- On the ground ---
+
+/** The slope pulls the ball (5/7 of gravity, for a rolling sphere) and the surface slows it. */
 function roll(ball: BallState, field: Playfield, dt: number): void {
-    const { pos: p, vel: v } = ball;
-    const surface = field.ground.surface(p[0], p[2]);
+    const { pos, vel } = ball;
+    const surface = field.ground.surface(pos[0], pos[2]);
     if (surface === "water") return stop(ball, "water");
-    const n = field.ground.normal(p[0], p[2], normal);
-    const pull = [BALL.gravity * n[1] * n[0] * (5 / 7), BALL.gravity * n[1] * n[2] * (5 / 7)];
-    const speed = Math.hypot(v[0], v[2]), slowing = FEEL[surface].rolling;
+
+    const up = field.ground.normal(pos[0], pos[2], normal);
+    const pullX = BALL.gravity * up[1] * up[0] * (5 / 7), pullZ = BALL.gravity * up[1] * up[2] * (5 / 7);
+    const speed = Math.hypot(vel[0], vel[2]), slowing = FEEL[surface].rolling;
     const kept = speed > 1e-6 ? 1 - Math.min(speed, slowing * dt) / speed : 1;
-    v[0] = v[0] * kept + pull[0] * dt;
-    v[2] = v[2] * kept + pull[1] * dt;
-    p[0] += v[0] * dt;
-    p[2] += v[2] * dt;
-    const floor = field.ground.height(p[0], p[2]) + BALL.radius;
-    v[1] = (floor - p[1]) / dt;
-    // Over a crest, faster than the ground falls away: it takes off again.
-    if (v[1] < -0.5 && speed > 3) {
+    vel[0] = vel[0] * kept + pullX * dt;
+    vel[2] = vel[2] * kept + pullZ * dt;
+    pos[0] += vel[0] * dt;
+    pos[2] += vel[2] * dt;
+
+    const floor = field.ground.height(pos[0], pos[2]) + BALL.radius;
+    vel[1] = (floor - pos[1]) / dt;
+    const overCrest = vel[1] < -0.5 && speed > 3;
+    if (overCrest) {
+        // The ground falls away faster than the ball: it takes off again.
         ball.phase = "flying";
-        v[1] = 0;
+        vel[1] = 0;
         return;
     }
-    p[1] = floor;
-    const d = cupDistance(p, field);
-    if (d < BALL.cupRadius) {
+    pos[1] = floor;
+
+    if (metresToCup(pos, field) < BALL.cupRadius) {
         if (speed < BALL.cupCatch) return drop(ball, field);
-        if (!ball.lipped && speed > 1e-6) lipOut(ball, field, d);
+        if (!ball.lipped && speed > 1e-6) lipOut(ball, field);
     }
-    if (Math.hypot(v[0], v[2]) < BALL.restBelow && Math.hypot(...pull) < slowing) stop(ball, "rest");
+    const isSlow = Math.hypot(vel[0], vel[2]) < BALL.restBelow;
+    const slopeHolds = Math.hypot(pullX, pullZ) < slowing;
+    if (isSlow && slopeHolds) stop(ball, "rest");
 }
 
-/** Too fast for the cup: it turns away from the centre and loses some speed, once. */
-function lipOut(ball: BallState, field: Playfield, d: number): void {
+// --- The cup ---
+
+/** Too fast for the cup: it turns away from the middle of it and loses some speed, once. */
+function lipOut(ball: BallState, field: Playfield): void {
+    const { pos, vel } = ball, { cup } = field;
     ball.lipped = true;
-    const { pos: p, vel: v } = ball;
-    const side = v[0] * (p[2] - field.cup.z) - v[2] * (p[0] - field.cup.x) >= 0 ? 1 : -1;
-    const turn = side * 0.25 * (1 - d / BALL.cupRadius), c = Math.cos(turn) * 0.7, s = Math.sin(turn) * 0.7;
-    [v[0], v[2]] = [v[0] * c - v[2] * s, v[0] * s + v[2] * c];
+    const passesOnRight = vel[0] * (pos[2] - cup.z) - vel[2] * (pos[0] - cup.x) >= 0;
+    // The nearer to the middle, the more it turns. Radians.
+    const turn = (passesOnRight ? 1 : -1) * 0.25 * (1 - metresToCup(pos, field) / BALL.cupRadius);
+    const cos = Math.cos(turn) * 0.7, sin = Math.sin(turn) * 0.7;
+    [vel[0], vel[2]] = [vel[0] * cos - vel[2] * sin, vel[0] * sin + vel[2] * cos];
 }
 
-function cupDistance(p: number[], { cup }: Playfield): number {
-    return Math.hypot(p[0] - cup.x, p[2] - cup.z);
+function metresToCup(pos: number[], { cup }: Playfield): number {
+    return Math.hypot(pos[0] - cup.x, pos[2] - cup.z);
 }
 
 function drop(ball: BallState, { cup, ground }: Playfield): void {

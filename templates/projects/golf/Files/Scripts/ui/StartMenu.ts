@@ -10,7 +10,14 @@ import { Looks } from "./Looks";
 import { Screen } from "./Screen";
 import { UiKit } from "./UiKit";
 
-const NAME_LENGTH = 12;
+const NAME_LENGTH = 12, NAMES_PER_ROW = 2;
+
+/** What each row of buttons offers. */
+const MODE_OPTIONS = MODES.map((mode) => ({ text: mode.name, value: mode.id }));
+const COUNT_OPTIONS = Array.from({ length: MAX_PLAYERS }, (_, i) => ({ text: String(i + 1), value: i + 1 }));
+const CPU_OPTIONS: { text: string; value: CpuSkill | "" }[] = [
+    { text: "No", value: "" }, { text: "Easy", value: "easy" }, { text: "Medium", value: "medium" }, { text: "Hard", value: "hard" },
+];
 
 /** The first screen: the mode, who plays and against whom. It remembers the last choices. */
 export class StartMenu extends Screen {
@@ -30,24 +37,30 @@ export class StartMenu extends Screen {
         this.count = save.get("players", 1);
         this.typed = save.get<string[]>("names", []);
 
-        const { lime, cyan, muted } = Looks.INK, { card } = this;
-        const logo = kit.stack(card, "Logo", { direction: "row", gap: 10 });
-        kit.text(logo, "Omega", Looks.display(34, lime, Looks.glow(lime)));
-        kit.text(logo, "Golf", Looks.display(34, cyan, Looks.glow(cyan)));
-        const modes = new Choice<ModeId>(kit, card, "Game", MODES.map((m) => ({ text: m.name, value: m.id })), (id) => this.pickMode(id));
-        this.about = this.paragraph(muted);
-        const counts = Array.from({ length: MAX_PLAYERS }, (_, i) => ({ text: String(i + 1), value: i + 1 }));
-        this.players = new Choice<number>(kit, card, "Players", counts, (count) => this.pickCount(count));
+        const { card } = this;
+        this.addLogo();
+        const modes = new Choice<ModeId>(kit, card, "Game", MODE_OPTIONS, (id) => this.pickMode(id));
+        this.about = this.paragraph(Looks.INK.muted);
+        this.players = new Choice<number>(kit, card, "Players", COUNT_OPTIONS, (count) => this.pickCount(count));
         this.rows = [0, 1].map((i) => kit.stack(card, `Names ${i + 1}`, { direction: "row", gap: 6 }));
-        this.fields = Array.from({ length: MAX_PLAYERS }, (_, i) => this.nameField(this.rows[i >> 1], i, colors.of(i)));
-        const skills = [["No", ""], ["Easy", "easy"], ["Medium", "medium"], ["Hard", "hard"]] as const;
-        const cpus = new Choice<CpuSkill | "">(kit, card, "Against the computer", skills.map(([text, value]) => ({ text, value })), (cpu) => this.pickCpu(cpu));
+        this.fields = COUNT_OPTIONS.map((_, i) => {
+            const row = this.rows[Math.floor(i / NAMES_PER_ROW)];
+            return this.nameField(row, i, colors.of(i));
+        });
+        const cpus = new Choice<CpuSkill | "">(kit, card, "Against the computer", CPU_OPTIONS, (cpu) => this.pickCpu(cpu));
         kit.mainButton(card, "Play", () => this.play());
 
         modes.show(this.mode);
         cpus.show(this.cpu);
         this.pickMode(this.mode);
         this.pickCpu(this.cpu);
+    }
+
+    private addLogo(): void {
+        const { kit } = this, { lime, cyan } = Looks.INK;
+        const logo = kit.stack(this.card, "Logo", { direction: "row", gap: 10 });
+        kit.text(logo, "Omega", Looks.display(34, lime, Looks.glow(lime)));
+        kit.text(logo, "Golf", Looks.display(34, cyan, Looks.glow(cyan)));
     }
 
     private pickMode(id: ModeId): void {
@@ -69,7 +82,7 @@ export class StartMenu extends Screen {
         this.save.set("players", this.count);
         this.players.show(this.count);
         this.fields.forEach((field, i) => { field.active = i < this.count; });
-        this.rows.forEach((row, i) => { row.active = i * 2 < this.count; });
+        this.rows.forEach((row, i) => { row.active = i * NAMES_PER_ROW < this.count; });
     }
 
     /** Where a player writes their name, with a dot of their colour. */

@@ -45,32 +45,41 @@ export class Forest {
 
 /** Trunks turn the ball back; leaves slow it right down. */
 export function hitTrees(ball: BallState, forest: Forest, dt: number): void {
-    const { pos: p, vel: v } = ball;
-    for (const tree of forest.near(p[0], p[2])) {
-        const dx = p[0] - tree.x, dz = p[2] - tree.z, away = Math.hypot(dx, dz);
-        if (away < tree.trunkRadius && p[1] < tree.y + tree.trunkHeight) {
-            bounceOff(ball, tree, away > 1e-6 ? [dx / away, dz / away] : [1, 0]);
-            continue;
-        }
-        const up = (p[1] - tree.crownY) / tree.crownHeight, across = away / tree.crownRadius;
-        if (ball.phase !== "flying" || across * across + up * up > 1) continue;
-        const keep = Math.exp(-5 * dt);
-        for (let k = 0; k < 3; k++) {
-            v[k] *= keep;
-            ball.spin[k] *= keep;
-        }
-        ball.inLeaves++;
+    for (const tree of forest.near(ball.pos[0], ball.pos[2])) {
+        const [x, y, z] = ball.pos;
+        const fromTrunk = Math.hypot(x - tree.x, z - tree.z);
+        const hitsTrunk = fromTrunk < tree.trunkRadius && y < tree.y + tree.trunkHeight;
+        if (hitsTrunk) bounceOffTrunk(ball, tree);
+        else if (ball.phase === "flying" && isInCrown(tree, fromTrunk, y)) slowInLeaves(ball, dt);
     }
 }
 
-function bounceOff(ball: BallState, tree: Tree, [nx, nz]: [number, number]): void {
-    const { pos: p, vel: v } = ball;
-    p[0] = tree.x + nx * tree.trunkRadius;
-    p[2] = tree.z + nz * tree.trunkRadius;
-    const into = v[0] * nx + v[2] * nz;
-    if (into >= 0) return;
-    v[0] = (v[0] - 1.45 * into * nx) * 0.7;
-    v[1] *= 0.7;
-    v[2] = (v[2] - 1.45 * into * nz) * 0.7;
+/** The crown is a ball of leaves, taller or wider: an ellipsoid. */
+function isInCrown(tree: Tree, fromTrunk: number, y: number): boolean {
+    const across = fromTrunk / tree.crownRadius, up = (y - tree.crownY) / tree.crownHeight;
+    return across * across + up * up <= 1;
+}
+
+function slowInLeaves(ball: BallState, dt: number): void {
+    const keep = Math.exp(-5 * dt);
+    ball.vel = ball.vel.map((v) => v * keep);
+    ball.spin = ball.spin.map((s) => s * keep);
+    ball.inLeaves++;
+}
+
+function bounceOffTrunk(ball: BallState, tree: Tree): void {
+    const { pos, vel } = ball;
+    // Out of the trunk, level: from its middle to the ball.
+    const dx = pos[0] - tree.x, dz = pos[2] - tree.z, away = Math.hypot(dx, dz);
+    const [outX, outZ] = away > 1e-6 ? [dx / away, dz / away] : [1, 0];
+    pos[0] = tree.x + outX * tree.trunkRadius;
+    pos[2] = tree.z + outZ * tree.trunkRadius;
+
+    const outSpeed = vel[0] * outX + vel[2] * outZ;
+    // It is already on its way out.
+    if (outSpeed >= 0) return;
+    vel[0] = (vel[0] - 1.45 * outSpeed * outX) * 0.7;
+    vel[1] *= 0.7;
+    vel[2] = (vel[2] - 1.45 * outSpeed * outZ) * 0.7;
     ball.trunkHits++;
 }

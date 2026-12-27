@@ -1,18 +1,14 @@
 import { Camera, ClassMetadata, ClassType, header, range, ScriptBehaviour, Smooth, tooltip, unit } from "omega-game-engine";
 import { Vec, Vec3 } from "../core/Vec";
-import { distance, Spot, spotAlong } from "../rules/surfaces";
+import { CameraViews, LOWEST, View } from "./CameraViews";
 import { GolfBall } from "./GolfBall";
 import { GolfGame } from "./GolfGame";
 
-/** The camera stays at least this high over the ground. Metres. */
-const LOWEST = 0.35;
-
-interface View {
-    eye: Vec3;
-    look: Vec3;
-}
-
-/** Frames the game: over the hole, behind the ball, then after it. In the menu it stays where it was put in the editor. */
+/**
+ * Moves the camera through the game: over the hole, behind the ball, then after
+ * it. `CameraViews` says where it should be at each moment, and this script
+ * takes it there smoothly.
+ */
 export class GolfCamera extends ScriptBehaviour {
     static metadata: ClassMetadata = {
         name: "GolfCamera", type: ClassType.EntityBehaviour, path: "Golf",
@@ -62,134 +58,112 @@ export class GolfCamera extends ScriptBehaviour {
     mapFog = 0.25;
 
     private _game!: GolfGame;
-    private _ballBody!: GolfBall;
-    private _home!: Vec3;
+    private _ball!: GolfBall;
+    private _views!: CameraViews;
+
+    /** Where the camera was put in the editor: the menu is seen from there. */
+    private _menuEye!: Vec3;
+    private _sceneFog = 0;
+    /** How far the flight over the hole is: 0 to 1. */
+    private _introProgress = 0;
+
+    /** Where the camera would be with no wait after the strike, and what it looks at. */
     private _eye: Vec3 = [0, 0, 0];
     private _look: Vec3 = [0, 0, 0];
-    private _intro = 0;
-    private _fog = 0;
+    /** The next view comes at once, with no movement. */
     private _cut = false;
-    /** Where the ball was in the last frame. */
-    private _ball: Vec3 = [0, 0, 0];
-    /** Seconds since the strike, and where the camera was then; null when no ball is on its way. */
+    private _lastBall: Vec3 = [0, 0, 0];
+    /** Seconds since the strike, and where the camera was then. Null when no ball is on its way. */
     private _chase: { time: number; from: Vec3 } | null = null;
 
     protected override onStart(): void {
-        this._game = this.need(GolfGame);
-        this._ballBody = this.need(GolfBall);
-        this._home = Vec.of(this.transform.worldPosition);
-        this._fog = this.scene.sceneFog.density;
-        this.own(() => { this.scene.sceneFog.density = this._fog; });
-        this.own(this._game.onTurn.on(() => { this._cut = true; }));
-        this.own(this._ballBody.onMoved.on((dt) => this.follow(dt)));
-        this.own(this._game.onIntro.on((share) => { this._intro = share; }));
-        this.own(this._game.onMap.on((shown) => { this.scene.sceneFog.density = this._fog * (shown ? this.mapFog : 1); }));
+        const game = this._game = this.need(GolfGame);
+        this._ball = this.need(GolfBall);
+        this._views = new CameraViews(game, this);
+        this._menuEye = Vec.of(this.transform.worldPosition);
+
+        this.own(game.onTurn.on(() => { this._cut = true; }));
+        this.own(game.onIntro.on((progress) => { this._introProgress = progress; }));
+        this.own(this._ball.onMoved.on((dt) => this.move(dt)));
+
+        this._sceneFog = this.scene.sceneFog.density;
+        this.own(game.onMap.on((shown) => { this.setFog(shown ? this.mapFog : 1); }));
+        this.own(() => this.setFog(1));
+    }
+
+    private setFog(share: number): void {
+        this.scene.sceneFog.density = this._sceneFog * share;
     }
 
     override update(dt: number): void {
-        // A ball on its way moves after this camera: it waits for it, or the picture would shake.
-        if (!this._ballBody.moving) this.follow(dt);
+        // The ball moves after this script. While it does, the camera waits for `onMoved`, or the picture would shake.
+        if (!this._ball.moving) this.move(dt);
     }
 
-    private follow(dt: number): void {
+    private move(dt: number): void {
         // The course is read in the first frames.
         if (!this._game.target) return;
-        const { stage } = this._game;
-        if (stage === "menu") this._cut = true;
-        const view = stage === "menu" ? this.fromHome() : this.view();
-        const inFlight = stage === "flight";
-        if (inFlight) this._chase ??= { time: 0, from: this._eye };
-        this.goWithBall(inFlight);
-        this._eye = Vec.lerp(this._eye, view.eye, this._cut ? 1 : Smooth.follow(inFlight ? 3 : 4, dt));
-        this._look = Vec.lerp(this._look, view.look, this._cut ? 1 : Smooth.follow(inFlight ? 8 : 5, dt));
-        this._cut = false;
-        this.transform.setLocalPosition(...this.catchUp(inFlight, dt));
+        const inFlight = this._game.stage === "flight";
+        if (inFlight && !this._chase) this._chase = { time: 0, from: this._eye };
+        if (this._game.stage === "menu") this._cut = true;
+
+        const view = this.currentView();
+        this.moveWithBall(inFlight);
+        this.approach(view, inFlight, dt);
+
+        const position = this._chase ? this.chasePosition(this._chase, dt) : this._eye;
+        if (this._chase && !inFlight) this.endChase(position);
+
+        this.transform.setLocalPosition(...position);
         this.transform.lookAt(this._look);
         // The picture of this frame is already from here.
         Camera.mainCamera?.refreshMatrices();
     }
 
-    /** Where the camera is on its way from where the ball was hit to its place behind the ball. */
-    private catchUp(inFlight: boolean, dt: number): Vec3 {
-        if (!this._chase) return this._eye;
-        const chase = this._chase, share = this._game.stance.club === "putter" ? this.puttShare : 1, wait = this.watchTime * share;
-        chase.time += dt;
-        const there = Smooth.step(wait, wait + this.catchUpTime * share, chase.time), eye = Vec.lerp(chase.from, this._eye, there);
-        eye[1] = Math.max(eye[1], Math.min(this._eye[1], this.height({ x: eye[0], z: eye[2] }) + LOWEST));
-        if (!inFlight) {
-            // The ball stopped first: the rest of the way is like any other change of view.
-            this._eye = eye;
-            this._chase = null;
-        }
-        return eye;
-    }
-
-    /** Moves as much as the ball did, so a fast one does not get away while the view settles behind it. */
-    private goWithBall(moving: boolean): void {
-        const [x, y, z] = this._game.parts.ball.state.pos, [x0, y0, z0] = this._ball;
-        this._ball = [x, y, z];
-        if (!moving) return;
-        const go = (point: Vec3): Vec3 => [point[0] + x - x0, point[1] + y - y0, point[2] + z - z0];
-        this._eye = go(this._eye);
-        this._look = go(this._look);
-    }
-
-    private view(): View {
+    private currentView(): View {
         const { stage, mapView } = this._game;
-        if (stage === "intro") return this.overTheHole();
-        if (stage === "aim" && mapView) return this.fromAbove();
-        return stage === "aim" || stage === "swing" ? this.behindBall() : this.afterBall();
+        switch (stage) {
+            case "menu": return this._views.menu(this._menuEye);
+            case "intro": return this._views.overTheHole(this._introProgress);
+            case "aim": return mapView ? this._views.fromAbove() : this._views.behindBall();
+            case "swing": return this._views.behindBall();
+            default: return this._views.afterBall();
+        }
     }
 
-    private height({ x, z }: Spot): number {
-        return this._game.target.field.ground.height(x, z);
+    /** Moves as much as the ball did, so that a fast one does not get away while the view settles behind it. */
+    private moveWithBall(inFlight: boolean): void {
+        const ball = Vec.of(this._ball.state.pos), moved = Vec.add(ball, this._lastBall, -1);
+        this._lastBall = ball;
+        if (!inFlight) return;
+        this._eye = Vec.add(this._eye, moved);
+        this._look = Vec.add(this._look, moved);
     }
 
-    private at(spot: Spot, up = 0): Vec3 {
-        return [spot.x, this.height(spot) + up, spot.z];
+    /** Goes part of the way to a view: smoothly, unless there is a cut. */
+    private approach(view: View, inFlight: boolean, dt: number): void {
+        const eyeShare = this._cut ? 1 : Smooth.follow(inFlight ? 3 : 4, dt);
+        const lookShare = this._cut ? 1 : Smooth.follow(inFlight ? 8 : 5, dt);
+        this._eye = Vec.lerp(this._eye, view.eye, eyeShare);
+        this._look = Vec.lerp(this._look, view.look, lookShare);
+        this._cut = false;
     }
 
-    /** On the golfer, from where the camera was put. */
-    private fromHome(): View {
-        return { eye: this._home, look: this.at(this._game.parts.ball.spot, 1) };
+    /** After the strike the camera first stays and watches (`watchTime`), then catches up with the ball (`catchUpTime`). */
+    private chasePosition(chase: { time: number; from: Vec3 }, dt: number): Vec3 {
+        const share = this._game.stance.club === "putter" ? this.puttShare : 1;
+        const start = this.watchTime * share, end = start + this.catchUpTime * share;
+        chase.time += dt;
+        const position = Vec.lerp(chase.from, this._eye, Smooth.step(start, end, chase.time));
+        // Over a hill on the way, but no higher than where it is going.
+        const lowest = this._views.height({ x: position[0], z: position[2] }) + LOWEST;
+        position[1] = Math.max(position[1], Math.min(this._eye[1], lowest));
+        return position;
     }
 
-    /** From high behind the flag down to the tee. */
-    private overTheHole(): View {
-        const tee = this._game.parts.ball.spot, { cup } = this._game.target.field;
-        const length = distance(tee, cup), line = Math.atan2(cup.x - tee.x, tee.z - cup.z);
-        const t = Smooth.step(0, 1, this._intro), middle = this.at(spotAlong(tee, line, length / 2));
-        return {
-            eye: Vec.lerp(this.at(spotAlong(tee, line, length + 40), 45), this.at(spotAlong(tee, line, -6), 3), t),
-            look: Vec.lerp(middle, [cup.x, middle[1], cup.z], (1 - t) * 0.6),
-        };
-    }
-
-    /** Down on the ball, the marker and the flag. */
-    private fromAbove(): View {
-        const { parts, stance, target, metresLeft } = this._game;
-        const ball = parts.ball.spot, mark = parts.marker.spot, { cup } = target.field;
-        const middle = { x: (ball.x + mark.x + cup.x) / 3, z: (ball.z + mark.z + cup.z) / 3 };
-        const span = Math.max(metresLeft, distance(ball, mark), 20);
-        const eye = spotAlong(middle, stance.aim, -span * 0.15), [, floor] = this.at(middle);
-        return { eye: [eye.x, floor + span * 1.1 + 10, eye.z], look: [middle.x, floor, middle.z] };
-    }
-
-    private behindBall(): View {
-        const { parts, stance, metresLeft, stage } = this._game, ball = parts.ball.spot;
-        const putting = stance.club === "putter", zoom = stage === "swing" ? this.swingZoom : 1, near = zoom * (putting ? 0.63 : 1);
-        const back = spotAlong(ball, stance.aim, -this.aimDistance * near);
-        const eye = spotAlong(back, stance.aim + Math.PI / 2, this.aimSide * near);
-        const ahead = (putting ? Math.min(metresLeft, 4) : 9) * zoom;
-        return { eye: [eye.x, this.height(ball) + this.aimHeight * zoom * (putting ? 0.75 : 1), eye.z], look: this.at(spotAlong(ball, stance.aim, ahead)) };
-    }
-
-    private afterBall(): View {
-        const { parts, stance } = this._game, { pos, vel, phase } = parts.ball.state;
-        const way = Math.hypot(vel[0], vel[2]) > 0.5 ? Math.atan2(vel[0], -vel[2]) : stance.aim;
-        const closer = phase === "flying" ? 1 : stance.club === "putter" ? 0.6 : 0.8;
-        const back = spotAlong(parts.ball.spot, way, -this.chaseBack * closer), ahead = spotAlong(parts.ball.spot, way, 1);
-        const up = Math.max(pos[1] + this.chaseUp * closer, this.height(back) + LOWEST);
-        return { eye: [back.x, up, back.z], look: [ahead.x, pos[1], ahead.z] };
+    /** The ball stopped, maybe before the camera got to it: the rest of the way is like any other change of view. */
+    private endChase(position: Vec3): void {
+        this._eye = position;
+        this._chase = null;
     }
 }

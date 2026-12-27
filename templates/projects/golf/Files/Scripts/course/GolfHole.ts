@@ -49,6 +49,7 @@ export class GolfHole extends ScriptBehaviour {
     private _map!: HoleMap;
     private _wind: Wind = { speed: 0, direction: 0 };
     private _targets: Spot[] = [];
+    private _waters: Water[] = [];
 
     get map(): HoleMap {
         return this._map;
@@ -76,13 +77,19 @@ export class GolfHole extends ScriptBehaviour {
         return distance(this.tee, this._map.field.cup);
     }
 
+    /** How high the water is over a spot, or null on dry land. */
+    waterLevel({ x, z }: Spot): number | null {
+        const ground = this._map.field.ground.height(x, z);
+        return this._waters.find((water) => water.covers(x, ground, z))?.level ?? null;
+    }
+
     startOf(from: "tee" | "approach"): Spot {
         return (from === "approach" && this.find(Approach)?.spot) || this.tee;
     }
 
     /** Reads the course. Call it when the scene has started. */
     survey(): void {
-        const tee = this.need(Tee), waters = this.findAll(Water);
+        const tee = this.need(Tee), waters = this._waters = this.findAll(Water);
         this._targets = this.findAll(Target).map((target) => target.spot).sort((a, b) => distance(a, tee.spot) - distance(b, tee.spot));
         const cup = this.flag?.spot ?? NO_CUP;
         const points = this.findAll(FairwayPoint).sort((a, b) => a.order - b.order).map((point) => point.spot);
