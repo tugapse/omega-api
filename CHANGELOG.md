@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.17.0 (2026-12-28)
+
+### Added
+
+- Cubemaps: `.cubemap` files are assets of their own type, `cubemap`.
+
 ## 1.16.0 (2026-12-27)
 
 ### Added
