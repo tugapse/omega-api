@@ -8,12 +8,12 @@ use Symfony\Component\Mime\MimeTypes;
 final class AssetTypes
 {
     /** Extensions treated as text (project:// references are rewritten in these). */
-    public const TEXT_EXTENSIONS = ['scene', 'mat', 'prefab', 'relief', 'prop', 'quality', 'project', 'shadergraph', 'shadernode', 'vscript', 'anim', 'json', 'ts', 'js', 'txt', 'md', 'glsl', 'vert', 'frag', 'obj', 'mtl'];
+    public const TEXT_EXTENSIONS = ['scene', 'mat', 'cubemap', 'prefab', 'relief', 'prop', 'quality', 'project', 'shadergraph', 'shadernode', 'vscript', 'anim', 'json', 'ts', 'js', 'txt', 'md', 'glsl', 'vert', 'frag', 'obj', 'mtl'];
 
     /** Known assetType values accepted by the API. */
     public const ASSET_TYPES = [
         'scene', 'prefab', 'relief', 'prop', 'quality', 'project', 'shadergraph', 'shadernode', 'vscript', 'animation',
-        'material', 'image', 'code', 'audio', 'model', 'font', 'text', 'raw',
+        'material', 'cubemap', 'image', 'code', 'audio', 'model', 'font', 'text', 'raw',
     ];
 
     /** Active web MIME types that must never be served directly as uploaded content. */
@@ -58,6 +58,7 @@ final class AssetTypes
             'vscript' => 'vscript',
             'anim' => 'animation',
             'mat' => 'material',
+            'cubemap' => 'cubemap',
             'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg' => 'image',
             'ts', 'js' => 'code',
             'wav', 'mp3', 'ogg', 'flac', 'm4a' => 'audio',
@@ -70,7 +71,7 @@ final class AssetTypes
     public static function mimeType(string $path): string
     {
         $ext = self::extension($path);
-        if (in_array($ext, ['scene', 'relief', 'prop', 'quality', 'project', 'shadergraph', 'shadernode', 'vscript', 'anim', 'mat'], true)) {
+        if (in_array($ext, ['scene', 'relief', 'prop', 'quality', 'project', 'shadergraph', 'shadernode', 'vscript', 'anim', 'mat', 'cubemap'], true)) {
             return 'application/json';
         }
 
