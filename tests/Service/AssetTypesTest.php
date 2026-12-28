@@ -53,6 +53,9 @@ final class AssetTypesTest extends TestCase
         self::assertTrue(AssetTypes::isText('Animations/Open.anim'));
         self::assertSame('application/json', AssetTypes::mimeType('Animations/Open.anim'));
         self::assertSame('material', AssetTypes::assetType('Materials/Lava.mat'));
+        self::assertSame('cubemap', AssetTypes::assetType('Textures/Night.cubemap'));
+        self::assertTrue(AssetTypes::isText('Textures/Night.cubemap'));
+        self::assertTrue(AssetTypes::isValidAssetType('cubemap'));
         self::assertTrue(AssetTypes::isText('Materials/Lava.mat'));
         self::assertSame('application/json', AssetTypes::mimeType('Materials/Lava.mat'));
         // The compiled graph the game reads is plain JSON.
