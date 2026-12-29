@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- "Drift" is for engine 10: `SeeThrough` sets `writeToDepthBuffer`, as the engine spells it now. Needs the editor that has it.
+
 ## 1.17.0 (2026-12-28)
 
 ### Added
