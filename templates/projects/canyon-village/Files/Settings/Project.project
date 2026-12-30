@@ -1,0 +1,245 @@
+{
+  "format": "omega.project",
+  "version": 1,
+  "data": {
+    "dimension": "3d",
+    "sortingLayers": [
+      "Default"
+    ],
+    "pixelsPerUnit": 100,
+    "pixelArt": false,
+    "camera2D": {
+      "size": 5,
+      "background": [
+        0.19,
+        0.3,
+        0.47
+      ]
+    },
+    "scene3D": {
+      "sky": true,
+      "sun": true,
+      "ambientLight": false,
+      "camera": false,
+      "fieldOfView": 60,
+      "farPlane": 2000
+    },
+    "physics": {
+      "gravity": [
+        0,
+        -9.81,
+        0
+      ],
+      "stepsPerSecond": 60,
+      "maxStepsPerFrame": 5
+    },
+    "input": {
+      "version": 1,
+      "keyboardSlot": 0,
+      "defaultJoyConMode": "horizontal",
+      "maps": {
+        "gameplay": {
+          "enabled": true,
+          "actions": [
+            {
+              "name": "move",
+              "type": "vector2",
+              "bindings": [
+                {
+                  "device": "keyboard",
+                  "up": "w",
+                  "down": "s",
+                  "left": "a",
+                  "right": "d"
+                },
+                {
+                  "device": "keyboard",
+                  "up": "arrowup",
+                  "down": "arrowdown",
+                  "left": "arrowleft",
+                  "right": "arrowright"
+                },
+                {
+                  "device": "controller",
+                  "stick": "leftStick"
+                },
+                {
+                  "device": "controller",
+                  "dpad": true
+                }
+              ]
+            },
+            {
+              "name": "look",
+              "type": "vector2",
+              "bindings": [
+                {
+                  "device": "mouse",
+                  "delta": true,
+                  "sensitivity": 0.01
+                },
+                {
+                  "device": "controller",
+                  "stick": "rightStick"
+                }
+              ]
+            },
+            {
+              "name": "jump",
+              "type": "button",
+              "bindings": [
+                {
+                  "device": "keyboard",
+                  "key": " "
+                },
+                {
+                  "device": "controller",
+                  "button": "south"
+                }
+              ]
+            },
+            {
+              "name": "interact",
+              "type": "button",
+              "bindings": [
+                {
+                  "device": "keyboard",
+                  "key": "e"
+                },
+                {
+                  "device": "controller",
+                  "button": "east"
+                }
+              ]
+            },
+            {
+              "name": "sprint",
+              "type": "button",
+              "bindings": [
+                {
+                  "device": "keyboard",
+                  "key": "shift"
+                },
+                {
+                  "device": "controller",
+                  "button": "shoulderL"
+                }
+              ]
+            },
+            {
+              "name": "pause",
+              "type": "button",
+              "bindings": [
+                {
+                  "device": "keyboard",
+                  "key": "escape"
+                },
+                {
+                  "device": "controller",
+                  "button": "start"
+                }
+              ]
+            }
+          ]
+        },
+        "ui": {
+          "enabled": false,
+          "actions": [
+            {
+              "name": "navigate",
+              "type": "vector2",
+              "bindings": [
+                {
+                  "device": "keyboard",
+                  "up": "arrowup",
+                  "down": "arrowdown",
+                  "left": "arrowleft",
+                  "right": "arrowright"
+                },
+                {
+                  "device": "keyboard",
+                  "up": "w",
+                  "down": "s",
+                  "left": "a",
+                  "right": "d"
+                },
+                {
+                  "device": "controller",
+                  "stick": "leftStick"
+                },
+                {
+                  "device": "controller",
+                  "dpad": true
+                }
+              ]
+            },
+            {
+              "name": "confirm",
+              "type": "button",
+              "bindings": [
+                {
+                  "device": "keyboard",
+                  "key": "enter"
+                },
+                {
+                  "device": "keyboard",
+                  "key": " "
+                },
+                {
+                  "device": "controller",
+                  "button": "south"
+                }
+              ]
+            },
+            {
+              "name": "cancel",
+              "type": "button",
+              "bindings": [
+                {
+                  "device": "keyboard",
+                  "key": "escape"
+                },
+                {
+                  "device": "controller",
+                  "button": "east"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "calibration": {
+        "version": 1,
+        "defaultProfile": {
+          "leftStick": {
+            "deadzone": 0.12,
+            "offsetX": 0,
+            "offsetY": 0,
+            "invertX": false,
+            "invertY": false
+          },
+          "rightStick": {
+            "deadzone": 0.12,
+            "offsetX": 0,
+            "offsetY": 0,
+            "invertX": false,
+            "invertY": false
+          },
+          "gyro": {
+            "deadzone": 0.5,
+            "offsetX": 0,
+            "offsetY": 0,
+            "offsetZ": 0
+          }
+        },
+        "byKind": {},
+        "bySlot": {},
+        "byDeviceId": {}
+      }
+    },
+    "loading": {
+      "scene": "project://Scenes/Loading.scene",
+      "without": []
+    }
+  }
+}
