@@ -1,0 +1,133 @@
+{
+  "format": "omega.prop",
+  "version": 1,
+  "data": {
+    "category": "tree",
+    "generator": "tree",
+    "recipe": {
+      "height": 1.6,
+      "nodes": [
+        {
+          "kind": "trunk",
+          "radius": 0.022,
+          "radiusCurve": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0.4
+            ]
+          ],
+          "randomness": 0.3,
+          "upAttraction": 0.3,
+          "flare": 0.2,
+          "rootHeight": 0.03,
+          "flareCount": 5,
+          "fork": 5,
+          "forkHeight": 0.05,
+          "forkSpread": 50
+        },
+        {
+          "kind": "branch",
+          "count": 9,
+          "start": 0.1,
+          "end": 0.97,
+          "length": 0.9,
+          "lengthCurve": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0.8
+            ]
+          ],
+          "angle": 48,
+          "radius": 0.6,
+          "randomness": 0.5,
+          "gravity": -0.1,
+          "spin": 137.5,
+          "flatness": 0
+        },
+        {
+          "kind": "branch",
+          "count": 5,
+          "start": 0.25,
+          "end": 0.98,
+          "length": 0.5,
+          "lengthCurve": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0.4
+            ]
+          ],
+          "angle": 45,
+          "radius": 0.6,
+          "randomness": 0.5,
+          "gravity": 0,
+          "spin": 137.5,
+          "flatness": 0
+        },
+        {
+          "kind": "leaf",
+          "count": 6,
+          "start": 0.15,
+          "size": 0.12
+        }
+      ],
+      "crown": {
+        "shape": "dome",
+        "base": 0.03,
+        "width": 0.5,
+        "unevenness": 0.5
+      },
+      "leafShape": "sprays",
+      "foliage": {
+        "onClumps": false,
+        "form": "oval",
+        "layout": "sprig",
+        "count": 70,
+        "length": 0.15,
+        "width": 1.1,
+        "spread": 0.8,
+        "lift": 0,
+        "teeth": 0,
+        "veins": 0.5,
+        "variation": 1,
+        "twig": 0.4
+      },
+      "barkKind": "smooth",
+      "barkRepeat": 1,
+      "barkStretch": 1.5,
+      "barkColor": "#6f6253",
+      "barkDark": "#3a3028",
+      "leafColor": "#3d5a28",
+      "leafColor2": "#71903f"
+    },
+    "seed": 1,
+    "variants": 1,
+    "material": {
+      "parts": {},
+      "size": 512
+    },
+    "collision": {
+      "kind": "trunk",
+      "minSize": 0
+    },
+    "lod": {
+      "levels": 3,
+      "distances": [
+        12,
+        30
+      ]
+    },
+    "shadows": true
+  }
+}

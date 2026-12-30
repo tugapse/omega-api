@@ -1,0 +1,48 @@
+{
+  "format": "omega.prop",
+  "version": 1,
+  "data": {
+    "category": "grass",
+    "generator": "grass",
+    "recipe": {
+      "height": 0.12,
+      "width": 0.66,
+      "blade": 0.012,
+      "blades": 8,
+      "segments": 3,
+      "spread": 0.95,
+      "lean": 0.6,
+      "droop": 0.2,
+      "heightVariation": 0.3,
+      "color": "#4a7430",
+      "tipShade": 0.4,
+      "tipColor": "#6f9a44",
+      "tipAmount": 0.35,
+      "dry": 0,
+      "heads": {
+        "kind": "clover",
+        "count": 28,
+        "size": 0.048,
+        "color": "#5d8a34"
+      }
+    },
+    "seed": 1,
+    "variants": 2,
+    "material": {
+      "parts": {},
+      "size": 512
+    },
+    "collision": {
+      "kind": "none",
+      "minSize": 0
+    },
+    "lod": {
+      "levels": 3,
+      "distances": [
+        9,
+        24
+      ]
+    },
+    "shadows": false
+  }
+}

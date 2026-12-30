@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- The example "Canyon Village": a village by a river in a canyon, by day and by night, with sculpted ground, grass, trees and cliffs of its own, lanterns and windows that light up at dusk and a campfire. It takes a lighter quality by itself on slower machines. Needs the editor on engine 10.
+
 ### Changed
 
 - "Drift" is for engine 10: `SeeThrough` sets `writeToDepthBuffer`, as the engine spells it now. Needs the editor that has it.

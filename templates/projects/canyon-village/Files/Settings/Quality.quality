@@ -1,0 +1,83 @@
+{
+  "format": "omega.quality",
+  "version": 1,
+  "data": {
+    "profiles": [
+      {
+        "name": "Full",
+        "overrides": {}
+      },
+      {
+        "name": "Medium",
+        "overrides": {
+          "renderScale": 0.75,
+          "dynamicResolution": false,
+          "shadows": true,
+          "shadowDistance": 0.83,
+          "shadowMapSize": 2048,
+          "shadowFilter": 4,
+          "maxSpotShadows": 2,
+          "maxPointShadows": 1,
+          "reflections": 1,
+          "clouds": 0,
+          "postEffects": 2,
+          "terrainDetailDistance": 100,
+          "terrainLodBias": 0.8,
+          "triplanar": true,
+          "parallax": false,
+          "grassRadius": 0.75,
+          "grassDensity": 0.75,
+          "treeShadows": true
+        }
+      },
+      {
+        "name": "Low",
+        "overrides": {
+          "renderScale": 0.66,
+          "dynamicResolution": false,
+          "shadows": true,
+          "shadowDistance": 0.67,
+          "shadowMapSize": 1024,
+          "shadowFilter": 4,
+          "maxSpotShadows": 1,
+          "maxPointShadows": 0,
+          "reflections": 0,
+          "clouds": 0,
+          "postEffects": 2,
+          "terrainDetailDistance": 60,
+          "terrainLodBias": 0.6,
+          "triplanar": false,
+          "parallax": false,
+          "grassRadius": 0.58,
+          "grassDensity": 0.5,
+          "treeShadows": false
+        }
+      },
+      {
+        "name": "Lowest",
+        "overrides": {
+          "renderScale": 0.5,
+          "dynamicResolution": true,
+          "shadows": true,
+          "shadowDistance": 0.67,
+          "shadowMapSize": 1024,
+          "shadowFilter": 4,
+          "maxSpotShadows": 1,
+          "maxPointShadows": 0,
+          "reflections": 0,
+          "clouds": 0,
+          "postEffects": 2,
+          "terrainDetailDistance": 60,
+          "terrainLodBias": 0.6,
+          "triplanar": false,
+          "parallax": false,
+          "grassRadius": 0.58,
+          "grassDensity": 0.5,
+          "treeShadows": false
+        }
+      }
+    ],
+    "desktop": "Full",
+    "mobile": "Lowest"
+  }
+}

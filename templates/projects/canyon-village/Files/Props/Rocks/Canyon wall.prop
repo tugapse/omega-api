@@ -1,0 +1,53 @@
+{
+  "format": "omega.prop",
+  "version": 1,
+  "data": {
+    "category": "rock",
+    "generator": "rock",
+    "recipe": {
+      "width": 14,
+      "height": 11,
+      "depth": 7.5,
+      "count": 1,
+      "spread": 0.5,
+      "detail": 4,
+      "roundness": 0.45,
+      "taper": 0.18,
+      "lumps": 0.85,
+      "cuts": 10,
+      "cutDepth": 0.22,
+      "layers": 0.8,
+      "layerSize": 1.7,
+      "cracks": 0.85,
+      "blocks": 0.36,
+      "upright": 0.32,
+      "roughness": 0.65,
+      "stone": "sandstone",
+      "color": "#c4926a",
+      "darkColor": "#63392a",
+      "lichen": 0,
+      "moss": 0,
+      "mossColor": "#56662f",
+      "earth": 0.25,
+      "earthColor": "#a06f49"
+    },
+    "seed": 1,
+    "variants": 3,
+    "material": {
+      "parts": {},
+      "size": 256
+    },
+    "collision": {
+      "kind": "hull",
+      "minSize": 0
+    },
+    "lod": {
+      "levels": 3,
+      "distances": [
+        22,
+        60
+      ]
+    },
+    "shadows": true
+  }
+}

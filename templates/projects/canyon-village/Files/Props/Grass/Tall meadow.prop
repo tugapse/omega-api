@@ -1,0 +1,48 @@
+{
+  "format": "omega.prop",
+  "version": 1,
+  "data": {
+    "category": "grass",
+    "generator": "grass",
+    "recipe": {
+      "height": 0.75,
+      "width": 0.8,
+      "blade": 0.014,
+      "blades": 13,
+      "segments": 4,
+      "spread": 0.8,
+      "lean": 0.6,
+      "droop": 0.4,
+      "heightVariation": 0.55,
+      "color": "#50722c",
+      "tipShade": 0.35,
+      "tipColor": "#93a052",
+      "tipAmount": 0.5,
+      "dry": 0.12,
+      "heads": {
+        "kind": "ears",
+        "count": 3,
+        "size": 0.12,
+        "color": "#a08c58"
+      }
+    },
+    "seed": 1,
+    "variants": 2,
+    "material": {
+      "parts": {},
+      "size": 512
+    },
+    "collision": {
+      "kind": "none",
+      "minSize": 0
+    },
+    "lod": {
+      "levels": 3,
+      "distances": [
+        9,
+        24
+      ]
+    },
+    "shadows": false
+  }
+}
