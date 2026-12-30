@@ -1,0 +1,8 @@
+{
+    "name": "Canyon Village",
+    "description": "A village by a river in a canyon, by day and by night: sculpted terrain with grass, trees and cliffs of its own, lanterns and windows that light up at dusk, a campfire, and lighter qualities for slower machines. W A S D: walk. T: the tour. Q: quality.",
+    "order": 46,
+    "category": "example",
+    "dimension": "3d",
+    "startScene": "Scenes/Canyon Village.scene"
+}
