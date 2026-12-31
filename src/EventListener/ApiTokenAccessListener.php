@@ -80,6 +80,11 @@ final class ApiTokenAccessListener
      */
     private function requiredScopes(string $path, string $method): ?array
     {
+        // Embedded MCP enforces per-operation scopes and project restrictions inside DirectApiBackend.
+        if ($path === '/mcp' || $path === '/mcp/health') {
+            return [];
+        }
+
         if (str_starts_with($path, '/api/project-templates') && in_array($method, ['GET', 'HEAD'], true)) {
             return [];
         }
