@@ -37,6 +37,8 @@ security:
         - { path: ^/api/auth/, roles: PUBLIC_ACCESS }
         - { path: ^/api/oauth/register$, roles: PUBLIC_ACCESS }
         - { path: ^/api/oauth/token$, roles: PUBLIC_ACCESS }
+        # Links that work once and carry their own secret (TransferLinks).
+        - { path: '^/api/transfers/[0-9a-f]{64}$', roles: PUBLIC_ACCESS }
         # The backoffice: its page and its login are public, the rest needs an admin's session.
         - { path: ^/api/admin$, roles: PUBLIC_ACCESS }
         - { path: ^/api/admin/ui/, roles: PUBLIC_ACCESS }
