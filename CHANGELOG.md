@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Projects through links that work once and for ten minutes, for the new MCP tools `project_export` and `project_import`: `POST projects/{id}/export-link` and `POST projects/import-link` give a `transfers/{ticket}` that downloads or takes the zip without a token.
+
 ## 1.19.1 (2026-12-31)
 
 ### Fixed
