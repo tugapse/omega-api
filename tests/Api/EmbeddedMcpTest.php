@@ -134,6 +134,26 @@ final class EmbeddedMcpTest extends ApiTestCase
         );
     }
 
+    public function testAnswersOnAPublicHostName(): void
+    {
+        [$jwt] = $this->signUp('public_host');
+        $list = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list', 'params' => new \stdClass()]);
+        $post = function (array $headers) use ($jwt, $list): int {
+            $this->client->request('POST', 'https://editor.example.com/mcp', [], [], [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_ACCEPT' => 'application/json, text/event-stream',
+                'HTTP_AUTHORIZATION' => 'Bearer '.$jwt,
+                ...$headers,
+            ], $list);
+
+            return $this->httpStatus();
+        };
+
+        self::assertSame(200, $post([]), (string) $this->client->getResponse()->getContent());
+        self::assertSame(200, $post(['HTTP_ORIGIN' => 'https://editor.example.com']));
+        self::assertSame(403, $post(['HTTP_ORIGIN' => 'https://other.example.com']));
+    }
+
     public function testReadOnlyTokenCannotChangeThePackageLibrary(): void
     {
         [$jwt] = $this->signUp('package_owner');
