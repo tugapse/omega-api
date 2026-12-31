@@ -3,6 +3,8 @@
 namespace App\Controller;
 
 use App\Security\TokenScopes;
+use Mcp\Server\Transport\Http\Middleware\CorsMiddleware;
+use Mcp\Server\Transport\Http\Middleware\DnsRebindingProtectionMiddleware;
 use Mcp\Server\Transport\StreamableHttpTransport;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Omega\Mcp\Mcp\McpServerFactory;
@@ -58,7 +60,12 @@ final class EmbeddedMcpController
         $psr17 = new Psr17Factory();
         $psrRequest = (new PsrHttpFactory($psr17, $psr17, $psr17, $psr17))->createRequest($request);
 
-        $transport = new StreamableHttpTransport($psrRequest, $psr17, $psr17);
+        $transport = new StreamableHttpTransport($psrRequest, $psr17, $psr17, middleware: [
+            new CorsMiddleware(),
+            // The SDK takes only localhost by default, for local servers that ask for no sign-in. Here every
+            // request needs a bearer token, so any host name of the API will do; the Origin is still checked.
+            new DnsRebindingProtectionMiddleware(['*'], responseFactory: $psr17, streamFactory: $psr17),
+        ]);
         $psrResponse = $this->serverFactory->create()->run($transport);
 
         return (new HttpFoundationFactory())->createResponse($psrResponse);
