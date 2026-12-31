@@ -134,6 +134,53 @@ final class EmbeddedMcpTest extends ApiTestCase
         );
     }
 
+    public function testReadOnlyTokenCannotChangeThePackageLibrary(): void
+    {
+        [$jwt] = $this->signUp('package_owner');
+        $project = $this->callTool($jwt, 'project_create', ['name' => 'Library']);
+        $projectId = (string) $project['id'];
+        $script = $this->callTool($jwt, 'script_create', ['projectId' => $projectId, 'path' => 'Scripts/Helper.ts', 'template' => 'class']);
+        $contents = ['projectId' => $projectId, 'assetIds' => [$script['id']]];
+        $packageId = (string) $this->callTool($jwt, 'package_create', [...$contents, 'name' => 'Kit'])['id'];
+
+        $reader = $this->tokenWith($jwt, ['projects:read', 'assets:read']);
+        self::assertSame([$packageId], array_column($this->callTool($reader, 'package_list', []), 'id'));
+        $this->assertDenied($reader, 'package_create', [...$contents, 'name' => 'Other']);
+        $this->assertDenied($reader, 'package_publish', [...$contents, 'packageId' => $packageId]);
+        $this->assertDenied($reader, 'package_update', ['packageId' => $packageId, 'name' => 'Renamed']);
+        $this->assertDenied($reader, 'package_delete', ['packageId' => $packageId, 'confirm' => true]);
+        $this->assertDenied($this->tokenWith($jwt, ['projects:read']), 'package_list', []);
+
+        // Nothing of it happened.
+        self::assertSame(['Kit'], array_column($this->callTool($jwt, 'package_list', []), 'name'));
+
+        $writer = $this->tokenWith($jwt, ['projects:read', 'assets:write']);
+        $this->callTool($writer, 'package_publish', [...$contents, 'packageId' => $packageId]);
+        $this->callTool($writer, 'package_update', ['packageId' => $packageId, 'name' => 'Renamed']);
+        $this->callTool($writer, 'package_delete', ['packageId' => $packageId, 'confirm' => true]);
+        self::assertSame([], $this->callTool($jwt, 'package_list', []));
+    }
+
+    /** @param list<string> $scopes */
+    private function tokenWith(string $jwt, array $scopes): string
+    {
+        $made = $this->json('POST', '/api/users/me/tokens', ['name' => implode(' ', $scopes), 'scopes' => $scopes], $jwt);
+        self::assertSame(201, $this->httpStatus());
+
+        return (string) $made['token'];
+    }
+
+    /** @param array<string, mixed> $arguments */
+    private function assertDenied(string $token, string $tool, array $arguments): void
+    {
+        // The server does not say why, so the caller also checks that a token with the scope can.
+        $answer = $this->mcpRpc($token, 'tools/call', [
+            'name' => $tool,
+            'arguments' => $arguments === [] ? new \stdClass() : $arguments,
+        ]);
+        self::assertTrue(isset($answer['error']) || (bool) ($answer['result']['isError'] ?? false), "$tool was allowed.");
+    }
+
     /** @return array<string, mixed> */
     private function mcpRpc(string $token, string $method, array $params = []): array
     {

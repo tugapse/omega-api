@@ -334,6 +334,7 @@ final class DirectApiBackend implements OmegaBackendInterface
     public function listPackages(): array
     {
         $user = $this->currentUser();
+        $this->requireScope([TokenScopes::ASSETS_READ, TokenScopes::ASSETS_WRITE]);
         $this->forbidProjectRestricted('Project-restricted tokens cannot access the user package library.');
 
         return array_map(fn (Package $p) => $this->packageView($p), $this->packageLibrary->listFor($user));
@@ -342,7 +343,7 @@ final class DirectApiBackend implements OmegaBackendInterface
     public function createPackage(array $payload): array
     {
         $user = $this->currentUser();
-        $this->requireScope([TokenScopes::ASSETS_READ, TokenScopes::ASSETS_WRITE]);
+        $this->requireScope([TokenScopes::ASSETS_WRITE]);
         $this->forbidProjectRestricted('Project-restricted tokens cannot modify the user package library.');
 
         $project = $this->ownedProject((string) ($payload['projectId'] ?? ''));
@@ -356,7 +357,7 @@ final class DirectApiBackend implements OmegaBackendInterface
     public function publishPackage(string $packageId, array $payload): array
     {
         $user = $this->currentUser();
-        $this->requireScope([TokenScopes::ASSETS_READ, TokenScopes::ASSETS_WRITE]);
+        $this->requireScope([TokenScopes::ASSETS_WRITE]);
         $this->forbidProjectRestricted('Project-restricted tokens cannot modify the user package library.');
 
         $package = $this->ownedPackage($user, $packageId);
@@ -372,6 +373,7 @@ final class DirectApiBackend implements OmegaBackendInterface
     public function updatePackage(string $packageId, array $payload): array
     {
         $user = $this->currentUser();
+        $this->requireScope([TokenScopes::ASSETS_WRITE]);
         $this->forbidProjectRestricted('Project-restricted tokens cannot modify the user package library.');
 
         $package = $this->ownedPackage($user, $packageId);
@@ -385,6 +387,7 @@ final class DirectApiBackend implements OmegaBackendInterface
     public function deletePackage(string $packageId): array
     {
         $user = $this->currentUser();
+        $this->requireScope([TokenScopes::ASSETS_WRITE]);
         $this->forbidProjectRestricted('Project-restricted tokens cannot modify the user package library.');
 
         $this->packageLibrary->delete($this->ownedPackage($user, $packageId));
