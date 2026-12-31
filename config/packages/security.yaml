@@ -23,6 +23,14 @@ security:
             custom_authenticators:
                 - App\Security\ApiTokenAuthenticator
             jwt: ~
+        mcp:
+            pattern: ^/mcp
+            stateless: true
+            provider: app_user_provider
+            entry_point: App\Security\McpAuthEntryPoint
+            custom_authenticators:
+                - App\Security\ApiTokenAuthenticator
+            jwt: ~
 
     access_control:
         - { path: ^/api/health, roles: PUBLIC_ACCESS }
@@ -35,6 +43,8 @@ security:
         - { path: ^/api/admin/login$, roles: PUBLIC_ACCESS }
         - { path: ^/api/admin, roles: ADMIN_SESSION }
         - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
+        - { path: ^/mcp/health$, roles: PUBLIC_ACCESS }
+        - { path: ^/mcp, roles: IS_AUTHENTICATED_FULLY }
 
 when@test:
     security:

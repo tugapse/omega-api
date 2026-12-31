@@ -15,3 +15,21 @@ services:
             - '../src/Http/'
             - '../src/Util/'
             - '../src/Kernel.php'
+
+    # Embedded Omega MCP server (from tugapse/omega-mcp Composer package) wired directly to in-process API services.
+    Omega\Mcp\Backend\OmegaBackendInterface: '@App\Mcp\DirectApiBackend'
+
+    Omega\Mcp\Mcp\McpServerFactory:
+        public: true
+
+    Omega\Mcp\Mcp\Tool\:
+        resource: '../vendor/tugapse/omega-mcp/src/Mcp/Tool/'
+        public: true
+
+    Omega\Mcp\Mcp\Resource\:
+        resource: '../vendor/tugapse/omega-mcp/src/Mcp/Resource/'
+        public: true
+
+    Omega\Mcp\Mcp\Prompt\:
+        resource: '../vendor/tugapse/omega-mcp/src/Mcp/Prompt/'
+        public: true
