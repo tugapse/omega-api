@@ -39,6 +39,38 @@ location = $PREFIX {
 
 CONF
   cat <<CONF
+# OAuth 2.1 metadata + Embedded MCP endpoint (same Symfony front controller).
+location = /.well-known/oauth-authorization-server {
+    include fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME $TARGET_DIR/public/index.php;
+    fastcgi_param SCRIPT_NAME /index.php;
+    fastcgi_param DOCUMENT_ROOT $TARGET_DIR/public;
+    fastcgi_param HTTP_PROXY "";
+    fastcgi_pass unix:$FPM_SOCKET;
+}
+
+location = /.well-known/oauth-protected-resource {
+    include fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME $TARGET_DIR/public/index.php;
+    fastcgi_param SCRIPT_NAME /index.php;
+    fastcgi_param DOCUMENT_ROOT $TARGET_DIR/public;
+    fastcgi_param HTTP_PROXY "";
+    fastcgi_pass unix:$FPM_SOCKET;
+}
+
+location ^~ $PREFIX/mcp {
+    include fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME $TARGET_DIR/public/index.php;
+    fastcgi_param SCRIPT_NAME $PREFIX/index.php;
+    fastcgi_param DOCUMENT_ROOT $TARGET_DIR/public;
+    fastcgi_param HTTP_PROXY "";
+    fastcgi_pass unix:$FPM_SOCKET;
+    client_max_body_size 100m;
+    fastcgi_read_timeout 120s;
+    fastcgi_buffers 16 32k;
+    fastcgi_buffer_size 64k;
+}
+
 # API: every request goes to Symfony's front controller.
 location ^~ $PREFIX/api/ {
     include fastcgi_params;
