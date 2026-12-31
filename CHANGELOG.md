@@ -5,6 +5,7 @@
 ### Added
 
 - **Embedded MCP server (`/mcp`)**: integrates `tugapse/omega-mcp` directly as a Composer package with an in-process `DirectApiBackend` (no HTTP loopback), `EmbeddedMcpController` (`/mcp`, `/mcp/health`, `/.well-known/oauth-protected-resource`), and RFC 9728 `McpAuthEntryPoint` enforcing JWT, PAT/OAuth scopes, and project restrictions.
+  The package library asks for `assets:read` to list it and `assets:write` to change it.
 - Updated `docker/nginx/default.conf`, `deploy/nginx/omega.conf`, and `deploy/server/setup-nginx.sh` to route `/mcp` and `/.well-known/oauth-protected-resource` through the API front controller.
 
 ## 1.18.0 (2026-12-30)
