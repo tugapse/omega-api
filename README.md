@@ -49,6 +49,7 @@ asset is a 404.
 | `GET project-templates/{id}/preview` | its picture |
 | `GET/POST projects`, `GET/PATCH/DELETE projects/{id}` | `template` on create seeds the project |
 | `POST projects/{id}/duplicate`, `GET projects/{id}/export`, `POST projects/import` | copy, download and upload a whole project |
+| `POST projects/{id}/export-link`, `POST projects/import-link` | a link (`transfers/{ticket}`) to download or upload one without a token; it works once, for 10 minutes |
 | `GET projects/{id}/revision`, `POST projects/{id}/opened`, `GET projects/{id}/thumbnail` | |
 | `GET/POST projects/{id}/assets` | upload: multipart `file`, `virtual_path` (a folder or a full path), `asset_type` |
 | `GET/PATCH/DELETE projects/{id}/assets/{assetId}` | GET streams the file; PATCH `{virtualPath?, assetType?}` |

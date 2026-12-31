@@ -8,6 +8,7 @@ use App\Entity\Package;
 use App\Entity\PackageInstall;
 use App\Entity\Project;
 use App\Entity\User;
+use App\Http\ProjectZip;
 use App\Http\View;
 use App\Repository\AssetRepository;
 use App\Security\ApiTokenAuthenticator;
@@ -21,9 +22,11 @@ use App\Service\ProjectService;
 use App\Service\ProjectTemplateService;
 use App\Service\ProjectTransferService;
 use App\Service\ThumbnailService;
+use App\Service\TransferLinks;
 use Omega\Mcp\Backend\BackendException;
 use Omega\Mcp\Backend\OmegaBackendInterface;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
@@ -44,6 +47,7 @@ final class DirectApiBackend implements OmegaBackendInterface
         private readonly PackageLibrary $packageLibrary,
         private readonly PackageInstaller $packageInstaller,
         private readonly PackageStore $packageStore,
+        private readonly TransferLinks $links,
     ) {
     }
 
@@ -140,6 +144,23 @@ final class DirectApiBackend implements OmegaBackendInterface
         $this->projects->delete($project);
 
         return ['status' => 'success', 'message' => 'Project deleted.'];
+    }
+
+    public function createExportLink(string $projectId): array
+    {
+        $this->requireScope([TokenScopes::PROJECTS_READ, TokenScopes::PROJECTS_WRITE]);
+        $this->requireScope([TokenScopes::ASSETS_READ, TokenScopes::ASSETS_WRITE]);
+        $project = $this->ownedProject($projectId);
+
+        return $this->links->forExport($this->currentRequest(), $this->currentUser(), $project);
+    }
+
+    public function createImportLink(?string $name = null): array
+    {
+        $this->requireScope([TokenScopes::PROJECTS_WRITE]);
+        $this->forbidProjectRestricted('Project-restricted tokens cannot import projects.');
+
+        return $this->links->forImport($this->currentRequest(), $this->currentUser(), ProjectZip::name($name));
     }
 
     public function getProjectRevision(string $projectId): array
@@ -440,6 +461,11 @@ final class DirectApiBackend implements OmegaBackendInterface
         }
 
         return $user;
+    }
+
+    private function currentRequest(): Request
+    {
+        return $this->requests->getCurrentRequest() ?? throw new BackendException('Links need an HTTP request.', 500);
     }
 
     private function currentApiToken(): ?ApiToken

@@ -7,6 +7,7 @@ use App\Entity\Project;
 use App\Entity\User;
 use App\Http\Input;
 use App\Http\Json;
+use App\Http\ProjectZip;
 use App\Http\View;
 use App\Repository\AssetRepository;
 use App\Security\ApiTokenAuthenticator;
@@ -15,9 +16,6 @@ use App\Service\ProjectTemplateService;
 use App\Service\ProjectTransferService;
 use App\Http\ThumbnailResponse;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\HttpFoundation\ResponseHeaderBag;
-use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
@@ -151,27 +149,15 @@ class ProjectController
     public function export(#[CurrentUser] User $user, string $projectId): BinaryFileResponse
     {
         $project = $this->owned($user, $projectId);
-        $response = new BinaryFileResponse($this->transfer->export($project), 200, ['Content-Type' => 'application/zip'], false);
-        $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $project->getSlug().'.omega.zip', 'project.omega.zip');
-        $response->deleteFileAfterSend(true);
 
-        return $response;
+        return ProjectZip::download($project, $this->transfer->export($project));
     }
 
     /** multipart/form-data: file (a zip from export), name (optional). */
     #[Route('/api/projects/import', methods: ['POST'])]
     public function import(#[CurrentUser] User $user, Request $request): JsonResponse
     {
-        $file = $request->files->get('file');
-        if (!$file instanceof UploadedFile || !$file->isValid()) {
-            throw new BadRequestHttpException('No file was uploaded.');
-        }
-        $name = $request->request->get('name');
-        if (is_string($name) && (trim($name) === '' || mb_strlen($name) > 100)) {
-            throw new BadRequestHttpException('Name must be 1 to 100 characters.');
-        }
-
-        $project = $this->transfer->import($user, $file->getPathname(), is_string($name) ? trim($name) : null);
+        $project = $this->transfer->import($user, ProjectZip::uploaded($request), ProjectZip::name($request->request->get('name')));
 
         return Json::response(View::project($project, $this->projects->describe([$project])[$project->getId()]), 201);
     }
