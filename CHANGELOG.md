@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.19.1 (2026-12-31)
+
+### Fixed
+
+- `/mcp` refused every signed-in request on a host name other than `localhost` ("Forbidden: Invalid Host header").
+
 ## 1.19.0 (2026-12-31)
 
 ### Added
