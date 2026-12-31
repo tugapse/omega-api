@@ -41,9 +41,10 @@ final class EmbeddedMcpController
     public function protectedResourceMetadata(Request $request): JsonResponse
     {
         $origin = rtrim($request->getSchemeAndHttpHost(), '/');
+        $base = rtrim($request->getBaseUrl(), '/');
 
         return new JsonResponse([
-            'resource' => $origin.'/mcp',
+            'resource' => $origin.$base.'/mcp',
             'authorization_servers' => [$origin],
             'scopes_supported' => TokenScopes::ALL,
             'bearer_methods_supported' => ['header'],
