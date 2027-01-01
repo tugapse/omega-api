@@ -86,7 +86,7 @@ final class TransferLinksTest extends ApiTestCase
         self::assertSame(201, $import($this->tokenWith($jwt, ['projects:write'])));
 
         // The same over MCP.
-        $denied = fn (string $token, string $tool, array $arguments): bool => isset($this->rpc($token, $tool, $arguments)['error']);
+        $denied = fn (string $token, string $tool, array $arguments): bool => $this->rpc($token, $tool, $arguments)['result']['isError'] ?? false;
         self::assertFalse($denied($reader, 'project_export', ['projectId' => $mine]));
         self::assertTrue($denied($reader, 'project_import', []));
         self::assertTrue($denied($namesOnly, 'project_export', ['projectId' => $mine]));

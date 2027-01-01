@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- MCP: `project_update` did not set or clear the start scene.
+- MCP: names, versions, environments and states of projects follow the same rules as in the API.
+
 ## 1.20.0 (2026-12-31)
 
 ### Added

@@ -18,6 +18,7 @@ use App\Service\AssetTypes;
 use App\Service\PackageInstaller;
 use App\Service\PackageLibrary;
 use App\Service\PackageStore;
+use App\Service\ProjectRules;
 use App\Service\ProjectService;
 use App\Service\ProjectTemplateService;
 use App\Service\ProjectTransferService;
@@ -95,6 +96,8 @@ final class DirectApiBackend implements OmegaBackendInterface
         $environment = (string) ($settings['environment'] ?? 'development');
         $version = (string) ($settings['version'] ?? '1.0.0');
 
+        ProjectRules::check($name, $description, $environment, $version);
+
         $project = $this->projects->create($user, $name, $description, $environment, $version, $template);
 
         return View::project($project, $this->projects->describe([$project])[$project->getId()]);
@@ -106,22 +109,17 @@ final class DirectApiBackend implements OmegaBackendInterface
         $project = $this->ownedProject($projectId);
 
         $settings = is_array($payload['settings'] ?? null) ? $payload['settings'] : [];
-        $hasState = array_key_exists('status', $payload) || array_key_exists('startScene', $payload);
-        if ($hasState) {
-            $this->projects->setState(
-                $project,
-                isset($payload['status']) ? (string) $payload['status'] : null,
-                array_key_exists('startScene', $payload),
-                isset($payload['startScene']) ? (string) $payload['startScene'] : null,
-            );
+        $text = static fn (array $from, string $field): ?string => isset($from[$field]) ? (string) $from[$field] : null;
+        [$name, $description, $status] = [$text($payload, 'name'), $text($payload, 'description'), $text($payload, 'status')];
+        [$environment, $version] = [$text($settings, 'environment'), $text($settings, 'version')];
+        ProjectRules::check($name, $description, $environment, $version, $status);
+
+        // Present, even as null, means set it; null clears it.
+        $setStartScene = array_key_exists('startScene', $settings);
+        if ($status !== null || $setStartScene) {
+            $this->projects->setState($project, $status, $setStartScene, $text($settings, 'startScene'));
         }
-        $project = $this->projects->update(
-            $project,
-            isset($payload['name']) ? (string) $payload['name'] : null,
-            isset($payload['description']) ? (string) $payload['description'] : null,
-            isset($settings['environment']) ? (string) $settings['environment'] : null,
-            isset($settings['version']) ? (string) $settings['version'] : null,
-        );
+        $project = $this->projects->update($project, $name, $description, $environment, $version);
 
         return View::project($project, $this->projects->describe([$project])[$project->getId()]);
     }
