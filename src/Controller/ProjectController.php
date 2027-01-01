@@ -11,6 +11,7 @@ use App\Http\ProjectZip;
 use App\Http\View;
 use App\Repository\AssetRepository;
 use App\Security\ApiTokenAuthenticator;
+use App\Service\ProjectRules;
 use App\Service\ProjectService;
 use App\Service\ProjectTemplateService;
 use App\Service\ProjectTransferService;
@@ -26,10 +27,6 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 #[AsController]
 class ProjectController
 {
-    private const VERSION = '/^\d+\.\d+\.\d+$/';
-    private const VERSION_MESSAGE = 'Version must match semantic versioning format (x.y.z).';
-    private const ENVIRONMENTS = ['development', 'staging', 'production'];
-
     public function __construct(
         private readonly ProjectService $projects,
         private readonly ProjectTemplateService $templates,
@@ -75,19 +72,19 @@ class ProjectController
         $name = $in->string('name', true);
         $description = $in->string('description');
         $template = $in->string('template');
-        $in->length('name', $name, 1, 100);
-        $in->length('description', $description, 0, 500);
+        $in->length('name', $name, 1, ProjectRules::MAX_NAME);
+        $in->length('description', $description, 0, ProjectRules::MAX_DESCRIPTION);
         $in->pattern('template', $template, '/^[a-z0-9-]+$/', 'Template must be a template id.');
 
         $environment = 'development';
         $version = '1.0.0';
         if ($settings = $in->object('settings')) {
             $environment = $settings->string('environment') ?? $environment;
-            if (!in_array($environment, self::ENVIRONMENTS, true)) {
-                $settings->error('environment', 'Environment must be one of: '.implode(', ', self::ENVIRONMENTS).'.');
+            if (!in_array($environment, ProjectRules::ENVIRONMENTS, true)) {
+                $settings->error('environment', 'Environment must be one of: '.implode(', ', ProjectRules::ENVIRONMENTS).'.');
             }
             $version = $settings->string('version') ?? $version;
-            $settings->pattern('version', $version, self::VERSION, self::VERSION_MESSAGE);
+            $settings->pattern('version', $version, ProjectRules::VERSION, ProjectRules::VERSION_MESSAGE);
             $in->absorb('settings', $settings);
         }
         $in->validate();
@@ -136,7 +133,7 @@ class ProjectController
         $source = $this->owned($user, $projectId);
         $in = Input::json($request);
         $name = $in->string('name') ?? $source->getName().' copy';
-        $in->length('name', $name, 1, 100);
+        $in->length('name', $name, 1, ProjectRules::MAX_NAME);
         $in->validate();
 
         $copy = $this->transfer->duplicate($source, $name);
@@ -194,8 +191,8 @@ class ProjectController
         $in = Input::json($request);
         $name = $in->string('name');
         $description = $in->string('description');
-        $in->length('name', $name, 1, 100);
-        $in->length('description', $description, 0, 500);
+        $in->length('name', $name, 1, ProjectRules::MAX_NAME);
+        $in->length('description', $description, 0, ProjectRules::MAX_DESCRIPTION);
         $status = $in->string('status');
         if ($status !== null && !in_array($status, Project::STATUSES, true)) {
             $in->error('status', 'Status must be one of: '.implode(', ', Project::STATUSES).'.');
@@ -204,11 +201,11 @@ class ProjectController
         $setStartScene = false;
         if ($settings = $in->object('settings')) {
             $environment = $settings->string('environment');
-            if ($environment !== null && !in_array($environment, self::ENVIRONMENTS, true)) {
-                $settings->error('environment', 'Environment must be one of: '.implode(', ', self::ENVIRONMENTS).'.');
+            if ($environment !== null && !in_array($environment, ProjectRules::ENVIRONMENTS, true)) {
+                $settings->error('environment', 'Environment must be one of: '.implode(', ', ProjectRules::ENVIRONMENTS).'.');
             }
             $version = $settings->string('version');
-            $settings->pattern('version', $version, self::VERSION, self::VERSION_MESSAGE);
+            $settings->pattern('version', $version, ProjectRules::VERSION, ProjectRules::VERSION_MESSAGE);
             // Present (even null) means set it; null clears it.
             $setStartScene = array_key_exists('startscene', array_change_key_case((array) ($in->raw('settings') ?? []), CASE_LOWER));
             $startScene = $settings->string('startScene');
