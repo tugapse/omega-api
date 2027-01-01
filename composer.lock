@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4978128a8413217c7aab82654e509e89",
+    "content-hash": "2d89dd2ef67a4de9e6a9c89e89d656d1",
     "packages": [
         {
             "name": "doctrine/collections",
@@ -7172,16 +7172,16 @@
         },
         {
             "name": "tugapse/omega-mcp",
-            "version": "0.3.0",
+            "version": "0.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tugapse/omega-mcp.git",
-                "reference": "f4ca697df96c6b3ea6d22add71bb773a8b13a824"
+                "reference": "a61742afe870aadad87010af68aecee5ba36824c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tugapse/omega-mcp/zipball/f4ca697df96c6b3ea6d22add71bb773a8b13a824",
-                "reference": "f4ca697df96c6b3ea6d22add71bb773a8b13a824",
+                "url": "https://api.github.com/repos/tugapse/omega-mcp/zipball/a61742afe870aadad87010af68aecee5ba36824c",
+                "reference": "a61742afe870aadad87010af68aecee5ba36824c",
                 "shasum": ""
             },
             "require": {
@@ -7220,10 +7220,10 @@
             ],
             "description": "Stateless PHP MCP server for Omega Editor and Omega API",
             "support": {
-                "source": "https://github.com/tugapse/omega-mcp/tree/0.3.0",
+                "source": "https://github.com/tugapse/omega-mcp/tree/0.4.0",
                 "issues": "https://github.com/tugapse/omega-mcp/issues"
             },
-            "time": "2026-12-31T18:15:48+00:00"
+            "time": "2027-01-01T01:24:54+00:00"
         },
         {
             "name": "webmozart/assert",
